@@ -22,6 +22,9 @@ struct GameView: View {
                         LineScore(box: box)
                         if box.winProbability.count > 1 { WinProbabilityCard(box: box) }
                     }
+                    if let articles = model.articles[id], !articles.isEmpty {
+                        ArticleStrip(articles: articles, teams: box.teams.map(\.side.team)).padding(.horizontal, -Theme.margin)
+                    }
                     if box.state == .pre, box.teams.count == 2, let preview = box.preview {
                         PreviewView(id: id, preview: preview, teams: box.teams.map(\.side.team))
                     }
@@ -49,7 +52,12 @@ struct GameView: View {
         .background(Theme.page)
         .navigationTitle(title(box: box, game: game))
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await model.fetchBox(id, force: true) }
+        .refreshable {
+            await model.fetchBox(id, force: true)
+            await model.fetchArticles(game: id)
+        }
+        // Once the game is known, and again when it starts or ends: the preview gives way to the recap.
+        .task(id: box?.state) { await model.fetchArticles(game: id) }
         // While the game is on screen: every 30 s when it is live, every 5 minutes before tip-off.
         .task(id: phase) {
             guard phase == .active else { return }

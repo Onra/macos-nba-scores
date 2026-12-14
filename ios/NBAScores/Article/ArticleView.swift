@@ -1,0 +1,201 @@
+import NBAKit
+import SwiftUI
+
+/// An article, set for reading: its picture, its title, and its text in a serif face with room to breathe.
+/// The players and teams it links to open in the app; any other link opens in a Safari sheet.
+struct ArticleView: View {
+    let article: Article
+    @Environment(AppModel.self) private var model
+    /// The article with its text, once it is had.
+    @State private var full: Article?
+    @State private var blocks: [ArticleBlock] = []
+    @State private var failed = false
+    /// The player or the team a link of the text opens.
+    @State private var pushed: Route?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                hero
+                VStack(alignment: .leading, spacing: 14) {
+                    header
+                    if !blocks.isEmpty {
+                        text
+                        footer
+                    } else if failed {
+                        ContentUnavailableView {
+                            Label("Couldn't load the article", systemImage: "wifi.slash")
+                        } actions: {
+                            Button("Try again") { Task { await load() } }.buttonStyle(.glass)
+                            if let link = article.link {
+                                Button("Read it on \(article.source)") { model.web = WebPage(url: link) }
+                            }
+                        }
+                    } else {
+                        ProgressView().controlSize(.large).frame(maxWidth: .infinity, minHeight: 200)
+                    }
+                }
+                .padding(.horizontal, 22)
+                .padding(.top, 18)
+                .padding(.bottom, 40)
+            }
+        }
+        .background(Color(.systemBackground))
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let link = article.link {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ShareLink(item: link) { Image(systemName: "square.and.arrow.up") }
+                }
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { model.web = WebPage(url: link) } label: { Image(systemName: "safari") }
+                        .accessibilityLabel("Open on \(article.source)")
+                }
+            }
+        }
+        .navigationDestination(item: $pushed) { RouteView(route: $0) }
+        .environment(\.openURL, OpenURLAction { url in
+            open(url)
+            return .handled
+        })
+        .task(id: article.id) { await load() }
+    }
+
+    private func load() async {
+        failed = false
+        guard let loaded = await model.story(article), let body = loaded.body else {
+            failed = true
+            return
+        }
+        var parsed = ArticleHTML.blocks(body)
+        // The picture that opens the text is already on top of the page.
+        if case .image(let url, _)? = parsed.first, url == article.image || article.image == nil { parsed.removeFirst() }
+        full = loaded
+        blocks = parsed
+        failed = parsed.isEmpty
+    }
+
+    /// ESPN's links to a player or a team open their page here; the rest opens in a Safari sheet.
+    private func open(_ url: URL) {
+        let path = url.path
+        if url.host()?.hasSuffix("espn.com") == true {
+            if let id = path.firstMatch(of: /\/nba\/player\/(?:[a-z]+\/)?_\/id\/(\d+)/).map({ String($0.1) }) {
+                pushed = .player(id)
+                return
+            }
+            if let abbr = path.firstMatch(of: /\/nba\/team\/(?:[a-z]+\/)?_\/name\/([a-z]+)/).map({ String($0.1) }),
+               let team = model.team(abbr: abbr) {
+                pushed = .team(team.id, 0)
+                return
+            }
+        }
+        model.web = WebPage(url: url)
+    }
+
+    // MARK: Parts
+
+    @ViewBuilder private var hero: some View {
+        if let image = article.image {
+            Color.primary.opacity(0.06)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .overlay {
+                    AsyncImage(url: image) { phase in
+                        if let picture = phase.image { picture.resizable().scaledToFill() }
+                    }
+                }
+                .clipped()
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ArticleSource(article: article)
+            Text(article.title)
+                .font(.system(.title, design: .serif).weight(.bold))
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 6) {
+                if !article.byline.isEmpty { Text(article.byline) }
+                if !article.byline.isEmpty, !blocks.isEmpty { Text("·") }
+                if !blocks.isEmpty { Text("\(ArticleHTML.minutes(blocks)) min read") }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            Divider().padding(.top, 4)
+        }
+    }
+
+    private var text: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                switch block {
+                case .heading(let spans):
+                    Text(attributed(spans))
+                        .font(.system(.title2, design: .serif).weight(.bold))
+                        .padding(.top, 8)
+                case .paragraph(let spans):
+                    Text(attributed(spans)).lineSpacing(6)
+                case .quote(let spans):
+                    Text(attributed(spans))
+                        .italic()
+                        .lineSpacing(6)
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 16)
+                        .overlay(alignment: .leading) { Capsule().fill(.tint).frame(width: 3) }
+                case .item(let spans):
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text("•").foregroundStyle(.tint)
+                        Text(attributed(spans)).lineSpacing(6)
+                    }
+                case .image(let url, let caption):
+                    VStack(alignment: .leading, spacing: 6) {
+                        AsyncImage(url: url) { phase in
+                            if let picture = phase.image {
+                                picture.resizable().scaledToFit().clipShape(.rect(cornerRadius: 12))
+                            } else {
+                                Color.primary.opacity(0.06).aspectRatio(16 / 9, contentMode: .fit).clipShape(.rect(cornerRadius: 12))
+                            }
+                        }
+                        if !caption.isEmpty {
+                            Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                        }
+                    }
+                case .rule:
+                    Divider().padding(.vertical, 4)
+                }
+            }
+        }
+        .font(.system(.title3, design: .serif))
+        .tint(.accentColor)
+        .textSelection(.enabled)
+    }
+
+    /// Where the article comes from, and the way to it.
+    @ViewBuilder private var footer: some View {
+        if let link = article.link {
+            VStack(alignment: .leading, spacing: 12) {
+                Divider()
+                Button { model.web = WebPage(url: link) } label: {
+                    Label("Read it on \(article.source)", systemImage: "safari").font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.glass)
+            }
+            .padding(.top, 10)
+        }
+    }
+
+    private func attributed(_ spans: [ArticleSpan]) -> AttributedString {
+        var text = AttributedString()
+        for span in spans {
+            var piece = AttributedString(span.text)
+            var intent: InlinePresentationIntent = []
+            if span.bold { intent.insert(.stronglyEmphasized) }
+            if span.italic { intent.insert(.emphasized) }
+            if !intent.isEmpty { piece.inlinePresentationIntent = intent }
+            if let link = span.link { piece.link = link }
+            text += piece
+        }
+        return text
+    }
+}

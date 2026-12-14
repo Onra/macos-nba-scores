@@ -98,19 +98,27 @@ extension RootView {
 extension View {
     /// The pages a tab can push.
     func routes() -> some View {
-        navigationDestination(for: Route.self) { route in
-            switch route {
-            case .game(let id): GameView(id: id)
-            case .player(let id): PlayerView(id: id)
-            case .playerNamed(let name, let elsewhere): PlayerLookupView(name: name, elsewhere: elsewhere)
-            case .team(let id, let season): TeamView(id: id, season: season)
-            case .series(let series): SeriesView(series: series)
-            case .bracket(let key): BracketPage(key: key)
-            case .award(let key): AwardView(key: key)
-            case .coach(let code): CoachView(code: code)
-            case .teamCoach(let team): TeamCoachView(team: team)
-            case .college(let key): CollegeView(key: key)
-            }
+        navigationDestination(for: Route.self) { RouteView(route: $0) }
+    }
+}
+
+/// The page of a route.
+struct RouteView: View {
+    let route: Route
+
+    var body: some View {
+        switch route {
+        case .game(let id): GameView(id: id)
+        case .article(let article): ArticleView(article: article)
+        case .player(let id): PlayerView(id: id)
+        case .playerNamed(let name, let elsewhere): PlayerLookupView(name: name, elsewhere: elsewhere)
+        case .team(let id, let season): TeamView(id: id, season: season)
+        case .series(let series): SeriesView(series: series)
+        case .bracket(let key): BracketPage(key: key)
+        case .award(let key): AwardView(key: key)
+        case .coach(let code): CoachView(code: code)
+        case .teamCoach(let team): TeamCoachView(team: team)
+        case .college(let key): CollegeView(key: key)
         }
     }
 }

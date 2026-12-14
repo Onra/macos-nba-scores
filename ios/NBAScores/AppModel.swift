@@ -42,6 +42,8 @@ struct CollegeKey: Hashable {
 /// A page pushed on a tab's stack.
 enum Route: Hashable {
     case game(String)
+    /// An article, read in the app.
+    case article(Article)
     case player(String)
     /// A player known by his name only: a coach's playing career, a college's players.
     case playerNamed(String, URL?)
@@ -107,6 +109,10 @@ final class AppModel {
     private(set) var failedColleges: Set<CollegeKey> = []
     private(set) var awards: [AwardKey: AwardPage] = [:]
     private(set) var failedAwards: Set<AwardKey> = []
+    /// The articles that go with a game, by ESPN's id of the game.
+    private(set) var articles: [String: [Article]] = [:]
+    /// The articles whose text has been asked for, by their id.
+    private var stories: [String: Article] = [:]
 
     /// The 30 teams of today, by ESPN id.
     private(set) var teams: [String: TeamRef] = [:]
@@ -310,6 +316,37 @@ final class AppModel {
             if let bracket = await library.playoffs(season: key.season, today: currentDay) { brackets[key.season] = bracket }
         }
         if loaded(key) { failedTables.remove(key) } else { failedTables.insert(key) }
+    }
+
+    // MARK: Articles
+
+    /// The articles that go with a game: ESPN's own about it, then what ESPN and the two teams' blogs have
+    /// written in the days around it. The teams' latest news says nothing of a game played long ago: only
+    /// its own article shows then.
+    func fetchArticles(game id: String) async {
+        guard let box = boxes[id], box.teams.count == 2 else { return }
+        let sides = box.teams.map(\.side.team)
+        var others: [Article] = []
+        if let date = box.date, abs(date.timeIntervalSinceNow) < 5 * 86400 {
+            async let away = library.news(team: sides[0].id, abbr: sides[0].abbr)
+            async let home = library.news(team: sides[1].id, abbr: sides[1].abbr)
+            others = await away + home
+        }
+        let nicknames = Dictionary(sides.map { ($0.id, $0.nick) }, uniquingKeysWith: { a, _ in a })
+        articles[id] = News.forGame(own: box.article, others: others, tipoff: box.date, nicknames: nicknames)
+    }
+
+    /// An article with its text, asked for when it did not come with it. nil when it can't be had.
+    func story(_ article: Article) async -> Article? {
+        if let known = stories[article.id] { return known }
+        guard let full = await library.story(article) else { return nil }
+        stories[article.id] = full
+        return full
+    }
+
+    /// The team of one of ESPN's abbreviations, as its links write them: "bos", "gs".
+    func team(abbr: String) -> TeamRef? {
+        teamList.first { $0.abbr.caseInsensitiveCompare(abbr) == .orderedSame }
     }
 
     // MARK: Coaches, colleges, awards
