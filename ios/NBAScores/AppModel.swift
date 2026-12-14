@@ -131,6 +131,18 @@ final class AppModel {
     private(set) var favorites: [SearchResult] = []
     private(set) var recents: [SearchResult] = []
 
+    // Where the user is. It is kept here, and not by the views, because turning the open iPhone Duo
+    // builds the views again: what they keep themselves is lost, and the page being read with it.
+    var tab = AppTab.scores
+    /// The pages of each tab, in the order they were opened.
+    var stacks: [AppTab: [Route]] = [:]
+    /// The room the pages were last given, to tell a turn of the device from its launch.
+    var pageWidth: CGFloat = 0
+    /// The table of the standings picked, once one is; until then, the one that fits the phase of the season.
+    var standingsTable: Table?
+    /// The season of the standings picked in the menu, once one is; until then, the latest.
+    var standingsSeason: Int?
+
     /// The web page on screen: a recap video, a Wikipedia article.
     var web: WebPage?
     /// The game whose recap is being opened, by ESPN's id: its button turns while NBA.com is asked.

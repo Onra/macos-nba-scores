@@ -35,18 +35,15 @@ enum AppTab: Hashable {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
-    @State private var tab = AppTab.scores
-    /// The pages of each tab, in the order they were opened.
-    @State private var scores: [Route] = []
-    @State private var standings: [Route] = []
-    @State private var search: [Route] = []
-    @State private var width: CGFloat = 0
 
     /// Wide enough for two panes as wide as a phone each: the open iPhone Duo held as a book.
-    private var twoPanes: Bool { width >= RootView.twoPaneWidth }
+    private var twoPanes: Bool { (model.pageWidth >= RootView.twoPaneWidth || RootView.forcedPanes) && !narrowed }
     static let twoPaneWidth: CGFloat = 800
     /// Wider than any phone: the open iPhone Duo, whichever way it is held.
     static let openWidth: CGFloat = 600
+    /// For trying what a turn of the open device does, without one: see `launchArguments`.
+    static let forcedPanes = UserDefaults.standard.bool(forKey: "panes")
+    @State private var narrowed = false
 
     /// The page the second pane of a tab shows until one is picked there.
     private func suggestion(_ tab: AppTab) -> Route? {
@@ -61,27 +58,27 @@ struct RootView: View {
     /// The open device is turned upright: one pane is left, and it keeps the page the second one showed,
     /// which is what was being read. The page that was only a suggestion becomes the one picked.
     private func keepSecondPane() {
-        guard let shown = suggestion(tab) else { return }
-        switch tab {
-        case .scores: if scores.isEmpty { scores = [shown] }
-        case .standings: if standings.isEmpty { standings = [shown] }
-        case .search: if search.isEmpty { search = [shown] }
-        }
+        guard model.stacks[model.tab, default: []].isEmpty, let shown = suggestion(model.tab) else { return }
+        model.stacks[model.tab] = [shown]
+    }
+
+    private func stack(_ tab: AppTab) -> Binding<[Route]> {
+        Binding { model.stacks[tab, default: []] } set: { model.stacks[tab] = $0 }
     }
 
     var body: some View {
         @Bindable var model = model
-        TabView(selection: $tab) {
+        TabView(selection: $model.tab) {
             Tab("Scores", systemImage: "basketball.fill", value: AppTab.scores) {
-                TabPanes(stack: $scores, twoPanes: twoPanes, suggestion: suggestion(.scores),
+                TabPanes(stack: stack(.scores), twoPanes: twoPanes, suggestion: suggestion(.scores),
                          prompt: ("Pick a game", "basketball")) { ScoresView() }
             }
             Tab("Standings", systemImage: "list.number", value: AppTab.standings) {
-                TabPanes(stack: $standings, twoPanes: twoPanes, suggestion: suggestion(.standings),
+                TabPanes(stack: stack(.standings), twoPanes: twoPanes, suggestion: suggestion(.standings),
                          prompt: ("Pick a team", "list.number")) { StandingsView() }
             }
             Tab(value: AppTab.search, role: .search) {
-                TabPanes(stack: $search, twoPanes: twoPanes, suggestion: suggestion(.search),
+                TabPanes(stack: stack(.search), twoPanes: twoPanes, suggestion: suggestion(.search),
                          prompt: ("Search a player, a team or a coach", "magnifyingglass")) { SearchView() }
             }
         }
@@ -91,16 +88,26 @@ struct RootView: View {
             [proxy.size.width, proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing]
         } action: { new in
             // From two panes to one in a window still as wide as the open device: it was turned, not folded.
-            if width >= RootView.twoPaneWidth, new[0] < RootView.twoPaneWidth, new[1] >= RootView.openWidth { keepSecondPane() }
-            width = new[0]
+            if model.pageWidth >= RootView.twoPaneWidth, new[0] < RootView.twoPaneWidth, new[1] >= RootView.openWidth {
+                keepSecondPane()
+            }
+            model.pageWidth = new[0]
         }
         // The search tab opens with the keyboard up: one tap, then type.
-        .onChange(of: tab) { _, tab in
+        .onChange(of: model.tab) { _, tab in
             if tab == .search { model.searchFocus += 1 }
         }
         #if DEBUG
         .task { await launchArguments() }
         .modifier(Probe())
+        .onChange(of: model.stacks[.scores]) { old, new in
+            if UserDefaults.standard.bool(forKey: "probe") {
+                Probe.write("scores stack \(old?.count ?? 0) -> \(new?.count ?? 0) pages, two panes \(twoPanes)")
+            }
+        }
+        .onAppear {
+            if UserDefaults.standard.bool(forKey: "probe") { Probe.write("root view appears") }
+        }
         #endif
         .sheet(item: $model.web) { page in
             SafariView(url: page.url).ignoresSafeArea()
@@ -125,7 +132,7 @@ extension RootView {
     func launchArguments() async {
         let defaults = UserDefaults.standard
         if let name = defaults.string(forKey: "tab") {
-            tab = name == "standings" ? .standings : name == "search" ? .search : .scores
+            model.tab = name == "standings" ? .standings : name == "search" ? .search : .scores
         }
         if let query = defaults.string(forKey: "query") {
             await model.fetchPlayerIndex()
@@ -139,16 +146,29 @@ extension RootView {
             let parts = target.split(separator: ":").map(String.init)
             guard parts.count >= 2 else { return }
             switch parts[0] {
-            case "game": scores = [.game(parts[1])]
-            case "player": scores = [.player(parts[1])]
-            case "team": scores = [.team(parts[1], parts.count > 2 ? Int(parts[2]) ?? 0 : 0)]
-            case "coach": scores = [.coach(parts[1])]
-            case "college": scores = [.college(CollegeKey(id: parts[1], name: parts.count > 2 ? parts[2] : ""))]
-            case "playoffs": scores = [.bracket(TableKey(table: .playoffs, season: Int(parts[1]) ?? 0))]
-            case "cup": scores = [.bracket(TableKey(table: .cup, season: Int(parts[1]) ?? 0))]
-            case "award": scores = [.award(AwardKey(kind: AwardKind(rawValue: parts[1]) ?? .mvp, season: parts.count > 2 ? Int(parts[2]) ?? 0 : 0))]
+            case "game": model.stacks[.scores] = [.game(parts[1])]
+            case "player": model.stacks[.scores] = [.player(parts[1])]
+            case "team": model.stacks[.scores] = [.team(parts[1], parts.count > 2 ? Int(parts[2]) ?? 0 : 0)]
+            case "coach": model.stacks[.scores] = [.coach(parts[1])]
+            case "college": model.stacks[.scores] = [.college(CollegeKey(id: parts[1], name: parts.count > 2 ? parts[2] : ""))]
+            case "playoffs": model.stacks[.scores] = [.bracket(TableKey(table: .playoffs, season: Int(parts[1]) ?? 0))]
+            case "cup": model.stacks[.scores] = [.bracket(TableKey(table: .cup, season: Int(parts[1]) ?? 0))]
+            case "award": model.stacks[.scores] = [.award(AwardKey(kind: AwardKind(rawValue: parts[1]) ?? .mvp, season: parts.count > 2 ? Int(parts[2]) ?? 0 : 0))]
             default: break
             }
+        }
+        // `-push player:…` adds a page on the one opened; `-narrow 6` goes from two panes to one after
+        // 6 seconds, as when the open iPhone Duo is turned upright; `-panes YES` starts with two panes
+        // whatever the width.
+        if let target = defaults.string(forKey: "push"), target.hasPrefix("player:") {
+            try? await Task.sleep(for: .seconds(2))
+            model.stacks[.scores, default: []].append(.player(String(target.dropFirst(7))))
+        }
+        let delay = defaults.double(forKey: "narrow")
+        if delay > 0 {
+            try? await Task.sleep(for: .seconds(delay))
+            keepSecondPane()
+            narrowed = true
         }
     }
 }

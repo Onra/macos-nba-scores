@@ -32,7 +32,8 @@ final class Walkthrough: XCTestCase {
             let argument = parts.count > 1 ? parts[1] : ""
             switch parts[0] {
             case "shot":
-                try XCUIScreen.main.screenshot().pngRepresentation.write(to: out.appendingPathComponent("\(argument).png"))
+                // The app's own picture: on the open iPhone Duo the main screen is the cover's, which is dark.
+                try app.screenshot().pngRepresentation.write(to: out.appendingPathComponent("\(argument).png"))
             case "tap":
                 let found = [app.buttons[argument], app.staticTexts[argument], app.searchFields[argument],
                              app.textFields[argument], app.otherElements[argument]]

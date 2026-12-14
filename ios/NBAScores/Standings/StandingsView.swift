@@ -4,16 +4,12 @@ import SwiftUI
 /// The tables of a season: the regular season, the NBA Cup and the playoffs.
 struct StandingsView: View {
     @Environment(AppModel.self) private var model
-    /// The table picked, once one is; until then, the one that fits the phase of the season.
-    @State private var pickedTable: Table?
-    /// The season picked in the menu, once one is; until then, the latest.
-    @State private var picked: Int?
 
     static let columns = ["W-L", "PCT", "GB", "HOME", "AWAY", "L10", "STRK"]
     static let widths: [CGFloat] = [50, 50, 40, 54, 54, 46, 48]
 
     /// The playoffs during the play-in and the playoffs, the regular season the rest of the year.
-    private var table: Table { pickedTable ?? (model.seasonType == 3 || model.seasonType == 5 ? .playoffs : .season) }
+    private var table: Table { model.standingsTable ?? (model.seasonType == 3 || model.seasonType == 5 ? .playoffs : .season) }
 
     /// The latest season a table has: this one's Cup and playoffs show before they start, as they stand.
     private func latest(_ table: Table) -> Int { table == .season ? model.latestSeason : model.seasonYear }
@@ -21,7 +17,7 @@ struct StandingsView: View {
     /// The season picked, within what the table has.
     private var season: Int {
         let latest = latest(table)
-        return min(max(picked ?? latest, table.firstSeason), max(latest, table.firstSeason))
+        return min(max(model.standingsSeason ?? latest, table.firstSeason), max(latest, table.firstSeason))
     }
 
     var body: some View {
@@ -29,7 +25,7 @@ struct StandingsView: View {
         let key = TableKey(table: table, season: season)
         ScrollView {
             VStack(spacing: 18) {
-                Picker("Table", selection: Binding(get: { table }, set: { pickedTable = $0 })) {
+                Picker("Table", selection: Binding(get: { table }, set: { model.standingsTable = $0 })) {
                     ForEach(Table.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -70,7 +66,7 @@ struct StandingsView: View {
         let latest = latest(table)
         return Menu {
             if latest >= table.firstSeason {
-                Picker("Season", selection: Binding(get: { season }, set: { picked = $0 })) {
+                Picker("Season", selection: Binding(get: { season }, set: { model.standingsSeason = $0 })) {
                     ForEach(Array(stride(from: latest, through: table.firstSeason, by: -1)), id: \.self) { year in
                         Text(Season.label(year)).tag(year)
                     }
