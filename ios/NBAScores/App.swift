@@ -1,14 +1,24 @@
 import NBAKit
 import SwiftUI
+import UIKit
 
 @main
 struct NBAScoresApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
 
     var body: some Scene {
         WindowGroup {
             RootView().environment(model)
         }
+    }
+}
+
+/// A phone stays upright; a screen as large as the open iPhone Duo's turns with the device.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        guard let size = window?.windowScene?.screen.bounds.size else { return .portrait }
+        return min(size.width, size.height) >= 600 ? .all : .portrait
     }
 }
 
@@ -20,28 +30,42 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
     @State private var tab = AppTab.scores
-    @State private var scoresPath: [Route] = []
+    /// The pages of each tab, in the order they were opened.
+    @State private var scores: [Route] = []
+    @State private var standings: [Route] = []
+    @State private var search: [Route] = []
+    @State private var width: CGFloat = 0
+
+    /// Wide enough for two panes as wide as a phone each: the open iPhone Duo held as a book.
+    private var twoPanes: Bool { width >= 800 }
 
     var body: some View {
         @Bindable var model = model
         TabView(selection: $tab) {
             Tab("Scores", systemImage: "basketball.fill", value: AppTab.scores) {
-                NavigationStack(path: $scoresPath) { ScoresView().routes() }
+                TabPanes(stack: $scores, twoPanes: twoPanes, suggestion: model.suggestedGame.map { .game($0) },
+                         prompt: ("Pick a game", "basketball")) { ScoresView() }
             }
             Tab("Standings", systemImage: "list.number", value: AppTab.standings) {
-                NavigationStack { StandingsView().routes() }
+                TabPanes(stack: $standings, twoPanes: twoPanes, suggestion: model.suggestedTeam.map { .team($0, 0) },
+                         prompt: ("Pick a team", "list.number")) { StandingsView() }
             }
             Tab(value: AppTab.search, role: .search) {
-                NavigationStack { SearchView().routes() }
+                // The second pane shows the first thing found as the words are typed.
+                TabPanes(stack: $search, twoPanes: twoPanes,
+                         suggestion: (model.results.first ?? model.favorites.first).map(model.route),
+                         prompt: ("Search a player, a team or a coach", "magnifyingglass")) { SearchView() }
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // The search tab opens with the keyboard up: one tap, then type.
         .onChange(of: tab) { _, tab in
             if tab == .search { model.searchFocus += 1 }
         }
         #if DEBUG
         .task { await launchArguments() }
+        .modifier(Probe())
         #endif
         .sheet(item: $model.web) { page in
             SafariView(url: page.url).ignoresSafeArea()
@@ -80,14 +104,14 @@ extension RootView {
             let parts = target.split(separator: ":").map(String.init)
             guard parts.count >= 2 else { return }
             switch parts[0] {
-            case "game": scoresPath = [.game(parts[1])]
-            case "player": scoresPath = [.player(parts[1])]
-            case "team": scoresPath = [.team(parts[1], parts.count > 2 ? Int(parts[2]) ?? 0 : 0)]
-            case "coach": scoresPath = [.coach(parts[1])]
-            case "college": scoresPath = [.college(CollegeKey(id: parts[1], name: parts.count > 2 ? parts[2] : ""))]
-            case "playoffs": scoresPath = [.bracket(TableKey(table: .playoffs, season: Int(parts[1]) ?? 0))]
-            case "cup": scoresPath = [.bracket(TableKey(table: .cup, season: Int(parts[1]) ?? 0))]
-            case "award": scoresPath = [.award(AwardKey(kind: AwardKind(rawValue: parts[1]) ?? .mvp, season: parts.count > 2 ? Int(parts[2]) ?? 0 : 0))]
+            case "game": scores = [.game(parts[1])]
+            case "player": scores = [.player(parts[1])]
+            case "team": scores = [.team(parts[1], parts.count > 2 ? Int(parts[2]) ?? 0 : 0)]
+            case "coach": scores = [.coach(parts[1])]
+            case "college": scores = [.college(CollegeKey(id: parts[1], name: parts.count > 2 ? parts[2] : ""))]
+            case "playoffs": scores = [.bracket(TableKey(table: .playoffs, season: Int(parts[1]) ?? 0))]
+            case "cup": scores = [.bracket(TableKey(table: .cup, season: Int(parts[1]) ?? 0))]
+            case "award": scores = [.award(AwardKey(kind: AwardKind(rawValue: parts[1]) ?? .mvp, season: parts.count > 2 ? Int(parts[2]) ?? 0 : 0))]
             default: break
             }
         }

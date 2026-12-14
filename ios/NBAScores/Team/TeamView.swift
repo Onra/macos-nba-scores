@@ -99,7 +99,7 @@ struct TeamView: View {
         if !page.coaches.isEmpty {
             Flow(spacing: 6, lineSpacing: 5) {
                 ForEach(page.coaches) { coach in
-                    NavigationLink(value: Route.coach(coach.code)) {
+                    PaneLink(value: Route.coach(coach.code)) {
                         HStack(spacing: 4) {
                             Text(page.coaches.count > 1 ? "\(coach.name) (\(coach.record))" : "Coach \(coach.name)")
                             Image(systemName: "chevron.right").font(.system(size: 8, weight: .bold)).opacity(0.7)
@@ -139,7 +139,7 @@ struct TeamView: View {
 
     private func roster(_ page: TeamPage) -> some View {
         Rows(page.roster) { player in
-            NavigationLink(value: Route.player(player.id)) {
+            PaneLink(value: Route.player(player.id)) {
                 HStack(spacing: 10) {
                     Headshot(url: URL(string: "https://a.espncdn.com/i/headshots/nba/players/full/\(player.id).png"), size: 38)
                     VStack(alignment: .leading, spacing: 2) {
@@ -219,7 +219,7 @@ struct TeamGameRow: View {
     let game: TeamGame
 
     var body: some View {
-        NavigationLink(value: Route.game(game.id)) {
+        PaneLink(value: Route.game(game.id)) {
             HStack(spacing: 8) {
                 Text(GameDay.shortLabel(game.day))
                     .font(.footnote)

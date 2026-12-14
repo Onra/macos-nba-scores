@@ -111,7 +111,7 @@ struct BracketGameRow: View {
         .padding(.vertical, 9)
         .contentShape(.rect)
         if let game, !game.id.isEmpty {
-            NavigationLink(value: Route.game(game.id)) { row }.buttonStyle(.plain)
+            PaneLink(value: Route.game(game.id)) { row }.buttonStyle(.plain)
         } else {
             row
         }
@@ -171,7 +171,7 @@ struct SeriesView: View {
     }
 
     private func team(_ side: SeriesSide) -> some View {
-        NavigationLink(value: Route.team(side.id, 0)) {
+        PaneLink(value: Route.team(side.id, 0)) {
             VStack(spacing: 5) {
                 Logo(url: side.logo, size: 52)
                 Text(model.teams[side.id]?.shortName ?? side.abbr)

@@ -5,6 +5,7 @@ import SwiftUI
 /// teams first.
 struct SearchView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.pane) private var pane
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -49,7 +50,7 @@ struct SearchView: View {
                     ScrollView(.horizontal) {
                         HStack(spacing: 10) {
                             ForEach(teams) { team in
-                                NavigationLink(value: model.route(team)) {
+                                PaneLink(value: model.route(team)) {
                                     VStack(spacing: 6) {
                                         Logo(url: team.image, size: 44)
                                         Text(model.teams[team.target]?.shortName ?? team.name)
@@ -121,7 +122,7 @@ struct SearchView: View {
 
     private func list(_ items: [SearchResult], remember: Bool) -> some View {
         Rows(items) { item in
-            NavigationLink(value: model.route(item)) {
+            PaneLink(value: model.route(item)) {
                 HStack(spacing: 12) {
                     switch item.kind {
                     case .team:
@@ -145,6 +146,8 @@ struct SearchView: View {
                 }
                 .padding(.vertical, 8)
                 .contentShape(.rect)
+                // In the first of two panes, the result the second one shows is marked.
+                .listRowMark(pane?.selected == model.route(item))
             }
             .buttonStyle(.plain)
             // A result that is opened goes to the top of the recent ones.

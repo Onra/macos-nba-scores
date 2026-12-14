@@ -9,7 +9,7 @@ This document records the decisions made before implementation. When a decision 
 ### Technical foundation
 
 - **Native SwiftUI**, iOS 26 minimum (Liquid Glass, `Tab(role: .search)`). A PWA was considered and rejected: `NBAKit` would have had to be rewritten, a proxy would have been needed for Basketball-Reference (no CORS) and NBA.com (403), and the native feel would have been lost.
-- **iPhone only, portrait only** for v1.
+- **iPhone only**, upright on every iPhone but the open iPhone Duo (see below).
 - **Monorepo**: the iOS app lives in `ios/` and shares `NBAKit` with the Mac app. One source for the data, and tests shared by both apps.
 - **Xcode project described by XcodeGen** (`ios/project.yml`) and regenerated as needed. The generated `.xcodeproj` is not committed. XcodeGen is not installed: `brew install xcodegen`.
 - **UI in English**, like the Mac app.
@@ -48,6 +48,24 @@ This document records the decisions made before implementation. When a decision 
   - Pull-to-refresh on every screen bypasses the cache, like the Mac app's Refresh.
   - Nothing runs in the background.
 - **Dropped on iOS**: keyboard shortcuts, the global hotkey and mouse hover.
+
+### iPhone Duo
+
+The iPhone Duo folds like a book. The simulator's profile and a probe in the app (`./probe.sh`) say what the app is given:
+
+| | Screen | What the app draws in |
+| --- | --- | --- |
+| Folded (cover screen) | 466 × 678 pt | 382 × 644 pt, compact width: the clock and the tab bar stand in a rail 84 pt wide at the right of the screen, and nothing stands on top |
+| Open, held as a book | 951 × 669 pt | the whole screen, regular width |
+| Open, turned upright | 669 × 951 pt | the whole screen, regular width |
+
+- **Open, as a book: two panes.** Each tab shows its own page in the first pane and, in the second, the page picked there with what it leads to (`Shared/Panes.swift`). The panes are as wide as a phone each and meet in the middle, where the device folds, so nothing is drawn across the fold. Until something is picked the second pane shows a suggestion: the game being played or the first of the day, the first favourite team or the one on top of the standings, the first result as the words are typed in the search.
+- **One stack of pages for both layouts.** A phone shows it as one stack; two panes show its first page in the second pane and the rest pushed on it. Folding or opening the device keeps the place.
+- **Open, upright**: one column, as on a phone, with more room.
+- **Folded**: the phone's layout. What scrolls sideways is cut at the rail, so that the next day does not show under the clock.
+- **Orientation**: every orientation is declared, or the system would draw the app as an upright phone in the middle of the open screen. The app itself keeps a screen less than 600 pt on its short side upright (`AppDelegate`), which is every iPhone but the open Duo.
+- **Not used**: the hinge's own state (`UIHingeInteraction`, iOS 27.1). The simulator's hinge can only be moved from Device Hub's window, so nothing that depends on it could be checked; a layout for the half-open device is left for later.
+- **How it was checked**: the cover screen in the simulator as it is; the open sizes in a window of that size (`./wide.sh 951x669 shot.png`, which uses `devicectl device appResize`). The device being opened and folded for real was not.
 
 ### Brackets (v1.5), FotMob-style
 

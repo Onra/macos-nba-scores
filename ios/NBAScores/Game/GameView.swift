@@ -188,7 +188,7 @@ struct MatchupHeader: View {
     }
 
     private func team(_ side: Side) -> some View {
-        NavigationLink(value: Route.team(side.team.id, 0)) {
+        PaneLink(value: Route.team(side.team.id, 0)) {
             VStack(spacing: 5) {
                 Logo(side.team, size: 52)
                 Text(side.team.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
@@ -302,7 +302,7 @@ struct TeamBoxCard: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Caption("Did not play").padding(.top, 14).padding(.bottom, 6)
                     ForEach(team.dnp) { player in
-                        NavigationLink(value: Route.player(player.athlete)) {
+                        PaneLink(value: Route.player(player.athlete)) {
                             HStack(spacing: 8) {
                                 Text(player.name).font(.subheadline)
                                 Text(player.reason).font(.caption).foregroundStyle(.secondary).lineLimit(1)

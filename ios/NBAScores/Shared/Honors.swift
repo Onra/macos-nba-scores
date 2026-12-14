@@ -8,7 +8,7 @@ struct LinkRow: View {
     let route: Route
 
     var body: some View {
-        NavigationLink(value: route) {
+        PaneLink(value: route) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(label).foregroundStyle(.secondary)
                 Spacer(minLength: 8)
@@ -42,7 +42,7 @@ struct HonorRow: View {
                 Flow(spacing: 6, lineSpacing: 6) {
                     ForEach(seasons, id: \.self) { season in
                         if let route = route(season) {
-                            NavigationLink(value: route) {
+                            PaneLink(value: route) {
                                 Text(season)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 4)

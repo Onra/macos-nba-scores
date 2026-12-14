@@ -4,12 +4,14 @@
 set -euo pipefail
 cd "${0:A:h}"
 DEVICE="${DEVICE:-iPhone 17}"
+# A simulator is named, or given by its identifier when two share a name.
+if [[ "$DEVICE" =~ ^[0-9A-F-]{36}$ ]]; then DESTINATION="platform=iOS Simulator,id=$DEVICE"; else DESTINATION="platform=iOS Simulator,name=$DEVICE"; fi
 OUT="${1:-}"; shift || true
 xcodegen >/dev/null
-xcodebuild -project NBAScores.xcodeproj -scheme NBAScoresApp -destination "platform=iOS Simulator,name=$DEVICE" \
+xcodebuild -project NBAScores.xcodeproj -scheme NBAScoresApp -destination "$DESTINATION" \
   -derivedDataPath DerivedData build 2>&1 | grep -E "error|warning: [^M]|BUILD" | sort -u || true
 [[ -d DerivedData/Build/Products/Debug-iphonesimulator/NBAScoresApp.app ]] || exit 1
-xcodebuild -project NBAScores.xcodeproj -scheme NBAScoresApp -destination "platform=iOS Simulator,name=$DEVICE" \
+xcodebuild -project NBAScores.xcodeproj -scheme NBAScoresApp -destination "$DESTINATION" \
   -derivedDataPath DerivedData build 2>&1 | grep -q "BUILD SUCCEEDED" || exit 1
 xcrun simctl boot "$DEVICE" 2>/dev/null || true
 xcrun simctl bootstatus "$DEVICE" >/dev/null

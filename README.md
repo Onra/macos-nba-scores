@@ -105,7 +105,7 @@ xcodegen                   # writes NBAScores.xcodeproj from project.yml
 open NBAScores.xcodeproj   # then run on a simulator or an iPhone
 ```
 
-`./run.sh shot.png` builds the app, runs it in the iOS Simulator and takes a screenshot. `./ui.sh folder "steps"` walks through the app (taps, swipes, typing) and takes a screenshot at each step asked for. `./deploy.sh` builds the app and puts it on the iPhone that is plugged in or on the same Wi-Fi.
+`./run.sh shot.png` builds the app, runs it in the iOS Simulator and takes a screenshot. `./ui.sh folder "steps"` walks through the app (taps, swipes, typing) and takes a screenshot at each step asked for. `./deploy.sh` builds the app and puts it on the iPhone that is plugged in or on the same Wi-Fi. On the open iPhone Duo the app shows two panes, a list and the page picked in it; `DEVICE=<identifier> ./wide.sh 951x669 shot.png` runs it at that size in a simulator, and `./probe.sh` prints what a device gives the app to draw in.
 
 ## How it works
 

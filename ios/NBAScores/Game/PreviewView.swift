@@ -103,7 +103,7 @@ struct PreviewView: View {
             }
             .padding(.vertical, 4)
             ForEach(list) { player in
-                NavigationLink(value: Route.player(player.athlete)) {
+                PaneLink(value: Route.player(player.athlete)) {
                     HStack(spacing: 10) {
                         Headshot(url: player.headshot, size: 36)
                         VStack(alignment: .leading, spacing: 2) {
@@ -162,7 +162,7 @@ struct PreviewView: View {
 
     @ViewBuilder private func leader(_ leader: PreviewLeader?, trailing: Bool) -> some View {
         if let leader {
-            NavigationLink(value: Route.player(leader.athlete)) {
+            PaneLink(value: Route.player(leader.athlete)) {
                 HStack(spacing: 8) {
                     if !trailing { Headshot(url: leader.headshot, size: 38) }
                     VStack(alignment: trailing ? .trailing : .leading, spacing: 1) {
@@ -261,7 +261,7 @@ struct PreviewView: View {
             }
             HStack(spacing: 6) {
                 ForEach(games) { game in
-                    NavigationLink(value: Route.game(game.id)) {
+                    PaneLink(value: Route.game(game.id)) {
                         VStack(spacing: 3) {
                             Text(game.result)
                                 .font(.caption.weight(.bold))
@@ -297,7 +297,7 @@ struct PreviewView: View {
                         Divider()
                     }
                     Rows(preview.meetings) { meeting in
-                        NavigationLink(value: Route.game(meeting.id)) {
+                        PaneLink(value: Route.game(meeting.id)) {
                             HStack(spacing: 8) {
                                 Text(meeting.date.map { $0.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) } ?? "")
                                     .font(.footnote).monospacedDigit().foregroundStyle(.secondary)

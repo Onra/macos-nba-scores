@@ -257,7 +257,7 @@ private struct BracketCard: View {
         }
         .contentShape(.rect)
         if let route = node.route {
-            NavigationLink(value: route) { card }.buttonStyle(.plain)
+            PaneLink(value: route) { card }.buttonStyle(.plain)
         } else {
             card
         }

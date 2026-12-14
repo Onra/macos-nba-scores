@@ -6,11 +6,12 @@ import SwiftUI
 struct GameCard: View {
     let game: Game
     @Environment(AppModel.self) private var model
+    @Environment(\.pane) private var pane
 
     private static let sideWidth: CGFloat = 80
 
     var body: some View {
-        NavigationLink(value: Route.game(game.id)) {
+        PaneLink(value: Route.game(game.id)) {
             VStack(alignment: .leading, spacing: 8) {
                 note
                 HStack(spacing: 12) {
@@ -28,6 +29,12 @@ struct GameCard: View {
         }
         .buttonStyle(.plain)
         .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
+        // In the first of two panes, the game the second one shows is marked.
+        .overlay {
+            if pane?.selected == .game(game.id) {
+                RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(.tint, lineWidth: 2)
+            }
+        }
         // Above the link, so that a tap on it does not open the game.
         .overlay(alignment: .bottomTrailing) {
             if let recap = game.recapURL {

@@ -170,6 +170,20 @@ final class AppModel {
         return pinned.isEmpty ? list : pinned + list.filter { !isFavorite($0) }
     }
 
+    /// The game a second pane shows before one is picked: of the day on screen, the first being played,
+    /// else the first of the list, where the favourite teams' games come first.
+    var suggestedGame: String? {
+        guard let list = ordered(viewDay) else { return nil }
+        return (list.first { $0.state == .live } ?? list.first)?.id
+    }
+
+    /// The team a second pane shows before one is picked: the first favourite one, else the one on top of
+    /// the standings.
+    var suggestedTeam: String? {
+        favorites.first { $0.kind == .team }?.target
+            ?? standings[latestSeason]?.conferences.sorted { $0.name < $1.name }.first?.teams.first?.team.id
+    }
+
     func isFavorite(_ game: Game) -> Bool {
         isFavorite(team: game.away.team.id) || isFavorite(team: game.home.team.id)
     }

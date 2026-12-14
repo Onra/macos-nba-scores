@@ -13,7 +13,7 @@ struct ArticleStrip: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(articles) { article in
-                        NavigationLink(value: Route.article(article)) { ArticleCard(article: article, teams: teams) }
+                        PaneLink(value: Route.article(article)) { ArticleCard(article: article, teams: teams) }
                             .buttonStyle(.plain)
                     }
                 }

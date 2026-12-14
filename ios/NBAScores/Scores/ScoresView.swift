@@ -47,7 +47,7 @@ struct ScoresView: View {
         }
         .animation(.snappy, value: model.viewingCurrent)
         .padding(.horizontal, Theme.margin + 4)
-        .padding(.top, 6)
+        .padding(.top, 10)
         .frame(minHeight: 52)
     }
 
@@ -63,6 +63,9 @@ struct ScoresView: View {
         .scrollTargetBehavior(.paging)
         .scrollIndicators(.hidden)
         .scrollPosition($page)
+        // The next day must not show beside this one, under what stands at the side of the screen
+        // (the folded iPhone Duo keeps its clock and its tab bar there). The games still run under the tab bar.
+        .clipShape(SideClip())
         .onAppear { page.scrollTo(id: model.viewDay) }
         // A swipe changes the day; a day picked elsewhere moves the pages.
         .onChange(of: page.viewID(type: String.self)) { _, day in
@@ -96,6 +99,7 @@ struct DayStrip: View {
             }
             .scrollIndicators(.hidden)
             .frame(height: 64)
+            .clipped()
             .onAppear { proxy.scrollTo(model.viewDay, anchor: .center) }
             .onChange(of: model.viewDay) { _, day in
                 withAnimation(.snappy) { proxy.scrollTo(day, anchor: .center) }
@@ -217,5 +221,12 @@ struct DayPage: View {
         }
         .refreshable { await model.load(day, force: true) }
         .task(id: day) { await model.load(day) }
+    }
+}
+
+/// Cuts what goes past the sides, and nothing above or below.
+private struct SideClip: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(dx: 0, dy: -4000))
     }
 }

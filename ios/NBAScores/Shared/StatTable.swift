@@ -71,7 +71,7 @@ struct StatTable<Item, Lead: View>: View {
 
     @ViewBuilder private func link(_ row: StatRow<Item>, @ViewBuilder content: () -> some View) -> some View {
         if let route = row.route {
-            NavigationLink(value: route) { content().contentShape(.rect) }.buttonStyle(.plain)
+            PaneLink(value: route) { content().contentShape(.rect) }.buttonStyle(.plain)
         } else {
             content()
         }
