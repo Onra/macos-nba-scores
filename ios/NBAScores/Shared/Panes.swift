@@ -83,6 +83,9 @@ struct TabPanes<Root: View>: View {
         Binding {
             Array(stack.dropFirst())
         } set: { pushed in
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "probe") { Probe.write("second pane sets \(pushed.count) pushed pages") }
+            #endif
             guard let first = stack.first ?? shown else { return }
             stack = [first] + pushed
         }

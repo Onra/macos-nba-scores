@@ -138,6 +138,32 @@ final class AppModel {
     var stacks: [AppTab: [Route]] = [:]
     /// The room the pages were last given, to tell a turn of the device from its launch.
     var pageWidth: CGFloat = 0
+    /// Until when the window is taken to be settling, after its size changed.
+    private var settlingUntil = Date.distantPast
+
+    /// The window changed size: the iPhone Duo was opened, folded or turned.
+    func windowChanged() {
+        settlingUntil = Date().addingTimeInterval(2.5)
+    }
+
+    /// Sets the pages of a tab, as a stack of pages reports them or as a link asks for them.
+    ///
+    /// While the window changes size, the system empties the stacks it builds: opening the iPhone Duo on an
+    /// article showed the game in its place, and turning it upright showed the scores. Pages that go while
+    /// the window settles were not closed by the user: they are put back once it has settled.
+    func setStack(_ tab: AppTab, _ pages: [Route]) {
+        let before = stacks[tab, default: []]
+        stacks[tab] = pages
+        guard Date() < settlingUntil, pages.count < before.count, before.starts(with: pages) else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            guard stacks[tab, default: []] == pages else { return }
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { setStack(tab, before) }
+        }
+    }
+
     /// The table of the standings picked, once one is; until then, the one that fits the phase of the season.
     var standingsTable: Table?
     /// The season of the standings picked in the menu, once one is; until then, the latest.

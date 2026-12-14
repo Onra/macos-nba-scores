@@ -63,7 +63,14 @@ struct RootView: View {
     }
 
     private func stack(_ tab: AppTab) -> Binding<[Route]> {
-        Binding { model.stacks[tab, default: []] } set: { model.stacks[tab] = $0 }
+        Binding { model.stacks[tab, default: []] } set: { new in
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "probe") {
+                Probe.write("\(tab) stack set to \(new.count) pages (had \(model.stacks[tab, default: []].count)), two panes \(twoPanes)")
+            }
+            #endif
+            model.setStack(tab, new)
+        }
     }
 
     var body: some View {
@@ -92,6 +99,7 @@ struct RootView: View {
                 keepSecondPane()
             }
             model.pageWidth = new[0]
+            model.windowChanged()
         }
         // The search tab opens with the keyboard up: one tap, then type.
         .onChange(of: model.tab) { _, tab in
@@ -163,6 +171,13 @@ extension RootView {
         if let target = defaults.string(forKey: "push"), target.hasPrefix("player:") {
             try? await Task.sleep(for: .seconds(2))
             model.stacks[.scores, default: []].append(.player(String(target.dropFirst(7))))
+        }
+        // `-drop 6` empties the stack after 6 seconds as the system does while the window changes size.
+        let drop = defaults.double(forKey: "drop")
+        if drop > 0 {
+            try? await Task.sleep(for: .seconds(drop))
+            model.windowChanged()
+            stack(.scores).wrappedValue = []
         }
         let delay = defaults.double(forKey: "narrow")
         if delay > 0 {
