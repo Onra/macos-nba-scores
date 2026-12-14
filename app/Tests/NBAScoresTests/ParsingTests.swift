@@ -345,3 +345,69 @@ func fixture(_ name: String) throws -> JSON {
         #expect(GamePreview.better(away: "", home: "46", lowerIsBetter: false) == 0)
     }
 }
+
+@Suite struct NightTests {
+    func game(_ id: String, away: Int, home: Int, detail: String = "Final", state: Game.State = .post) -> Game {
+        var game = Game()
+        game.id = id
+        game.state = state
+        game.detail = detail
+        game.away.score = away
+        game.home.score = home
+        return game
+    }
+
+    @Test func aNightFromItsBoxScores() throws {
+        let box = BoxScore(try fixture("summary-401909299"))
+        let games = [
+            game("401909299", away: 121, home: 125, detail: "Final/OT"),
+            game("blowout", away: 90, home: 120),
+            game("tight", away: 101, home: 99),
+            game("later", away: 0, home: 0, state: .pre),
+        ]
+        let night = NightRecap(games: games, boxes: ["401909299": box])
+        #expect(night.games.count == 3)
+        // One box score is in: the two other games are known by their score alone.
+        #expect(night.counted == 1)
+        #expect(night.scorers.map(\.name) == ["N. Powell", "J. Johnson", "C. McCollum", "O. Okongwu", "N. Alexander-Walker"])
+        #expect(night.scorers[0].points == 33)
+        #expect(night.scorers[0].team.abbr == "CHI")
+        #expect(night.scorers[0].line == "33 PTS · 5 REB · 2 AST")
+        // The better scorer first: Johnson had 27-11-10, Giddey 15-10-14.
+        #expect(night.tripleDoubles.map(\.name) == ["J. Johnson", "J. Giddey"])
+        #expect(night.tripleDoubles[0].line == "27 PTS · 11 REB · 10 AST")
+        #expect(night.rebounder?.name == "J. Smith")
+        #expect(night.rebounder?.rebounds == 12)
+        #expect(night.passer?.name == "J. Giddey")
+        #expect(night.passer?.assists == 14)
+        // The closest first: two points, then four in overtime. Thirty is not close.
+        #expect(night.close.map(\.id) == ["tight", "401909299"])
+    }
+
+    @Test func whoWon() throws {
+        let box = BoxScore(try fixture("summary-401909299"))
+        let night = NightRecap(games: [game("401909299", away: 121, home: 125, detail: "Final/OT")], boxes: ["401909299": box])
+        let winner = try #require(box.teams.max { ($0.side.score ?? 0) < ($1.side.score ?? 0) }).side.team.abbr
+        #expect(night.scorers.allSatisfy { $0.won == ($0.team.abbr == winner) })
+    }
+
+    @Test func feats() {
+        #expect(Performance(points: 10, rebounds: 10, assists: 9).tripleDouble == false)
+        #expect(Performance(points: 12, rebounds: 9, assists: 11, blocks: 10).tripleDouble)
+        #expect(Performance(points: 12, rebounds: 9, assists: 11, blocks: 10).line == "12 PTS · 9 REB · 11 AST · 10 BLK")
+    }
+
+    @Test func theNightToTellOf() {
+        let days = ["20261212", "20261213", "20261214"]
+        // Nothing over yet today: last night is the day before.
+        #expect(NightRecap.day(today: "20261214", games: [game("a", away: 0, home: 0, state: .pre)], days: days) == "20261213")
+        #expect(NightRecap.day(today: "20261214", games: [game("a", away: 99, home: 90)], days: days) == "20261214")
+        #expect(NightRecap.day(today: "20261214", games: nil, days: days) == "20261213")
+        #expect(NightRecap.day(today: "20261212", games: [], days: days) == nil)
+    }
+
+    @Test func emptyNight() {
+        let night = NightRecap(games: [], boxes: [:])
+        #expect(night.games.isEmpty && night.scorers.isEmpty && night.rebounder == nil && night.close.isEmpty)
+    }
+}
