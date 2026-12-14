@@ -14,11 +14,17 @@ struct NBAScoresApp: App {
     }
 }
 
-/// A phone stays upright; a screen as large as the open iPhone Duo's turns with the device.
+/// A phone stays upright; a window as large as the open iPhone Duo's turns with the device.
+/// The window is what tells them apart: the Duo's screen is its cover screen's, open or folded.
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        guard let size = window?.windowScene?.screen.bounds.size else { return .portrait }
-        return min(size.width, size.height) >= 600 ? .all : .portrait
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "probe") {
+            Probe.write("orientations asked: window \(String(describing: window?.bounds.size)) scene \(String(describing: window?.windowScene?.effectiveGeometry.coordinateSpace.bounds.size))")
+        }
+        #endif
+        guard let size = window?.bounds.size else { return .portrait }
+        return min(size.width, size.height) >= RootView.openWidth ? .all : .portrait
     }
 }
 
@@ -37,28 +43,57 @@ struct RootView: View {
     @State private var width: CGFloat = 0
 
     /// Wide enough for two panes as wide as a phone each: the open iPhone Duo held as a book.
-    private var twoPanes: Bool { width >= 800 }
+    private var twoPanes: Bool { width >= RootView.twoPaneWidth }
+    static let twoPaneWidth: CGFloat = 800
+    /// Wider than any phone: the open iPhone Duo, whichever way it is held.
+    static let openWidth: CGFloat = 600
+
+    /// The page the second pane of a tab shows until one is picked there.
+    private func suggestion(_ tab: AppTab) -> Route? {
+        switch tab {
+        case .scores: model.suggestedGame.map { .game($0) }
+        case .standings: model.suggestedTeam.map { .team($0, 0) }
+        // The first thing found as the words are typed.
+        case .search: (model.results.first ?? model.favorites.first).map(model.route)
+        }
+    }
+
+    /// The open device is turned upright: one pane is left, and it keeps the page the second one showed,
+    /// which is what was being read. The page that was only a suggestion becomes the one picked.
+    private func keepSecondPane() {
+        guard let shown = suggestion(tab) else { return }
+        switch tab {
+        case .scores: if scores.isEmpty { scores = [shown] }
+        case .standings: if standings.isEmpty { standings = [shown] }
+        case .search: if search.isEmpty { search = [shown] }
+        }
+    }
 
     var body: some View {
         @Bindable var model = model
         TabView(selection: $tab) {
             Tab("Scores", systemImage: "basketball.fill", value: AppTab.scores) {
-                TabPanes(stack: $scores, twoPanes: twoPanes, suggestion: model.suggestedGame.map { .game($0) },
+                TabPanes(stack: $scores, twoPanes: twoPanes, suggestion: suggestion(.scores),
                          prompt: ("Pick a game", "basketball")) { ScoresView() }
             }
             Tab("Standings", systemImage: "list.number", value: AppTab.standings) {
-                TabPanes(stack: $standings, twoPanes: twoPanes, suggestion: model.suggestedTeam.map { .team($0, 0) },
+                TabPanes(stack: $standings, twoPanes: twoPanes, suggestion: suggestion(.standings),
                          prompt: ("Pick a team", "list.number")) { StandingsView() }
             }
             Tab(value: AppTab.search, role: .search) {
-                // The second pane shows the first thing found as the words are typed.
-                TabPanes(stack: $search, twoPanes: twoPanes,
-                         suggestion: (model.results.first ?? model.favorites.first).map(model.route),
+                TabPanes(stack: $search, twoPanes: twoPanes, suggestion: suggestion(.search),
                          prompt: ("Search a player, a team or a coach", "magnifyingglass")) { SearchView() }
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: [CGFloat].self) { proxy in
+            // The room for the pages, and the whole window with what stands at its sides.
+            [proxy.size.width, proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing]
+        } action: { new in
+            // From two panes to one in a window still as wide as the open device: it was turned, not folded.
+            if width >= RootView.twoPaneWidth, new[0] < RootView.twoPaneWidth, new[1] >= RootView.openWidth { keepSecondPane() }
+            width = new[0]
+        }
         // The search tab opens with the keyboard up: one tap, then type.
         .onChange(of: tab) { _, tab in
             if tab == .search { model.searchFocus += 1 }

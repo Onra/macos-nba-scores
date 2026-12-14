@@ -51,21 +51,23 @@ This document records the decisions made before implementation. When a decision 
 
 ### iPhone Duo
 
-The iPhone Duo folds like a book. The simulator's profile and a probe in the app (`./probe.sh`) say what the app is given:
+The iPhone Duo folds like a book. A probe in the app (`./probe.sh`) says what the app is given on the simulator, folded and open:
 
-| | Screen | What the app draws in |
+| | Window | What the app draws in |
 | --- | --- | --- |
 | Folded (cover screen) | 466 × 678 pt | 382 × 644 pt, compact width: the clock and the tab bar stand in a rail 84 pt wide at the right of the screen, and nothing stands on top |
-| Open, held as a book | 951 × 669 pt | the whole screen, regular width |
-| Open, turned upright | 669 × 951 pt | the whole screen, regular width |
+| Open, held as a book | 951 × 669 pt | 867 × 635 pt, regular width: the rail is still at the right |
+| Open, turned upright | 669 × 951 pt | 669 × 835 pt, regular width: no rail at the side |
 
-- **Open, as a book: two panes.** Each tab shows its own page in the first pane and, in the second, the page picked there with what it leads to (`Shared/Panes.swift`). The panes are as wide as a phone each and meet in the middle, where the device folds, so nothing is drawn across the fold. Until something is picked the second pane shows a suggestion: the game being played or the first of the day, the first favourite team or the one on top of the standings, the first result as the words are typed in the search.
+`UIScreen` is the cover screen's (466 × 678) whether the device is folded or open: only the window tells the two apart.
+
+- **Open, as a book: two panes.** Each tab shows its own page in the first pane and, in the second, the page picked there with what it leads to (`Shared/Panes.swift`). The panes meet where the device folds, in the middle of the screen (not of what is left of it beside the rail), so nothing is drawn across the fold: the first pane is 475 pt wide, the second 392 pt. Until something is picked the second pane shows a suggestion: the game being played or the first of the day, the first favourite team or the one on top of the standings, the first result as the words are typed in the search.
 - **One stack of pages for both layouts.** A phone shows it as one stack; two panes show its first page in the second pane and the rest pushed on it. Folding or opening the device keeps the place.
-- **Open, upright**: one column, as on a phone, with more room.
+- **Open, turned upright**: one column, and it keeps the page the second pane showed, which is what was being read, even when that page was only a suggestion. (Decided by the user on 2026-12-14. Folding is another matter: the cover screen shows the list again unless a page had been picked.)
 - **Folded**: the phone's layout. What scrolls sideways is cut at the rail, so that the next day does not show under the clock.
-- **Orientation**: every orientation is declared, or the system would draw the app as an upright phone in the middle of the open screen. The app itself keeps a screen less than 600 pt on its short side upright (`AppDelegate`), which is every iPhone but the open Duo.
-- **Not used**: the hinge's own state (`UIHingeInteraction`, iOS 27.1). The simulator's hinge can only be moved from Device Hub's window, so nothing that depends on it could be checked; a layout for the half-open device is left for later.
-- **How it was checked**: the cover screen in the simulator as it is; the open sizes in a window of that size (`./wide.sh 951x669 shot.png`, which uses `devicectl device appResize`). The device being opened and folded for real was not.
+- **Orientation**: every orientation is declared, or the system would draw the app as an upright phone in the middle of the open screen. The app itself keeps a window less than 600 pt on its short side upright (`AppDelegate`), which is every iPhone but the open Duo.
+- **Not used**: the hinge's own state (`UIHingeInteraction`, iOS 27.1), which the probe does read (closed 1, fully open 3). A layout for the half-open device is left for later.
+- **How it was checked**: folded and open as a book, on the simulator itself, opened from Device Hub's window (the hinge has no command). Other sizes in a window of that size (`./wide.sh 669x951 shot.png`, which uses `devicectl device appResize` and only works while the device is folded and upright). Turning the open device could not be driven from the command line (`devicectl device orientation` answers but the simulator does not follow), so the page kept on turning upright was not seen.
 
 ### Brackets (v1.5), FotMob-style
 

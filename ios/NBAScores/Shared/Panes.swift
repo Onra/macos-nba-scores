@@ -44,25 +44,33 @@ struct TabPanes<Root: View>: View {
     var body: some View {
         if twoPanes {
             let shown = stack.first ?? suggestion
-            HStack(spacing: 0) {
-                NavigationStack {
-                    root.environment(\.pane, PaneSelection(selected: shown) { stack = [$0] })
-                }
-                .frame(maxWidth: .infinity)
-                Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea()
-                NavigationStack(path: detail(shown)) {
-                    Group {
-                        if let shown {
-                            RouteView(route: shown).id(shown)
-                        } else {
-                            ContentUnavailableView(prompt.0, systemImage: prompt.1)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .background(Theme.page)
-                        }
+            GeometryReader { proxy in
+                // The panes meet where the device folds: in the middle of the screen, not of what is left
+                // of it beside the rail where the open iPhone Duo keeps its clock and its tab bar.
+                let insets = proxy.safeAreaInsets
+                let fold = (proxy.size.width + insets.leading + insets.trailing) / 2 - insets.leading
+                HStack(spacing: 0) {
+                    NavigationStack {
+                        root.environment(\.pane, PaneSelection(selected: shown) { stack = [$0] })
+                            // The rail is at the far side of the other pane: this one is whole.
+                            .ignoresSafeArea(.container, edges: .trailing)
                     }
-                    .routes()
+                    .frame(width: max(fold, 320))
+                    Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea()
+                    NavigationStack(path: detail(shown)) {
+                        Group {
+                            if let shown {
+                                RouteView(route: shown).id(shown)
+                            } else {
+                                ContentUnavailableView(prompt.0, systemImage: prompt.1)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .background(Theme.page)
+                            }
+                        }
+                        .routes()
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
             }
         } else {
             NavigationStack(path: $stack) { root.routes() }
