@@ -462,6 +462,21 @@ public struct Library: Sendable {
         return Playoffs.build(season: season, games: games, teams: cached.teams)
     }
 
+    // MARK: NBA.com
+
+    /// NBA.com's page of a game, found by its day (a "YYYYMMDD" key) and the nicknames of its two teams:
+    /// the link the NBA app opens. nil when NBA.com can't be reached or does not list the game. A day's
+    /// pages are kept once found: a game does not change its page.
+    public func nbaGamePage(day: String, away: String, home: String) async -> URL? {
+        let cacheKey = "nba-games/\(day)"
+        let key = NBAGames.key(away: away, home: home)
+        if let known = cache.load([String: String].self, cacheKey)?.value[key] { return URL(string: known) }
+        guard let url = NBAGames.dayURL(day), let data = try? await web.data(url, timeout: 8, browser: true) else { return nil }
+        let pages = NBAGames.pages(html: String(decoding: data, as: UTF8.self))
+        if !pages.isEmpty { cache.save(pages, cacheKey) }
+        return pages[key].flatMap { URL(string: $0) }
+    }
+
     // MARK: Award voting
 
     /// The voting of an award in a season, from Basketball-Reference's page of that season's awards: one page

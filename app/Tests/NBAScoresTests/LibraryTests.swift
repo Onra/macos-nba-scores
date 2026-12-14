@@ -510,3 +510,24 @@ func sga() throws -> PlayerCard {
         #expect(hawks.alternateColor == "fdb927")
     }
 }
+
+@Suite struct NBAGamesTests {
+    @Test func dayPage() {
+        #expect(NBAGames.dayURL("20261213")?.absoluteString == "https://www.nba.com/games?date=2026-12-13")
+        #expect(NBAGames.dayURL("today") == nil)
+    }
+
+    @Test func gamesOfTheDay() throws {
+        let pages = NBAGames.pages(html: try page("nba-games-20261213"))
+        #expect(pages.count == 6)
+        #expect(pages[NBAGames.key(away: "Raptors", home: "Thunder")] == "https://www.nba.com/game/tor-vs-okc-0022600350")
+        // ESPN says NO and SA where NBA.com says NOP and SAS: the nicknames are the same.
+        #expect(pages[NBAGames.key(away: "Pelicans", home: "Kings")] == "https://www.nba.com/game/nop-vs-sac-0022600354")
+        #expect(pages[NBAGames.key(away: "Thunder", home: "Raptors")] == nil)
+    }
+
+    @Test func aPageWithoutGames() {
+        #expect(NBAGames.pages(html: "<html><body>Access Denied</body></html>").isEmpty)
+        #expect(NBAGames.pages(html: "<script id=\"__NEXT_DATA__\" type=\"application/json\">{}</script>").isEmpty)
+    }
+}
