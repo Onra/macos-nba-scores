@@ -22,6 +22,9 @@ struct GameView: View {
                         LineScore(box: box)
                         if box.winProbability.count > 1 { WinProbabilityCard(box: box) }
                     }
+                    if box.state == .pre, box.teams.count == 2, let preview = box.preview {
+                        PreviewView(id: id, preview: preview, teams: box.teams.map(\.side.team))
+                    }
                     if box.teams.count == 2 {
                         if box.teams.contains(where: \.hasPlayers) {
                             Picker("Team", selection: $shown) {
@@ -29,7 +32,7 @@ struct GameView: View {
                             }
                             .pickerStyle(.segmented)
                             TeamBoxCard(team: box.teams[shown], live: box.state == .live)
-                        } else {
+                        } else if box.preview == nil || box.state != .pre {
                             Text(box.state == .pre ? "The box score starts at tip-off" : "No box score yet")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
