@@ -23,12 +23,22 @@ struct ScoresView: View {
         .sheet(isPresented: $pickingDay) { DayPicker() }
     }
 
+    /// "December": the month of the day on screen, with its year when it is not this one's, as the
+    /// header also holds the way back to today and the no-spoiler switch.
+    private var title: String {
+        guard !model.viewDay.isEmpty else { return "Scores" }
+        let month = GameDay.month(model.viewDay)
+        return model.viewDay.prefix(4) == model.currentDay.prefix(4) ? String(month.dropLast(5)) : month
+    }
+
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             Button { pickingDay = true } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(model.viewDay.isEmpty ? "Scores" : GameDay.month(model.viewDay))
+                    Text(title)
                         .font(.largeTitle.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .contentTransition(.numericText())
                     Image(systemName: "chevron.down")
                         .font(.subheadline.weight(.bold))
@@ -44,6 +54,7 @@ struct ScoresView: View {
                     .buttonStyle(.glass)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
+            SpoilerToggle()
         }
         .animation(.snappy, value: model.viewingCurrent)
         .padding(.horizontal, Theme.margin + 4)
@@ -196,9 +207,15 @@ struct DayPage: View {
 
     var body: some View {
         ScrollView {
-            // The news of the league, on top of today.
-            if day == model.currentDay, !model.headlines.isEmpty {
-                HeadlineStrip(articles: model.headlines).padding(.top, 2).padding(.bottom, 10)
+            if day == model.currentDay {
+                // What stood out last night, a tap away.
+                if let night = model.nightDay {
+                    NightLink(day: night).padding(.horizontal, Theme.margin).padding(.top, 2).padding(.bottom, 10)
+                }
+                // The news of the league, which give results away: not in no-spoiler mode.
+                if !model.headlines.isEmpty, !model.noSpoilers {
+                    HeadlineStrip(articles: model.headlines).padding(.bottom, 10)
+                }
             }
             if let games = model.ordered(day) {
                 if games.isEmpty {
@@ -232,5 +249,26 @@ struct DayPage: View {
 private struct SideClip: Shape {
     func path(in rect: CGRect) -> Path {
         Path(rect.insetBy(dx: 0, dy: -4000))
+    }
+}
+
+/// The switch between the usual mode and no-spoiler mode, which hides the results of the last three days.
+struct SpoilerToggle: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button {
+            withAnimation(.snappy) { model.noSpoilers.toggle() }
+        } label: {
+            Image(systemName: model.noSpoilers ? "eye.slash.fill" : "eye")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(model.noSpoilers ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                .frame(width: 26, height: 26)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .sensoryFeedback(.selection, trigger: model.noSpoilers)
+        .accessibilityLabel(model.noSpoilers ? "Show the results" : "Hide the results")
     }
 }

@@ -204,6 +204,7 @@ struct RouteView: View {
         switch route {
         case .game(let id): GameView(id: id)
         case .article(let article): ArticleView(article: article)
+        case .night(let day): NightView(day: day)
         case .player(let id): PlayerView(id: id)
         case .playerNamed(let name, let elsewhere): PlayerLookupView(name: name, elsewhere: elsewhere)
         case .team(let id, let season): TeamView(id: id, season: season)

@@ -10,14 +10,17 @@ struct GameCard: View {
 
     private static let sideWidth: CGFloat = 80
 
+    /// In no-spoiler mode, the result stays hidden until it is asked for on the game's page.
+    private var hidden: Bool { model.spoils(game) }
+
     var body: some View {
         PaneLink(value: Route.game(game.id)) {
             VStack(alignment: .leading, spacing: 8) {
                 note
                 HStack(spacing: 12) {
                     VStack(spacing: 8) {
-                        TeamRow(game: game, side: game.away)
-                        TeamRow(game: game, side: game.home)
+                        TeamRow(game: game, side: game.away, hidden: hidden)
+                        TeamRow(game: game, side: game.home, hidden: hidden)
                     }
                     Rectangle().fill(.separator).frame(width: 1).padding(.vertical, 2)
                     side.frame(width: GameCard.sideWidth)
@@ -67,7 +70,7 @@ struct GameCard: View {
 
     private var side: some View {
         VStack(spacing: 4) {
-            GameStatus(game: game)
+            GameStatus(game: game, hidden: hidden)
             if game.recapURL != nil {
                 // The room of the recap button, which sits above the link.
                 RecapButton {}.hidden()
@@ -111,8 +114,23 @@ struct RecapButton: View {
 struct GameStatus: View {
     let game: Game
     var font = Font.subheadline
+    /// The result is kept from the reader: no clock, and no word of an overtime.
+    var hidden = false
 
     var body: some View {
+        if hidden {
+            HStack(spacing: 5) {
+                if game.state == .live { Circle().fill(Theme.live).frame(width: 6, height: 6) }
+                Text(game.state == .live ? "Live" : "Final")
+                    .font(font.weight(game.state == .live ? .bold : .medium))
+                    .foregroundStyle(game.state == .live ? AnyShapeStyle(Theme.live) : AnyShapeStyle(.secondary))
+            }
+        } else {
+            shown
+        }
+    }
+
+    @ViewBuilder private var shown: some View {
         switch (game.state, game.status) {
         case (_, .tipoff(let date)):
             Text(date.formatted(date: .omitted, time: .shortened))
@@ -133,22 +151,29 @@ struct GameStatus: View {
 struct TeamRow: View {
     let game: Game
     let side: Side
+    /// The result is kept from the reader: no score, no record, and neither team set apart.
+    var hidden = false
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let lost = game.lost(side)
+        let lost = !hidden && game.lost(side)
         HStack(spacing: 10) {
             Logo(side.team, size: 28).opacity(lost ? 0.75 : 1)
             // The record goes when the name needs its room.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     name(lost: lost)
-                    Text(side.record).font(.footnote).monospacedDigit().foregroundStyle(.tertiary).fixedSize()
+                    // The record would say who won.
+                    if !hidden {
+                        Text(side.record).font(.footnote).monospacedDigit().foregroundStyle(.tertiary).fixedSize()
+                    }
                 }
                 name(lost: lost)
             }
             Spacer(minLength: 0)
-            if game.state != .pre, let score = side.score {
+            if hidden {
+                Text("–").font(.title3).foregroundStyle(.tertiary)
+            } else if game.state != .pre, let score = side.score {
                 Text("\(score)")
                     .font(.title3.weight(lost ? .regular : .bold))
                     .monospacedDigit()
@@ -161,7 +186,7 @@ struct TeamRow: View {
     private func name(lost: Bool) -> some View {
         HStack(spacing: 5) {
             Text(side.team.name)
-                .font(.body.weight(game.state == .post && !lost ? .semibold : .regular))
+                .font(.body.weight(game.state == .post && !lost && !hidden ? .semibold : .regular))
                 .lineLimit(1)
             if model.isFavorite(team: side.team.id) {
                 Image(systemName: "star.fill").font(.system(size: 10)).foregroundStyle(.yellow)

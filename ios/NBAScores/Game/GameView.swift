@@ -12,12 +12,17 @@ struct GameView: View {
     var body: some View {
         let box = model.boxes[id]
         let game = model.game(id)
+        let matchup = Matchup(box: box, game: game)
+        // In no-spoiler mode the page says who plays and no more, until the result is asked for.
+        let hidden = matchup.map { model.spoils(id, date: $0.tipoff, state: $0.state) } ?? model.noSpoilers
         ScrollView {
             VStack(spacing: 14) {
-                if let matchup = Matchup(box: box, game: game) {
-                    MatchupHeader(id: id, matchup: matchup)
+                if let matchup {
+                    MatchupHeader(id: id, matchup: matchup, hidden: hidden)
                 }
-                if let box {
+                if hidden {
+                    if matchup != nil { SpoilerCover { withAnimation(.snappy) { model.reveal(id) } } }
+                } else if let box {
                     if box.state != .pre {
                         LineScore(box: box)
                         if box.winProbability.count > 1 { WinProbabilityCard(box: box) }
@@ -139,6 +144,8 @@ struct MatchupHeader: View {
     /// ESPN's id of the game.
     let id: String
     let matchup: Matchup
+    /// The result is kept from the reader.
+    var hidden = false
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -153,9 +160,18 @@ struct MatchupHeader: View {
             }
             HStack(alignment: .center, spacing: 4) {
                 team(matchup.away)
-                score(matchup.away)
-                status.frame(minWidth: 64)
-                score(matchup.home)
+                if !hidden { score(matchup.away) }
+                Group {
+                    if hidden {
+                        Text(matchup.state == .live ? "Live" : "Final")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(matchup.state == .live ? AnyShapeStyle(Theme.live) : AnyShapeStyle(.secondary))
+                    } else {
+                        status
+                    }
+                }
+                .frame(minWidth: 64)
+                if !hidden { score(matchup.home) }
                 team(matchup.home)
             }
             let facts = [matchup.venue, matchup.state == .post ? "" : matchup.network, matchup.odds].filter { !$0.isEmpty }
@@ -192,7 +208,8 @@ struct MatchupHeader: View {
             VStack(spacing: 5) {
                 Logo(side.team, size: 52)
                 Text(side.team.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
-                Text(side.record).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                // The record would say who won.
+                Text(hidden ? " " : side.record).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
             .contentShape(.rect)
@@ -344,5 +361,29 @@ struct TeamBoxCard: View {
         total.name = "Total"
         rows.append(StatRow(id: "total", item: total, cells: BoxScore.columns.map { StatCell(team.totals[$0] ?? "") }, total: true))
         return rows
+    }
+}
+
+/// In no-spoiler mode, what stands in place of a game's result: a way to ask for it.
+struct SpoilerCover: View {
+    var title = "The result is hidden"
+    var button = "Show the result"
+    let reveal: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "eye.slash.fill").font(.system(size: 34)).foregroundStyle(.tertiary)
+            VStack(spacing: 4) {
+                Text(title).font(.headline)
+                Text("No-spoiler mode is on.").font(.subheadline).foregroundStyle(.secondary)
+            }
+            Button(action: reveal) {
+                Label(button, systemImage: "eye").font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.glassProminent)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 36)
+        .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
     }
 }

@@ -256,20 +256,25 @@ struct PreviewView: View {
                 Logo(team, size: 22)
                 Text(model.teams[team.id]?.shortName ?? team.name).font(.subheadline.weight(.semibold))
                 Spacer()
-                Text("\(games.count { $0.result == "W" })-\(games.count { $0.result == "L" })")
-                    .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+                if !games.contains(where: { model.spoils($0.id, date: $0.date, state: .post) }) {
+                    Text("\(games.count { $0.result == "W" })-\(games.count { $0.result == "L" })")
+                        .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+                }
             }
             HStack(spacing: 6) {
                 ForEach(games) { game in
                     PaneLink(value: Route.game(game.id)) {
+                        let hidden = model.spoils(game.id, date: game.date, state: .post)
                         VStack(spacing: 3) {
-                            Text(game.result)
+                            // No-spoiler mode: a game of the last days keeps its result.
+                            Text(hidden ? "?" : game.result)
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(.white)
                                 .frame(width: 22, height: 22)
-                                .background(game.result == "W" ? Color.green : Color.red.opacity(0.75), in: .rect(cornerRadius: 6))
+                                .background(hidden ? Color.gray.opacity(0.5) : game.result == "W" ? Color.green : Color.red.opacity(0.75),
+                                            in: .rect(cornerRadius: 6))
                             Text("\(game.atHome ? "vs" : "@") \(game.opp)").font(.caption2.weight(.medium))
-                            Text("\(game.us)–\(game.them)").font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+                            Text(hidden ? "–" : "\(game.us)–\(game.them)").font(.caption2).monospacedDigit().foregroundStyle(.secondary)
                         }
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -289,7 +294,7 @@ struct PreviewView: View {
             VStack(spacing: 10) {
                 SectionTitle("Season series")
                 VStack(spacing: 0) {
-                    if !preview.series.isEmpty {
+                    if !preview.series.isEmpty, !preview.meetings.contains(where: { model.spoils($0.id, date: $0.date, state: $0.state) }) {
                         Text(preview.series)
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -307,6 +312,10 @@ struct PreviewView: View {
                                     Spacer(minLength: 4)
                                     Text(meeting.id == id ? "This game" : meeting.date.map { $0.formatted(date: .omitted, time: .shortened) } ?? "")
                                         .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+                                } else if model.spoils(meeting.id, date: meeting.date, state: meeting.state) {
+                                    Text("\(meeting.away) @ \(meeting.home)").font(.subheadline)
+                                    Spacer(minLength: 4)
+                                    Image(systemName: "eye.slash").font(.footnote).foregroundStyle(.tertiary)
                                 } else {
                                     Text("\(meeting.away) \(meeting.awayScore)").fontWeight(meeting.awayWon ? .bold : .regular)
                                         .foregroundStyle(meeting.homeWon ? .secondary : .primary)

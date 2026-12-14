@@ -217,6 +217,7 @@ struct TeamView: View {
 /// One game of the team: the day, home or away, the opponent, the result.
 struct TeamGameRow: View {
     let game: TeamGame
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         PaneLink(value: Route.game(game.id)) {
@@ -248,7 +249,10 @@ struct TeamGameRow: View {
     }
 
     @ViewBuilder private var result: some View {
-        if game.state == .post {
+        if model.spoils(game.id, date: game.date, state: game.state) {
+            // No-spoiler mode: the result of a game of the last days is asked for on its page.
+            Image(systemName: "eye.slash").font(.footnote).foregroundStyle(.tertiary)
+        } else if game.state == .post {
             HStack(spacing: 6) {
                 Text(extra).font(.caption2).foregroundStyle(.tertiary)
                 Text("\(game.us.score)–\(game.opp.score)").font(.subheadline).monospacedDigit()

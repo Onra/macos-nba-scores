@@ -44,6 +44,8 @@ enum Route: Hashable {
     case game(String)
     /// An article, read in the app.
     case article(Article)
+    /// What stood out in the games of a day.
+    case night(String)
     case player(String)
     /// A player known by his name only: a coach's playing career, a college's players.
     case playerNamed(String, URL?)
@@ -171,6 +173,11 @@ final class AppModel {
     /// The season of the standings picked in the menu, once one is; until then, the latest.
     var standingsSeason: Int?
 
+    /// No-spoiler mode: the results of the last three days stay hidden until they are asked for.
+    var noSpoilers = false { didSet { defaults.set(noSpoilers, forKey: "noSpoilers") } }
+    /// The games whose result was asked for, by ESPN's id; forgotten when the app is quit.
+    private(set) var revealed: Set<String> = []
+
     /// The web page on screen: a recap video, a Wikipedia article.
     var web: WebPage?
     /// The game whose recap is being opened, by ESPN's id: its button turns while NBA.com is asked.
@@ -185,6 +192,52 @@ final class AppModel {
     init() {
         favorites = stored("favorites")
         recents = stored("recents")
+        noSpoilers = defaults.bool(forKey: "noSpoilers")
+    }
+
+    // MARK: Spoilers
+
+    /// How long a result is kept from who has not seen the game.
+    static let spoilerAge: TimeInterval = 3 * 86400
+
+    /// Whether the result of a game is to be hidden: in no-spoiler mode, a game that has tipped off in the
+    /// last three days and whose result was not asked for.
+    func spoils(_ id: String, date: Date?, state: Game.State) -> Bool {
+        guard noSpoilers, state != .pre, !revealed.contains(id) else { return false }
+        return date.map { $0.timeIntervalSinceNow > -AppModel.spoilerAge } ?? true
+    }
+
+    func spoils(_ game: Game) -> Bool {
+        spoils(game.id, date: game.date, state: game.state)
+    }
+
+    func reveal(_ id: String) {
+        revealed.insert(id)
+    }
+
+    // MARK: The night
+
+    /// The night to tell of: today once a game of it is over, else the last day that had games.
+    var nightDay: String? {
+        guard !currentDay.isEmpty else { return nil }
+        return NightRecap.day(today: currentDay, games: games[currentDay], days: gameDays.sorted())
+    }
+
+    /// What stood out in the games of a day, from the box scores had so far.
+    func night(_ day: String) -> NightRecap? {
+        games[day].map { NightRecap(games: $0, boxes: boxes) }
+    }
+
+    /// The games of a day and the box score of each one that is over: a finished game's never changes,
+    /// so each is asked for once.
+    func fetchNight(_ day: String) async {
+        await load(day)
+        let finished = (games[day] ?? []).filter { $0.state == .post && boxes[$0.id]?.state != .post }
+        await withTaskGroup(of: Void.self) { group in
+            for game in finished {
+                group.addTask { await self.fetchBox(game.id) }
+            }
+        }
     }
 
     // MARK: Scores
@@ -281,6 +334,8 @@ final class AppModel {
         }
         await fetchCurrent()
         if !viewDay.isEmpty, !viewingCurrent { await load(viewDay) }
+        // Last night's games, for how many the way to its summary says there were.
+        if let night = nightDay, games[night] == nil { await load(night) }
     }
 
     /// This season's Cup groups, for the group names on the game cards: asked for once a group game shows up.
