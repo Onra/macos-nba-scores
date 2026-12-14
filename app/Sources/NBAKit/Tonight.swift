@@ -1,60 +1,29 @@
 import Foundation
 
-/// A game to come that is worth a look, and why.
-public struct TonightPick: Identifiable, Hashable, Sendable {
-    public var game = Game()
-    /// Why it stands out, the strongest reason first: "Your team", "Top teams", "Toss-up".
-    public var reasons: [String] = []
-    /// What ranks it among the others.
-    public var weight = 0.0
-
-    public var id: String { game.id }
-}
-
-/// The games of the night to come, and which of them matter.
+/// What makes a game to come stand out in the list of a day's games.
 public enum Tonight {
-    /// US networks that show a game to the whole country: the league puts its best games there.
-    static let national: Set<String> = ["ESPN", "ABC", "NBC", "TNT", "Peacock", "Prime Video", "NBA TV"]
-
-    /// The games to come, the most worth a look first, each with its reasons. A game comes first because a
-    /// favourite team plays it, then because it is a knockout game, because both teams win, because it
-    /// should be close. `favorites`: ESPN ids of the favourite teams.
-    public static func picks(_ games: [Game], favorites: Set<String> = [], limit: Int = 4) -> [TonightPick] {
-        let upcoming = games.filter { $0.state == .pre && $0.statusName == "STATUS_SCHEDULED" }
-        let picks = upcoming.map { game in
-            var pick = TonightPick(game: game)
-            if favorites.contains(game.away.team.id) || favorites.contains(game.home.team.id) {
-                pick.reasons.append("Your team")
-                pick.weight += 100
-            }
-            if let cup = game.cup, cup != .group, cup != .other {
-                pick.reasons.append(cup == .final ? "Cup final" : "Cup \(cup.rawValue)")
-                pick.weight += cup == .final ? 90 : 60
-            } else if game.seasonType == 3 || game.seasonType == 5 {
-                pick.reasons.append(game.seasonType == 3 ? "Playoffs" : "Play-in")
-                pick.weight += 60
-            }
-            let away = share(game.away.record), home = share(game.home.record)
-            if let away, let home {
-                if away >= 0.6, home >= 0.6 {
-                    pick.reasons.append("Top teams")
-                    pick.weight += 40
-                }
-                // Among equals, the better teams first.
-                pick.weight += (away + home) * 10
-            }
-            if let spread = spread(game.odds) {
-                if spread <= 2.5 {
-                    pick.reasons.append("Toss-up")
-                    pick.weight += 25
-                } else if spread <= 4.5 {
-                    pick.weight += 10
-                }
-            }
-            if national.contains(game.network) { pick.weight += 10 }
-            return pick
+    /// Why a game to come is worth a look: "Top teams" when both win six games in ten, "Toss-up" when the
+    /// betting line gives it within 2.5 points. Nothing for a game that has started.
+    public static func reasons(_ game: Game) -> [String] {
+        guard game.state == .pre, game.statusName == "STATUS_SCHEDULED" else { return [] }
+        var reasons: [String] = []
+        if let away = share(game.away.record), let home = share(game.home.record), away >= 0.6, home >= 0.6 {
+            reasons.append("Top teams")
         }
-        return Array(picks.sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.game.date < $1.game.date }.prefix(limit))
+        if let spread = spread(game.odds), spread <= 2.5 {
+            reasons.append("Toss-up")
+        }
+        return reasons
+    }
+
+    /// Whether a game to come tips off at an hour it can be watched live without an alarm in the middle of
+    /// the night: from noon to 11 pm by the clock of `zone`. In Europe that is the afternoon games of the
+    /// American weekend, not the 1 am tip-offs of the other nights.
+    public static func decentHour(_ game: Game, in zone: TimeZone = .current) -> Bool {
+        guard game.state == .pre, game.statusName == "STATUS_SCHEDULED", game.timeValid else { return false }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return (12..<23).contains(calendar.component(.hour, from: game.date))
     }
 
     /// "17-8" -> 0.68; nil before a team has played.

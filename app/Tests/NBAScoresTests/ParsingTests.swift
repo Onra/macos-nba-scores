@@ -430,38 +430,41 @@ func fixture(_ name: String) throws -> JSON {
     }
 
     @Test func whatMatters() {
-        let games = [
-            game("dull", away: ("1", "5-20"), home: ("2", "8-16"), odds: "ATL -9.5"),
-            game("top", away: ("3", "18-8"), home: ("4", "21-5"), odds: "SA -6.5", network: "NBC", minutes: 30),
-            game("close", away: ("5", "12-12"), home: ("6", "11-13"), odds: "CHA -1.5", minutes: 60),
-            game("mine", away: ("7", "9-16"), home: ("8", "10-15"), odds: "BOS -8.5", minutes: 90),
-            game("over", away: ("9", "20-5"), home: ("10", "20-5"), state: .post),
-        ]
-        let picks = Tonight.picks(games, favorites: ["8"])
-        // The favourite team's game first, then the two best teams, then the one that should be close.
-        #expect(picks.map(\.id) == ["mine", "top", "close", "dull"])
-        #expect(picks[0].reasons == ["Your team"])
-        #expect(picks[1].reasons == ["Top teams"])
-        #expect(picks[2].reasons == ["Toss-up"])
-        #expect(picks[3].reasons.isEmpty)
-        #expect(Tonight.picks(games, limit: 2).map(\.id) == ["top", "close"])
+        #expect(Tonight.reasons(game("dull", away: ("1", "5-20"), home: ("2", "8-16"), odds: "ATL -9.5")).isEmpty)
+        #expect(Tonight.reasons(game("top", away: ("3", "18-8"), home: ("4", "21-5"), odds: "SA -6.5")) == ["Top teams"])
+        #expect(Tonight.reasons(game("close", away: ("5", "12-12"), home: ("6", "11-13"), odds: "CHA -1.5")) == ["Toss-up"])
+        #expect(Tonight.reasons(game("both", away: ("7", "15-10"), home: ("8", "20-5"), odds: "EVEN")) == ["Top teams", "Toss-up"])
+        // One good team is not two, and a game that is over stands out no more.
+        #expect(Tonight.reasons(game("one", away: ("9", "20-5"), home: ("10", "10-15"), odds: "BOS -3.5")).isEmpty)
+        #expect(Tonight.reasons(game("over", away: ("9", "20-5"), home: ("10", "20-5"), odds: "EVEN", state: .post)).isEmpty)
     }
 
-    @Test func knockoutGames() {
-        var final = game("final", away: ("1", "12-12"), home: ("2", "13-11"))
-        final.cup = .final
-        var group = game("group", away: ("3", "12-12"), home: ("4", "13-11"))
-        group.cup = .group
-        var playoffs = game("playoffs", away: ("5", "45-37"), home: ("6", "46-36"))
-        playoffs.seasonType = 3
-        let picks = Tonight.picks([group, playoffs, final])
-        #expect(picks.map(\.id) == ["final", "playoffs", "group"])
-        #expect(picks[0].reasons == ["Cup final"])
-        #expect(picks[1].reasons == ["Playoffs"])
-        // A playoff game between two of the best says both.
-        playoffs.away.record = "60-22"
-        playoffs.home.record = "58-24"
-        #expect(Tonight.picks([playoffs]).first?.reasons == ["Playoffs", "Top teams"])
+    @Test func decentHours() throws {
+        let paris = try #require(TimeZone(identifier: "Europe/Paris"))
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        func tipoff(_ text: String) throws -> Game {
+            var game = game("g", away: ("1", "1-1"), home: ("2", "1-1"))
+            game.date = try #require(Game.tipoff(text))
+            return game
+        }
+        // 7 pm in New York is 1 am in Paris: an alarm, or no game.
+        let night = try tipoff("2026-12-15T00:00Z")
+        #expect(!Tonight.decentHour(night, in: paris))
+        #expect(Tonight.decentHour(night, in: newYork))
+        // A Sunday matinee: 3:30 pm in New York, 9:30 pm in Paris.
+        #expect(Tonight.decentHour(try tipoff("2026-12-13T20:30Z"), in: paris))
+        // Noon is in, 11 pm is out.
+        #expect(Tonight.decentHour(try tipoff("2026-12-13T11:00Z"), in: paris))
+        #expect(!Tonight.decentHour(try tipoff("2026-12-13T10:59Z"), in: paris))
+        #expect(Tonight.decentHour(try tipoff("2026-12-13T21:59Z"), in: paris))
+        #expect(!Tonight.decentHour(try tipoff("2026-12-13T22:00Z"), in: paris))
+        // A game that is over, or whose hour is not set, is not one to plan for.
+        var over = try tipoff("2026-12-13T20:30Z")
+        over.state = .post
+        #expect(!Tonight.decentHour(over, in: paris))
+        var unset = try tipoff("2026-12-13T20:30Z")
+        unset.timeValid = false
+        #expect(!Tonight.decentHour(unset, in: paris))
     }
 
     @Test func figures() {

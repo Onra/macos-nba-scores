@@ -16,7 +16,7 @@ struct GameCard: View {
     var body: some View {
         PaneLink(value: Route.game(game.id)) {
             VStack(alignment: .leading, spacing: 8) {
-                note
+                marks
                 HStack(spacing: 12) {
                     VStack(spacing: 8) {
                         TeamRow(game: game, side: game.away, hidden: hidden)
@@ -51,6 +51,23 @@ struct GameCard: View {
                     .padding(.trailing, 14)
                     .padding(.bottom, 12)
             }
+        }
+    }
+
+    /// Above the teams: the note of the game, and what makes a game to come stand out. A game that can be
+    /// watched live at a decent hour here is marked first, in green; then why it is worth a look.
+    @ViewBuilder private var marks: some View {
+        let live = Tonight.decentHour(game)
+        let reasons = Tonight.reasons(game)
+        if live || !reasons.isEmpty {
+            HStack(spacing: 6) {
+                note
+                if live { GameMark(text: "Watch live", symbol: "tv", color: .green) }
+                ForEach(reasons, id: \.self) { GameMark(text: $0, symbol: nil, color: .accentColor) }
+                Spacer(minLength: 0)
+            }
+        } else {
+            note
         }
     }
 
@@ -192,5 +209,26 @@ struct TeamRow: View {
                 Image(systemName: "star.fill").font(.system(size: 10)).foregroundStyle(.yellow)
             }
         }
+    }
+}
+
+/// A small label on a game's card: "Watch live", "Top teams".
+struct GameMark: View {
+    let text: String
+    let symbol: String?
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 3) {
+            if let symbol { Image(systemName: symbol).font(.system(size: 9, weight: .bold)) }
+            Text(text)
+        }
+        .font(.caption2.weight(.bold))
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background(color.opacity(0.15), in: .capsule)
+        .foregroundStyle(color)
+        .lineLimit(1)
+        .fixedSize()
     }
 }
