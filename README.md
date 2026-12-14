@@ -41,6 +41,7 @@ It is a native port of [omarchy-nba-scores](https://github.com/Onra/omarchy-nba-
 - A team's page: its record (overall, home and away), its place in the standings, the coach, the roster with ages and injuries, and every game of the season (regular season, play-in and playoffs) with its result. NBA Cup games are marked with their round, and the Cup final is left out of the record, as in the standings
 - A team's coach, past seasons included, opens his page: photo, age, birthplace, college, his record in the regular season and the playoffs, his NBA titles and Coach of the Year awards (each opens its bracket or its voting), and his career season by season, assistant years included, each season opening that team's page for that season. A former player's playing record opens his card
 - The chevrons on a team page step through its seasons back to 1992-93, the first one ESPN has whole. Past seasons show the games only: ESPN has no past rosters
+- The college on a player card or a coach's page opens a map of the United States with the university on it (Alaska and Hawaii in their insets), and a few facts: the kind of university, when it was founded, its students and city, its men's team's conference, arena, coach, all-time record, Final Fours, NCAA titles and this season, its 10 NBA players with the most career points (Hall of Famers and active players marked, each opening his card), the opening of its Wikipedia article, and links to Wikipedia and Apple Maps
 - Team logos and names link to their page everywhere: in the scores, the box score, the standings, and on a player card, where each season of his career opens that team's page for that season
 
 **Recap**
@@ -106,6 +107,10 @@ The app is pure Swift: SwiftUI for the panel (`app/Sources/NBAScores`), and a sm
 | NBA champions, for the titles on a card | Basketball-Reference, one page, kept for a week |
 | Award voting, Coach of the Year included | Basketball-Reference, one page per season, kept for good |
 | Coaches: who coached a team's season, and their pages | Basketball-Reference, kept a day for today's coaches, for good for a past season |
+| Colleges: the team, its colours and logo, this season | ESPN's college basketball API, kept 30 days |
+| Colleges: the university, where it is, its facts, the team's history | Wikipedia, kept 30 days |
+| Colleges: their NBA players | Basketball-Reference, its index of colleges (kept 30 days) and the college's page (kept a week with the rest) |
+| The map of the United States | us-atlas (US Census shapes), built into the app by `app/Support/usmap.py` |
 | Photos of today's head coaches that Basketball-Reference does not have | NBA.com |
 | NBA Cup results and tables | ESPN's scoreboard of each day of the Cup, with the Cup tiebreakers applied |
 | NBA Cup group names and clinch marks | NBA.com. When it does not answer, groups are found from the schedule and shown without a letter |

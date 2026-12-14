@@ -74,6 +74,8 @@ public struct PlayerCard: Codable, Sendable, Identifiable {
     public var weight = ""
     public var draft = ""
     public var college = ""
+    /// ESPN's id of the college's men's team.
+    public var collegeID: String?
     public var experience = ""
     public var injury = ""
     /// "Sun 22 Nov" or "Out for the season": ESPN's estimate of his return, when it has one.
@@ -113,6 +115,7 @@ public struct PlayerCard: Codable, Sendable, Identifiable {
         weight = a["displayWeight"].text
         draft = a["displayDraft"].string.flatMap { $0.isEmpty ? nil : $0 } ?? "Undrafted"
         college = a["college"]["name"].text
+        collegeID = a["college"]["id"].string
         experience = a["displayExperience"].text
         if let first = a["injuries"].array.first {
             let details = Injury(first)

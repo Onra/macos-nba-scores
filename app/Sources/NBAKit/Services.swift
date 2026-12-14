@@ -192,6 +192,90 @@ public struct Library: Sendable {
         return cache.load(ContractsTable.self, "bbref-contracts")?.value
     }
 
+    // MARK: Colleges
+
+    static let colleges = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams"
+
+    /// A college, kept for a week (its players' careers move on): its team on ESPN by `id` when there is one (a player's card has it),
+    /// else found by `name` ("UConn", "University of Maine": a coach's page has only that), then the team
+    /// and its university on Wikipedia.
+    public func college(id: String, name: String, force: Bool = false) async -> College? {
+        let key = "colleges/" + (id.isEmpty ? name.lowercased().filter { $0.isLetter || $0.isNumber } : id)
+        let cached = cache.load(College.self, key)
+        if !force, let cached, cached.age < 7 * Library.day { return cached.value }
+
+        var college = College()
+        // Without ESPN's id (a coach's page, a card saved before ids were kept), the college's name finds it.
+        let id = id.isEmpty ? await collegeTeams()[Alumni.key(name)] ?? "" : id
+        if !id.isEmpty, let team = await web.optionalJSON(URL(string: "\(Library.colleges)/\(id)")!) {
+            college.setTeam(team)
+        }
+        // The team's article, by its usual title, else the best match of a search.
+        let title = College.teamArticle(college.team.isEmpty ? name : college.team)
+        var article = await wiki(Wiki.openingURL(title)).flatMap(Wiki.opening)
+        // A search can find a rivalry or a season: only a team's article names its university.
+        if article == nil, let hit = await wiki(Wiki.searchURL(title)).flatMap(Wiki.searchHit),
+           hit.contains("basketball"), let found = await wiki(Wiki.openingURL(hit)).flatMap(Wiki.opening),
+           College.university(teamArticle: found.text) != nil {
+            article = found
+        }
+        if let article {
+            college.setTeamArticle(article.text)
+            if college.id.isEmpty, let team = await collegeTeams()[article.title] {
+                if let json = await web.optionalJSON(URL(string: "\(Library.colleges)/\(team)")!) { college.setTeam(json) }
+            }
+        }
+        let university = article.flatMap { College.university(teamArticle: $0.text) }
+            ?? (college.id.isEmpty && article == nil ? name : nil)
+        if let university, let page = await wiki(Wiki.pageURL(university)) {
+            college.setUniversity(page)
+        }
+        if college.coordinate == nil, let town = article.flatMap({ College.town(teamArticle: $0.text) }),
+           let page = await wiki(Wiki.pageURL(town)) {
+            college.setPlace(page)
+        }
+        guard !college.title.isEmpty else { return cached?.value }
+        if let code = Alumni.code([college.location, name, college.university], index: await collegeCodes()),
+           let html = await web.page(URL(string: "\(Library.bbref)/friv/colleges.fcgi?college=\(code)")!) {
+            let found = Alumni.parse(html: html)
+            college.alumni = Array(found.players.prefix(Alumni.shown))
+            college.alumniCount = found.count
+            college.alumniPage = URL(string: "\(Library.bbref)/friv/colleges.fcgi?college=\(code)")
+        }
+        cache.save(college, key)
+        return college
+    }
+
+    /// Basketball-Reference's index of colleges, name key -> code, kept for 30 days.
+    func collegeCodes() async -> [String: String] {
+        if let codes = cache.fresh([String: String].self, "colleges/bbref", maxAge: 30 * Library.day) { return codes }
+        guard let html = await web.page(URL(string: "\(Library.bbref)/friv/colleges.fcgi")!) else {
+            return cache.load([String: String].self, "colleges/bbref")?.value ?? [:]
+        }
+        let codes = Alumni.index(html: html)
+        if !codes.isEmpty { cache.save(codes, "colleges/bbref") }
+        return codes
+    }
+
+    /// Wikipedia asks its API's clients to say who they are.
+    func wiki(_ url: URL) async -> JSON? {
+        let agent = ["User-Agent": "NBAScores/1.0 (macOS menu bar app; https://github.com/Onra/macos-nba-scores)"]
+        guard let data = try? await web.data(url, timeout: 12, headers: agent) else { return nil }
+        return try? JSON(data: data)
+    }
+
+    /// ESPN's men's teams by their names and the title of their Wikipedia article (`College.teamIndex`),
+    /// kept for 30 days.
+    func collegeTeams() async -> [String: String] {
+        if let teams = cache.fresh([String: String].self, "colleges/espn", maxAge: 30 * Library.day) { return teams }
+        guard let json = await web.optionalJSON(URL(string: "\(Library.colleges)?limit=1000")!) else {
+            return cache.load([String: String].self, "colleges/espn")?.value ?? [:]
+        }
+        let teams = College.teamIndex(json)
+        if !teams.isEmpty { cache.save(teams, "colleges/espn") }
+        return teams
+    }
+
     // MARK: Titles
 
     /// Season end year -> ESPN team id of the NBA champion: one page for every season, kept for a week.

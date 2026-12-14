@@ -81,7 +81,11 @@ struct PlayerView: View {
                 ForEach(facts, id: \.0) { fact in
                     GridRow {
                         Caption(fact.0)
-                        Text(fact.1).font(.system(size: 12.5)).monospacedDigit()
+                        if fact.0 == "College" {
+                            CollegeLink(model: model, id: card.collegeID, name: fact.1)
+                        } else {
+                            Text(fact.1).font(.system(size: 12.5)).monospacedDigit()
+                        }
                     }
                 }
                 if !card.injury.isEmpty {

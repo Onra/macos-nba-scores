@@ -3,17 +3,29 @@ import NBAKit
 import SwiftUI
 
 /// `--snapshot <dir>` fetches live data and renders every screen to a PNG, in light and dark, without showing anything.
+/// With `--only colleges` or `--only live`, only the college maps or a live box score.
 @MainActor
 enum Snapshot {
-    static func run(to directory: String) {
+    static func run(to directory: String, only: String? = nil) {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         Task { @MainActor in
             try? FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
             let model = AppModel()
+            switch only {
+            case "colleges":
+                await colleges(model, to: directory)
+                exit(0)
+            case "live":
+                await model.fetchCurrent()
+                await live(model, to: directory)
+                exit(0)
+            default: break
+            }
             await model.fetchCurrent()
             await model.fetch(TableKey(table: .cup, season: model.seasonYear))
             await shoot(model, "scores", to: directory)
+            await live(model, to: directory)
             // Before tonight's games have started, the box score and the rest come from the day before.
             if !model.viewGames.contains(where: \.hasBoxScore) {
                 model.stepDay(-1)
@@ -112,9 +124,32 @@ enum Snapshot {
                 await shoot(model, "series", to: directory)
                 model.back()
             }
+            await colleges(model, to: directory)
             exit(0)
         }
         app.run()
+    }
+
+    /// A game being played, when there is one: the five on the court of each team are marked.
+    private static func live(_ model: AppModel, to directory: String) async {
+        guard let game = model.viewGames.first(where: { $0.state == .live }) else { return }
+        model.openBox(game)
+        await model.fetchBox()
+        await shoot(model, "box-live", to: directory)
+        model.back()
+    }
+
+    /// Kentucky from a player's card; Gonzaga up north, Hawaii in its inset, and UConn and Florida State found by their name
+    /// alone, as a coach's page (or a card saved before ESPN's ids were kept) has it.
+    private static func colleges(_ model: AppModel, to directory: String) async {
+        for (id, name, file) in [("96", "Kentucky", "college"), ("2250", "Gonzaga", "college-north"),
+                                 ("62", "Hawai'i", "college-hawaii"), (nil, "UConn", "college-by-name"),
+                                 (nil, "Florida State", "college-by-name-espn")] {
+            model.openCollege(id: id, name: name)
+            await model.fetchCollege()
+            await shoot(model, file, to: directory)
+            model.back()
+        }
     }
 
     private static func shoot(_ model: AppModel, _ name: String, to directory: String) async {

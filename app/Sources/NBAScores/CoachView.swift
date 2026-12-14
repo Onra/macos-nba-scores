@@ -69,7 +69,11 @@ struct CoachView: View {
                 ForEach(facts.filter { !$0.1.isEmpty }, id: \.0) { fact in
                     GridRow {
                         Caption(fact.0)
-                        Text(fact.1).font(.system(size: 12.5)).monospacedDigit()
+                        if fact.0 == "College" {
+                            CollegeLink(model: model, id: nil, name: fact.1)
+                        } else {
+                            Text(fact.1).font(.system(size: 12.5)).monospacedDigit()
+                        }
                     }
                 }
                 if !coach.asPlayer.isEmpty {

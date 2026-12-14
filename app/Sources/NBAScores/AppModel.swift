@@ -50,6 +50,8 @@ enum Route: Hashable {
     case award(AwardKey)
     /// A coach, by Basketball-Reference's code.
     case coach(String)
+    /// A college, by ESPN's id of its men's team when there is one, and by its name.
+    case college(String, String)
 
     var title: String {
         switch self {
@@ -61,6 +63,7 @@ enum Route: Hashable {
         case .bracket(let key): key.table.rawValue
         case .award: "Voting"
         case .coach: "Coach"
+        case .college: "College"
         }
     }
 }
@@ -95,6 +98,7 @@ final class AppModel {
     private(set) var failed: Set<Route> = []
     private(set) var awards: [AwardKey: AwardPage] = [:]
     private(set) var coaches: [String: CoachPage] = [:]
+    private(set) var colleges: [Route: College] = [:]
     private(set) var failedAwards: Set<AwardKey> = []
 
     // Search
@@ -246,6 +250,7 @@ final class AppModel {
         if case .team = stack.last { await fetchTeam(force: force) }
         if case .player = stack.last, force { await fetchPlayer(force: true) }
         if case .coach = stack.last, force { await fetchCoach(force: true) }
+        if case .college = stack.last, force { await fetchCollege(force: true) }
         if case .award = stack.last { await fetchAward() }
     }
 
@@ -414,12 +419,32 @@ final class AppModel {
         }
     }
 
-    /// A player's card, found on ESPN by his name: a coach's playing career.
-    func openPlayer(named name: String) {
+    // MARK: Colleges
+
+    func openCollege(id: String?, name: String) {
+        let route = Route.college(id ?? "", name)
+        guard !name.isEmpty, stack.last != route else { return }
+        stack.append(route)
+        Task { await fetchCollege() }
+    }
+
+    func fetchCollege(force: Bool = false) async {
+        guard case .college(let id, let name) = stack.last, let route = stack.last else { return }
+        if let college = await library.college(id: id, name: name, force: force) {
+            colleges[route] = college
+            failed.remove(route)
+        } else if colleges[route] == nil {
+            failed.insert(route)
+        }
+    }
+
+    /// A player's card, found on ESPN by his name: a coach's playing career, a college's players.
+    /// When ESPN does not have him, `elsewhere` opens in the browser.
+    func openPlayer(named name: String, elsewhere: URL? = nil) {
         Task {
             let found = await library.search(name).filter { $0.kind == .player }
             let id = Awards.match(name, among: found)
-            if !id.isEmpty { openPlayer(id) }
+            if !id.isEmpty { openPlayer(id) } else if let elsewhere { NSWorkspace.shared.open(elsewhere) }
         }
     }
 

@@ -8,7 +8,7 @@ enum Main {
     @MainActor static func main() {
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count {
-            Snapshot.run(to: args[i + 1])
+            Snapshot.run(to: args[i + 1], only: args.firstIndex(of: "--only").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil })
         } else {
             NBAScoresApp.main()
         }

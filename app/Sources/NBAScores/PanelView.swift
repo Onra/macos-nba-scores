@@ -52,6 +52,7 @@ struct PanelView: View {
         case .bracket(let key): StandingsView(model: model, key: key)
         case .award(let key): AwardView(model: model, key: key)
         case .coach(let code): CoachView(model: model, code: code)
+        case .college: CollegeView(model: model, route: model.stack.last!)
         case nil:
             switch model.tab {
             case .scores: ScoresView(model: model)
@@ -64,7 +65,7 @@ struct PanelView: View {
     private var hasContent: Bool {
         switch model.stack.last {
         case .box(let id): model.boxes[id] != nil
-        case .player, .team, .search, .series, .bracket, .award, .coach: false
+        case .player, .team, .search, .series, .bracket, .award, .coach, .college: false
         case nil: model.tab == .scores ? model.viewLoaded : false
         }
     }
@@ -85,7 +86,7 @@ struct PanelView: View {
             case .box: model.stepBox(delta)
             case .team: model.stepTeamSeason(delta)
             case .award: model.stepAwardSeason(delta)
-            case .player, .search, .series, .bracket, .coach: return false
+            case .player, .search, .series, .bracket, .coach, .college: return false
             case nil: model.tab == .scores ? model.stepDay(delta) : model.stepSeason(delta)
             }
         case .upArrow, .downArrow:
@@ -135,6 +136,9 @@ struct Header: View {
             case .bracket(let key): detail { TitleBlock(title: Season.label(key.season), subtitle: tableSubtitle(key)) }
             case .coach(let code):
                 detail { TitleBlock(title: model.coaches[code]?.name ?? "Coach", subtitle: model.coaches[code]?.role ?? " ") }
+            case .college(_, let name):
+                let college = model.stack.last.flatMap { model.colleges[$0] }
+                detail { TitleBlock(title: college?.title ?? name, subtitle: college.map { [$0.team, $0.city].filter { !$0.isEmpty }.joined(separator: " · ") } ?? " ") }
             case .award(let key):
                 detail {
                     StepTitle(
