@@ -1,0 +1,103 @@
+# NBA Scores for iOS — plan
+
+A native iOS app with the features of the macOS menu bar app (`app/`), built for the iPhone: a clean, modern and fast UI, with search at the heart of how it is used.
+
+This document records the decisions made before implementation. When a decision changes, update it here.
+
+## Decisions
+
+### Technical foundation
+
+- **Native SwiftUI**, iOS 26 minimum (Liquid Glass, `Tab(role: .search)`). A PWA was considered and rejected: `NBAKit` would have had to be rewritten, a proxy would have been needed for Basketball-Reference (no CORS) and NBA.com (403), and the native feel would have been lost.
+- **iPhone only, portrait only** for v1.
+- **Monorepo**: the iOS app lives in `ios/` and shares `NBAKit` with the Mac app. One source for the data, and tests shared by both apps.
+- **Xcode project described by XcodeGen** (`ios/project.yml`) and regenerated as needed. The generated `.xcodeproj` is not committed. XcodeGen is not installed: `brew install xcodegen`.
+- **UI in English**, like the Mac app.
+- **Name**: "NBA Scores". **Bundle ID**: `com.onra.nba-scores.ios`.
+- **Installation**: a free Apple ID to start with ("Personal Team" signing in Xcode, reinstall every 7 days), and the Apple Developer Program at $99/year later if needed.
+
+### UX
+
+- **Tab bar**: `Scores` · `Standings` · `Search`. Search is the `.search` role tab, which turns into a search field at the bottom of the screen.
+- **Scores**
+  - A strip of dates scrolls horizontally at the top. Swiping the list moves to the previous or next day, and tapping the month opens a calendar to jump anywhere in the season.
+  - A day is a US Eastern date, as on the Mac.
+  - The game of a favourite team is pinned to the top of the list.
+  - A game card matches the Mac one: local tip-off time, TV network, records, score, betting line before tip-off, NBA Cup group or round tag, series state in the playoffs, Recap button.
+- **Search**
+  - Instant results as you type, grouped into Players / Teams / Coaches, retired players and old franchise names included.
+  - A local index of active players and teams shows the first results without waiting for the network. ESPN fills in the rest.
+  - Before anything is typed, the screen shows favourites, then recent searches.
+  - Tapping a result opens its page directly.
+- **Favourites**: teams and players, added with a star on their page and stored locally (`UserDefaults` is enough).
+- **Box score**
+  - The score by quarter, then the player name column pinned on the left with the stat columns scrolling horizontally.
+  - Starters and bench apart, the top scorer in bold, the reason a player did not play.
+  - The win probability chart is scrubbed with a finger and shows the clock, the score and the percentages at each point, with a light haptic at each change of quarter.
+- **Recap**: the NBA.com video opens in an `SFSafariViewController` sheet.
+- **Style**
+  - Follows the system light/dark mode, on a neutral Liquid Glass UI.
+  - Team colours are only accents: the header band of team and player pages, score bars.
+  - Logos use their dark version in dark mode, as on the Mac.
+- **Refresh**
+  - While the app is on screen, live games refresh every 30 seconds and everything else every 5 minutes.
+  - Pull-to-refresh on every screen bypasses the cache, like the Mac app's Refresh.
+  - Nothing runs in the background.
+- **Dropped on iOS**: keyboard shortcuts, the global hotkey and mouse hover.
+
+### Brackets (v1.5), FotMob-style
+
+- Rounds are horizontally paged columns: first round, conference semifinals, conference finals, Finals.
+- Swiping to the next round re-centres each series vertically between the two series it comes from, with connecting lines.
+- For the NBA, the West on top and the East below, converging on the Finals. The play-in is a separate block before the first round.
+- The NBA Cup reuses the same component for its knockout tree. The group tables are shown apart.
+
+## Scope
+
+| Version | Content |
+| --- | --- |
+| **v1** | Scores of the day and navigation through the season, box score with win probability, full player card (bio, imperial and metric sizes, season/playoffs/career stats with arrows, salaries including future options, titles, awards, career, injury with estimated return date, Retired / Free agent), team page (record, coach, roster with injuries, games of the season), search, regular-season standings, favourites |
+| **v1.5** | NBA Cup and playoffs with the brackets, past seasons included; coach pages; colleges with the map of the United States; award voting. Until then, titles and awards on a player card are not tappable. |
+| **v2** | Home Screen or Lock Screen widget, Live Activity / Dynamic Island to follow a game (probably needs the paid account) |
+| **Not planned** | Push notifications (they would need a server), iPad, landscape |
+
+## Architecture
+
+```
+macos-nba-scores/
+├── app/                      # Mac app (unchanged, apart from Package.swift)
+│   ├── Package.swift         # + .iOS("26.0"), + "NBAKit" library product
+│   └── Sources/NBAKit/       # shared, Foundation only
+└── ios/
+    ├── PLAN.md
+    ├── project.yml           # XcodeGen: iOS app target + dependency on the local package ../app (NBAKit)
+    └── NBAScores/
+        ├── App.swift         # TabView Scores / Standings / Search
+        ├── AppModel.swift    # state, refresh timers, favourites
+        ├── Scores/ BoxScore/ Player/ Team/ Search/ Standings/
+        └── Assets.xcassets   # AppIcon (light, dark, tinted)
+```
+
+Facts established on 2026-12-14:
+
+- `NBAKit` (~3,700 lines, 23 files) imports only `Foundation`, so it should build for iOS without code changes.
+- `DiskCache` writes to `cachesDirectory/nba-bar` (`app/Sources/NBAKit/DiskCache.swift:9`), which works as is in the iOS sandbox.
+- The Mac views (`app/Sources/NBAScores`, ~3,800 lines) use AppKit in `App.swift`, `AppModel.swift`, `Components.swift`, `CollegeView.swift`, `Snapshot.swift` and `Hotkey.swift`. Their logic and layout are a reference, but they are not shared: the iOS UI is written separately.
+- The Mac app has no icon: the menu bar shows the SF Symbol `basketball.fill`. The iOS icon has to be designed from that ball.
+- Xcode 27.2 is installed. No signing identity exists yet: the Apple ID has to be added in Xcode › Settings › Accounts.
+- XcodeGen 2.49.1 is installed, and so are the iOS 27.2 SDK and Simulator runtime.
+- `main` has uncommitted work in progress: the colleges feature (`College.swift`, `Alumni.swift`, `AlbersUSA.swift`, `CollegeView.swift`, `USMapShapes.swift`, their tests and fixtures) plus edits to a dozen other files. It must be committed before the `ios-app` branch is created.
+
+## Steps
+
+Work happens on the `ios-app` branch, with one commit per step and nothing pushed without the user's agreement. Every screen is checked in the iOS Simulator with a screenshot.
+
+1. **Setup**: update `Package.swift` (iOS platform, library product), write `project.yml`, create an empty app with its tab bar. Check that `NBAKit` builds for iOS, that `swift test` still passes, and that the Mac app still builds with `build.sh`.
+2. **Scores**: date strip, swiping between days, calendar, game cards, live refresh every 30 seconds, pull-to-refresh, Recap button.
+3. **Box score**: quarters, table with the pinned name column, win probability scrubbed with a finger.
+4. **Player card** and **team page**, with the favourite star.
+5. **Search**: local index, instant results, favourites and recent searches.
+6. **Standings** for the regular season, with the Regular / Cup / Playoffs picker already in place (Cup and Playoffs disabled).
+7. **Icon and polish**: haptics, empty states and network errors, dark mode.
+8. **Installing on the iPhone**: walk the user through it (Apple ID in Xcode, Developer Mode on the iPhone, trusting the profile).
+9. **v1.5**: FotMob-style brackets, NBA Cup, playoffs, coaches, colleges, awards.
