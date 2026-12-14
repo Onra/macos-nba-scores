@@ -72,6 +72,8 @@ public struct BoxScore: Identifiable, Sendable {
     public var winProbability: [WinPoint] = []
     /// Where each period after the first starts in `winProbability`.
     public var periodStarts: [Int] = []
+    /// Before tip-off: who is hurt, who to watch, how the teams have done.
+    public var preview: GamePreview?
 
     public init(_ json: JSON) {
         let comp = json["header"]["competitions"][0]
@@ -145,6 +147,10 @@ public struct BoxScore: Identifiable, Sendable {
             return team
         }
         (winProbability, periodStarts) = BoxScore.winProbability(json)
+        if state == .pre, sides.count == 2 {
+            let preview = GamePreview(json, away: sides[0], home: sides[1])
+            if !preview.isEmpty { self.preview = preview }
+        }
     }
 
     /// ESPN's win probability, play after play; the plays say where each period starts.

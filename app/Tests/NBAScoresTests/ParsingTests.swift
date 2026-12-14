@@ -261,3 +261,87 @@ func fixture(_ name: String) throws -> JSON {
         #expect(starts == [2, 6, 9])
     }
 }
+
+@Suite struct PreviewTests {
+    func preview() throws -> GamePreview {
+        let box = BoxScore(try fixture("summary-pre"))
+        #expect(box.state == .pre)
+        return try #require(box.preview)
+    }
+
+    @Test func aFinishedGameHasNone() throws {
+        #expect(BoxScore(try fixture("summary-401909299")).preview == nil)
+    }
+
+    @Test func prediction() throws {
+        let preview = try preview()
+        #expect(preview.away.abbr == "WSH")
+        #expect(preview.home.abbr == "BOS")
+        #expect(preview.away.chance == 21.5)
+        #expect(preview.home.chance == 78.5)
+        #expect(preview.away.moneyLine == "+241")
+        #expect(preview.home.moneyLine == "-296")
+    }
+
+    @Test func injuries() throws {
+        let preview = try preview()
+        #expect(preview.home.injuries.map(\.name) == ["Mitchell Robinson", "Payton Pritchard", "Jayson Tatum"])
+        #expect(preview.away.injuries.count == 4)
+        let george = try #require(preview.away.injuries.first)
+        #expect(george.name == "Kyshawn George")
+        #expect(george.athlete == "5174563")
+        #expect(george.pos == "F")
+        #expect(george.injury.status == "Day-To-Day")
+        #expect(george.what == "Left wrist (bruise)")
+        #expect(george.injury.returnDay == "20261214")
+        #expect(preview.home.injuries[0].what == "Rest")
+        #expect(preview.away.injuries[2].what == "Right foot")
+        #expect(PreviewInjury.what(type: "", side: "Left", detail: "Bruise") == "")
+    }
+
+    @Test func leaders() throws {
+        let preview = try preview()
+        #expect(preview.home.leaders.map(\.category) == ["Points", "Assists", "Rebounds"])
+        let tatum = try #require(preview.home.leaders.first)
+        #expect(tatum.name == "J. Tatum")
+        #expect(tatum.value == "26.7")
+        #expect(tatum.status == "Out")
+    }
+
+    @Test func recentGamesAreSeenFromTheTeam() throws {
+        let preview = try preview()
+        #expect(preview.home.recent.map(\.result) == ["W", "W", "W", "W", "W"])
+        #expect(preview.away.recent.map(\.result) == ["L", "L", "W", "W", "L"])
+        // Washington lost 103-115 at Charlotte: ESPN writes the score of every game winner first.
+        let first = try #require(preview.away.recent.first)
+        #expect(first.opp == "CHA")
+        #expect(!first.atHome)
+        #expect(first.us == "103")
+        #expect(first.them == "115")
+    }
+
+    @Test func seasonSeries() throws {
+        let preview = try preview()
+        #expect(preview.series == "BOS leads series 1-0")
+        #expect(preview.meetings.count == 4)
+        let played = try #require(preview.meetings.first)
+        #expect(played.state == .post)
+        #expect(played.away == "BOS")
+        #expect(played.awayScore == "131")
+        #expect(played.awayWon)
+        #expect(played.homeScore == "116")
+        #expect(preview.meetings[1].state == .pre)
+    }
+
+    @Test func figures() throws {
+        let preview = try preview()
+        #expect(preview.home.stats["Points Per Game"] == "111.4")
+        #expect(preview.away.stats["Points Against"] == "115.1")
+        #expect(preview.home.stats["Streak"] == "W5")
+        // Fewer points allowed is better: Boston's 102.8 beats Washington's 115.1.
+        #expect(GamePreview.better(away: "115.1", home: "102.8", lowerIsBetter: true) == 1)
+        #expect(GamePreview.better(away: "46", home: "45", lowerIsBetter: false) == -1)
+        #expect(GamePreview.better(away: "46", home: "46", lowerIsBetter: false) == 0)
+        #expect(GamePreview.better(away: "", home: "46", lowerIsBetter: false) == 0)
+    }
+}
