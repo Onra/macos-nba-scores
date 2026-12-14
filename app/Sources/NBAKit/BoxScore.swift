@@ -11,6 +11,8 @@ public struct PlayerLine: Identifiable, Hashable, Sendable {
     public var stats: [String: String] = [:]
     /// The team's top scorer.
     public var top = false
+    /// On the court right now, while the game is live.
+    public var onCourt = false
 
     public var id: String { athlete.isEmpty ? name : athlete }
     public var points: Int { Int(stats["PTS"] ?? "") ?? 0 }
@@ -95,6 +97,8 @@ public struct BoxScore: Identifiable, Sendable {
                 line.name = a["athlete"]["shortName"].string ?? a["athlete"]["displayName"].text
                 line.pos = a["athlete"]["position"]["abbreviation"].text
                 line.stats = map(a["stats"])
+                // ESPN marks the five on the court "active" during a game, and everyone who played after it.
+                line.onCourt = state == .live && a["active"].bool == true
                 if a["didNotPlay"].bool == true || a["stats"].array.isEmpty {
                     line.reason = BoxScore.sentence(a["reason"].text)
                     team.dnp.append(line)

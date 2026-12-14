@@ -213,3 +213,21 @@ func fixture(_ name: String) throws -> JSON {
         #expect(box.periodStarts.isEmpty)
     }
 }
+
+@Suite struct OnCourtTests {
+    @Test func liveGameMarksTheFiveOnTheCourt() throws {
+        let box = BoxScore(try fixture("summary-live"))
+        #expect(box.state == .live)
+        for team in box.teams {
+            #expect((team.starters + team.bench).filter(\.onCourt).count == 5)
+        }
+        let charlotte = try #require(box.teams.first { $0.side.team.abbr == "CHA" })
+        #expect(charlotte.starters.first { $0.name == "N. Reid" }?.onCourt == false)
+        #expect(charlotte.bench.first { $0.name == "R. O'Neale" }?.onCourt == true)
+    }
+
+    @Test func finishedGameMarksNobody() throws {
+        let box = BoxScore(try fixture("summary-401909299"))
+        #expect(box.teams.allSatisfy { ($0.starters + $0.bench).allSatisfy { !$0.onCourt } })
+    }
+}

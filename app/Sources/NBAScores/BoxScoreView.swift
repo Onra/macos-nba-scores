@@ -13,7 +13,7 @@ struct BoxScoreView: View {
                 LineScore(box: box).padding(.top, 6)
                 if box.winProbability.count > 1 { WinProbabilityView(box: box) }
                 ForEach(box.teams, id: \.side.team.id) { team in
-                    TeamBoxView(model: model, team: team)
+                    TeamBoxView(model: model, team: team, live: box.state == .live)
                 }
             }
             .padding(.bottom, 6)
@@ -58,6 +58,7 @@ struct LineScore: View {
 struct TeamBoxView: View {
     let model: AppModel
     let team: TeamBox
+    var live = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -127,6 +128,12 @@ struct TeamBoxView: View {
             ForEach(players) { player in
                 Row(height: 24, action: { model.openPlayer(player.athlete) }) {
                     HStack(spacing: 0) {
+                        // While the game is live, a red dot marks the five on the court; names stay aligned.
+                        if live {
+                            Circle().fill(player.onCourt ? .red : .clear).frame(width: 6, height: 6)
+                                .padding(.trailing, 6)
+                                .help(player.onCourt ? "On the court" : "")
+                        }
                         Text(player.name).font(.system(size: 12.5)).lineLimit(1)
                         Text(player.pos).font(.system(size: 10)).foregroundStyle(.tertiary).padding(.leading, 5)
                         Spacer(minLength: 0)
