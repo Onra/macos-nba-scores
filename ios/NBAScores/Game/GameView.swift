@@ -29,8 +29,11 @@ struct GameView: View {
                             }
                             .pickerStyle(.segmented)
                             TeamBoxCard(team: box.teams[shown], live: box.state == .live)
-                        } else if box.state != .pre {
-                            Text("No box score yet").font(.subheadline).foregroundStyle(.secondary).padding(.top, 20)
+                        } else {
+                            Text(box.state == .pre ? "The box score starts at tip-off" : "No box score yet")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .padding(.top, 28)
                         }
                     }
                 } else {

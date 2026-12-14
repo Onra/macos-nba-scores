@@ -94,6 +94,19 @@ Click the basketball to open the panel, or press `⌥⌘B`. Right-click the bask
 
 Opening the panel always returns to today's scores.
 
+## iOS app
+
+The same scores on an iPhone: `ios/` holds a native SwiftUI app for iOS 26, which shares its data code (`NBAKit`) with the Mac app. It has the scores of any day of the season, the box score with the win probability, player cards, team pages, the search and the regular-season standings, with favourite teams and players. The NBA Cup, the playoffs, coaches, colleges and award voting are still to come: `ios/PLAN.md` says what is decided and what is next.
+
+```sh
+brew install xcodegen
+cd ios
+xcodegen                   # writes NBAScores.xcodeproj from project.yml
+open NBAScores.xcodeproj   # then run on a simulator or an iPhone
+```
+
+`./run.sh shot.png` builds the app, runs it in the iOS Simulator and takes a screenshot. `./ui.sh folder "steps"` walks through the app (taps, swipes, typing) and takes a screenshot at each step asked for.
+
 ## How it works
 
 The app is pure Swift: SwiftUI for the panel (`app/Sources/NBAScores`), and a small library with no UI for the data (`app/Sources/NBAKit`).
