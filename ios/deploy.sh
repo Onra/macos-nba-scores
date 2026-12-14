@@ -5,8 +5,9 @@
 #   ./deploy.sh
 set -euo pipefail
 cd "${0:A:h}"
-DEVICE=$(xcrun devicectl list devices 2>/dev/null | awk '/physical/ && /connected|available/ { for (i = 1; i <= NF; i++) if ($i ~ /^[0-9A-F]{8}-[0-9A-F]{16}$/) { print $i; exit } }')
-[[ -n "$DEVICE" ]] || { echo "No iPhone found: plug it in and unlock it."; exit 1 }
+# An iPhone this Mac knows but cannot reach is listed as "unavailable".
+DEVICE=$(xcrun devicectl list devices 2>/dev/null | awk '/physical/ && !/unavailable/ { for (i = 1; i <= NF; i++) if ($i ~ /^[0-9A-F]{8}-[0-9A-F]{16}$/) { print $i; exit } }')
+[[ -n "$DEVICE" ]] || { echo "No iPhone within reach: plug it in and unlock it."; exit 1 }
 xcodegen >/dev/null
 xcodebuild -project NBAScores.xcodeproj -scheme NBAScoresApp -configuration Debug -destination "id=$DEVICE" \
   -derivedDataPath DerivedData -allowProvisioningUpdates -allowProvisioningDeviceRegistration build 2>&1 \
