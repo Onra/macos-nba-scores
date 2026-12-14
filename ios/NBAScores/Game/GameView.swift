@@ -1,6 +1,318 @@
+import NBAKit
 import SwiftUI
 
+/// A game: the score, the periods, the win probability and the box score of each team.
 struct GameView: View {
     let id: String
-    var body: some View { Text("GameView") }
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
+    /// The team whose players show: 0 away, 1 home.
+    @State private var shown = 0
+
+    var body: some View {
+        let box = model.boxes[id]
+        let game = model.game(id)
+        ScrollView {
+            VStack(spacing: 14) {
+                if let matchup = Matchup(box: box, game: game) {
+                    MatchupHeader(matchup: matchup)
+                }
+                if let box {
+                    if box.state != .pre {
+                        LineScore(box: box)
+                        if box.winProbability.count > 1 { WinProbabilityCard(box: box) }
+                    }
+                    if box.teams.count == 2 {
+                        if box.teams.contains(where: \.hasPlayers) {
+                            Picker("Team", selection: $shown) {
+                                ForEach(0..<2, id: \.self) { Text(box.teams[$0].side.team.name).tag($0) }
+                            }
+                            .pickerStyle(.segmented)
+                            TeamBoxCard(team: box.teams[shown], live: box.state == .live)
+                        } else if box.state != .pre {
+                            Text("No box score yet").font(.subheadline).foregroundStyle(.secondary).padding(.top, 20)
+                        }
+                    }
+                } else {
+                    LoadingView(failed: model.failedBoxes.contains(id)) { await model.fetchBox(id, force: true) }
+                }
+            }
+            .padding(.horizontal, Theme.margin)
+            .padding(.bottom, 24)
+        }
+        .background(Theme.page)
+        .navigationTitle(title(box: box, game: game))
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await model.fetchBox(id, force: true) }
+        // While the game is on screen: every 30 s when it is live, every 5 minutes before tip-off.
+        .task(id: phase) {
+            guard phase == .active else { return }
+            while !Task.isCancelled {
+                await model.fetchBox(id)
+                guard let state = model.boxes[id]?.state, state != .post else { return }
+                try? await Task.sleep(for: .seconds(state == .live ? 30 : 300))
+            }
+        }
+    }
+
+    private func title(box: BoxScore?, game: Game?) -> String {
+        if let box, box.teams.count == 2 { return "\(box.teams[0].side.team.abbr) @ \(box.teams[1].side.team.abbr)" }
+        if let game { return "\(game.away.team.abbr) @ \(game.home.team.abbr)" }
+        return "Game"
+    }
+}
+
+/// What the top of a game's page says, from its box score, or from the scores until that is loaded.
+struct Matchup {
+    var away: Side
+    var home: Side
+    var state: Game.State
+    var detail: String
+    var date: Date?
+    var venue: String
+    var network: String
+    var note: String
+    var odds = ""
+    var recap: URL?
+
+    init?(box: BoxScore?, game: Game?) {
+        if let box, box.teams.count == 2 {
+            away = box.teams[0].side
+            home = box.teams[1].side
+            state = box.state
+            detail = box.detail
+            date = box.timeValid ? box.date : nil
+            venue = box.venue
+            network = box.network.isEmpty ? game?.network ?? "" : box.network
+            note = box.note
+            recap = box.recapURL
+            // The summary names the teams in full: the scores have the short names.
+            if let game {
+                away.team.name = game.away.team.name
+                home.team.name = game.home.team.name
+            } else {
+                away.team.name = away.team.nick.isEmpty ? away.team.name : away.team.nick
+                home.team.name = home.team.nick.isEmpty ? home.team.name : home.team.nick
+            }
+        } else if let game {
+            away = game.away
+            home = game.home
+            state = game.state
+            detail = game.detail
+            date = game.timeValid ? game.date : nil
+            venue = game.venue
+            network = game.network
+            note = game.cup != nil ? "" : game.note
+            recap = game.recapURL
+        } else {
+            return nil
+        }
+        if let game, game.state == .pre { odds = [game.odds, game.overUnder].filter { !$0.isEmpty }.joined(separator: " · ") }
+    }
+
+    func lost(_ side: Side) -> Bool {
+        guard state == .post, let a = away.score, let h = home.score, a != h else { return false }
+        return (side == away ? a : h) < max(a, h)
+    }
+}
+
+/// The two teams face to face, the score between them. A team opens its page.
+struct MatchupHeader: View {
+    let matchup: Matchup
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if !matchup.note.isEmpty {
+                HStack(spacing: 4) {
+                    if CupRound(headline: matchup.note) != nil { Image(systemName: "trophy.fill").font(.system(size: 9)) }
+                    Text(matchup.note.replacingOccurrences(of: " - ", with: " · "))
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+            }
+            HStack(alignment: .center, spacing: 4) {
+                team(matchup.away)
+                score(matchup.away)
+                status.frame(minWidth: 64)
+                score(matchup.home)
+                team(matchup.home)
+            }
+            let facts = [matchup.venue, matchup.state == .post ? "" : matchup.network, matchup.odds].filter { !$0.isEmpty }
+            if !facts.isEmpty {
+                Text(facts.joined(separator: " · "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            if let recap = matchup.recap {
+                Button { model.web = WebPage(url: recap) } label: {
+                    Label("Watch the recap", systemImage: "play.fill").font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.glass)
+            }
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func team(_ side: Side) -> some View {
+        NavigationLink(value: Route.team(side.team.id, 0)) {
+            VStack(spacing: 5) {
+                Logo(side.team, size: 52)
+                Text(side.team.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                Text(side.record).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(side.team.id.isEmpty)
+    }
+
+    @ViewBuilder private func score(_ side: Side) -> some View {
+        if matchup.state != .pre, let score = side.score {
+            Text("\(score)")
+                .font(.system(size: 34, weight: matchup.lost(side) ? .regular : .bold))
+                .monospacedDigit()
+                .foregroundStyle(matchup.lost(side) ? .secondary : .primary)
+                .contentTransition(.numericText())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(minWidth: 58)
+        }
+    }
+
+    @ViewBuilder private var status: some View {
+        switch matchup.state {
+        case .pre:
+            if let date = matchup.date {
+                VStack(spacing: 2) {
+                    Text(date.formatted(date: .omitted, time: .shortened)).font(.title2.weight(.bold)).monospacedDigit()
+                    Text(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } else {
+                Text(matchup.detail.isEmpty ? "TBD" : matchup.detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+        case .live:
+            VStack(spacing: 4) {
+                Text("LIVE").font(.caption2.weight(.heavy)).foregroundStyle(.white)
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .background(Theme.live, in: .capsule)
+                Text(matchup.detail.replacingOccurrences(of: " - ", with: "\n"))
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Theme.live)
+            }
+        case .post:
+            Text(matchup.detail).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// The score by period.
+struct LineScore: View {
+    let box: BoxScore
+
+    var body: some View {
+        VStack(spacing: 9) {
+            HStack(spacing: 0) {
+                Color.clear.frame(width: 84, height: 1)
+                ForEach(box.periods, id: \.self) { Caption($0).frame(maxWidth: .infinity, alignment: .trailing) }
+                Caption("T").frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            ForEach(box.teams, id: \.side.team.id) { team in
+                HStack(spacing: 0) {
+                    HStack(spacing: 8) {
+                        Logo(team.side.team, size: 22)
+                        Text(team.side.team.abbr).font(.subheadline.weight(.semibold))
+                    }
+                    .frame(width: 84, alignment: .leading)
+                    ForEach(box.periods.indices, id: \.self) { i in
+                        Text(i < team.side.lines.count ? team.side.lines[i] : "")
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                    Text(team.side.score.map(String.init) ?? "")
+                        .fontWeight(.bold)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                .font(.subheadline)
+                .monospacedDigit()
+            }
+        }
+        .card()
+    }
+}
+
+/// The players of a team: the names stay on the left, the figures scroll sideways.
+struct TeamBoxCard: View {
+    let team: TeamBox
+    var live = false
+
+    static let widths: [CGFloat] = [40, 36, 36, 36, 34, 34, 32, 52, 50, 50, 42]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            StatTable(columns: BoxScore.columns, widths: TeamBoxCard.widths, rows: rows) { player in
+                HStack(spacing: 5) {
+                    // While the game is live, a red dot marks the five on the court.
+                    if live {
+                        Circle().fill(player.onCourt ? Theme.live : .clear).frame(width: 6, height: 6)
+                            .accessibilityLabel(player.onCourt ? "On the court" : "")
+                    }
+                    Text(player.name).font(.subheadline.weight(player.top ? .semibold : .regular))
+                    Text(player.pos).font(.caption2).foregroundStyle(.tertiary)
+                }
+            }
+            if !team.dnp.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    Caption("Did not play").padding(.top, 14).padding(.bottom, 6)
+                    ForEach(team.dnp) { player in
+                        NavigationLink(value: Route.player(player.athlete)) {
+                            HStack(spacing: 8) {
+                                Text(player.name).font(.subheadline)
+                                Text(player.reason).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                            .frame(height: 32)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(player.athlete.isEmpty)
+                    }
+                }
+                .padding(.horizontal, 14)
+            }
+            if !team.summary.isEmpty {
+                Text(team.summary)
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 12)
+            }
+        }
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
+        .clipShape(.rect(cornerRadius: Theme.cardRadius))
+    }
+
+    private var rows: [StatRow<PlayerLine>] {
+        func row(_ player: PlayerLine) -> StatRow<PlayerLine> {
+            StatRow(id: player.id, item: player,
+                    cells: BoxScore.columns.map { StatCell(player.stats[$0] ?? "", bold: $0 == "PTS" && player.top) },
+                    route: player.athlete.isEmpty ? nil : .player(player.athlete))
+        }
+        var rows: [StatRow<PlayerLine>] = [.header("Starters")] + team.starters.map(row)
+        if !team.bench.isEmpty { rows += [.header("Bench")] + team.bench.map(row) }
+        var total = PlayerLine()
+        total.name = "Total"
+        rows.append(StatRow(id: "total", item: total, cells: BoxScore.columns.map { StatCell(team.totals[$0] ?? "") }, total: true))
+        return rows
+    }
 }

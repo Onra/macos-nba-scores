@@ -7,7 +7,10 @@ DEVICE="${DEVICE:-iPhone 17}"
 OUT="${1:-}"; shift || true
 xcodegen >/dev/null
 xcodebuild -project NBAScores.xcodeproj -scheme NBAScoresApp -destination "platform=iOS Simulator,name=$DEVICE" \
-  -derivedDataPath DerivedData build 2>&1 | grep -E "error|warning: [^M]|BUILD" || true
+  -derivedDataPath DerivedData build 2>&1 | grep -E "error|warning: [^M]|BUILD" | sort -u || true
+[[ -d DerivedData/Build/Products/Debug-iphonesimulator/NBAScoresApp.app ]] || exit 1
+xcodebuild -project NBAScores.xcodeproj -scheme NBAScoresApp -destination "platform=iOS Simulator,name=$DEVICE" \
+  -derivedDataPath DerivedData build 2>&1 | grep -q "BUILD SUCCEEDED" || exit 1
 xcrun simctl boot "$DEVICE" 2>/dev/null || true
 xcrun simctl bootstatus "$DEVICE" >/dev/null
 xcrun simctl terminate "$DEVICE" com.onra.nba-scores.ios 2>/dev/null || true

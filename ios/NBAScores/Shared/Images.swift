@@ -118,7 +118,8 @@ struct RemoteImage: View {
             .onGeometryChange(for: CGFloat.self) { max($0.size.width, $0.size.height) } action: { side = $0 }
             .task(id: Request(url: themed, pixels: pixels)) {
                 guard side > 0 else { return }
-                if let loaded = await ImageCache.shared.load(themed, pixels: pixels, fallback: url) {
+                // A request that another one replaced must not land after it: a smaller size would stay.
+                if let loaded = await ImageCache.shared.load(themed, pixels: pixels, fallback: url), !Task.isCancelled {
                     image = loaded
                 }
             }
