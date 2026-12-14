@@ -1,0 +1,154 @@
+import NBAKit
+import SwiftUI
+
+/// A game of the day: the two teams on the left, and on the right its status with what goes with it
+/// (the TV network and the betting line before tip-off, the recap once it is over).
+struct GameCard: View {
+    let game: Game
+    @Environment(AppModel.self) private var model
+
+    private static let sideWidth: CGFloat = 80
+
+    var body: some View {
+        NavigationLink(value: Route.game(game.id)) {
+            VStack(alignment: .leading, spacing: 8) {
+                note
+                HStack(spacing: 12) {
+                    VStack(spacing: 8) {
+                        TeamRow(game: game, side: game.away)
+                        TeamRow(game: game, side: game.home)
+                    }
+                    Rectangle().fill(.separator).frame(width: 1).padding(.vertical, 2)
+                    side.frame(width: GameCard.sideWidth)
+                }
+            }
+            .padding(.vertical, 12)
+            .padding(.horizontal, 14)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
+        // Above the link, so that a tap on it does not open the game.
+        .overlay(alignment: .bottomTrailing) {
+            if let recap = game.recapURL {
+                RecapButton { model.web = WebPage(url: recap) }
+                    .frame(width: GameCard.sideWidth)
+                    .padding(.trailing, 14)
+                    .padding(.bottom, 12)
+            }
+        }
+    }
+
+    /// The Cup round, the state of the series, or a note such as "Paris Game".
+    @ViewBuilder private var note: some View {
+        let cup = game.cup.map { $0 == .group || $0 == .other ? (model.cupGroup(of: game) ?? "NBA Cup") : "NBA Cup · \($0.rawValue)" }
+        let text = cup ?? game.note
+        if !text.isEmpty {
+            HStack(spacing: 4) {
+                if game.cup != nil { Image(systemName: "trophy.fill").font(.system(size: 9)) }
+                Text(text).lineLimit(1)
+            }
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private var side: some View {
+        VStack(spacing: 4) {
+            GameStatus(game: game)
+            if game.recapURL != nil {
+                // The room of the recap button, which sits above the link.
+                RecapButton {}.hidden()
+            } else {
+                if !game.network.isEmpty, game.state != .post {
+                    Text(game.network).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                }
+                if game.state == .pre, !game.odds.isEmpty {
+                    Text(game.odds).font(.caption2).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
+                }
+            }
+        }
+        .minimumScaleFactor(0.8)
+    }
+}
+
+struct RecapButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("Recap", systemImage: "play.fill")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(.tint.opacity(0.14), in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
+        .accessibilityHint("Opens the recap video on NBA.com")
+    }
+}
+
+/// The tip-off time, the live clock in red, or the final line.
+struct GameStatus: View {
+    let game: Game
+    var font = Font.subheadline
+
+    var body: some View {
+        switch (game.state, game.status) {
+        case (_, .tipoff(let date)):
+            Text(date.formatted(date: .omitted, time: .shortened))
+                .font(font.weight(.semibold))
+                .monospacedDigit()
+        case (.live, .text(let text)):
+            HStack(spacing: 5) {
+                Circle().fill(Theme.live).frame(width: 6, height: 6)
+                Text(text).font(font.weight(.bold)).monospacedDigit().foregroundStyle(Theme.live)
+            }
+            .lineLimit(1)
+        case (_, .text(let text)):
+            Text(text).font(font.weight(.medium)).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+}
+
+struct TeamRow: View {
+    let game: Game
+    let side: Side
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let lost = game.lost(side)
+        HStack(spacing: 10) {
+            Logo(side.team, size: 28).opacity(lost ? 0.75 : 1)
+            // The record goes when the name needs its room.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    name(lost: lost)
+                    Text(side.record).font(.footnote).monospacedDigit().foregroundStyle(.tertiary).fixedSize()
+                }
+                name(lost: lost)
+            }
+            Spacer(minLength: 0)
+            if game.state != .pre, let score = side.score {
+                Text("\(score)")
+                    .font(.title3.weight(lost ? .regular : .bold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+        }
+        .foregroundStyle(lost ? .secondary : .primary)
+    }
+
+    private func name(lost: Bool) -> some View {
+        HStack(spacing: 5) {
+            Text(side.team.name)
+                .font(.body.weight(game.state == .post && !lost ? .semibold : .regular))
+                .lineLimit(1)
+            if model.isFavorite(team: side.team.id) {
+                Image(systemName: "star.fill").font(.system(size: 10)).foregroundStyle(.yellow)
+            }
+        }
+    }
+}
