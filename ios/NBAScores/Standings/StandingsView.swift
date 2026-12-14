@@ -1,55 +1,58 @@
 import NBAKit
 import SwiftUI
 
-/// The tables of a season. The regular season is here; the NBA Cup and the playoffs come later.
+/// The tables of a season: the regular season, the NBA Cup and the playoffs.
 struct StandingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var table = Kind.season
+    /// The table picked, once one is; until then, the one that fits the phase of the season.
+    @State private var pickedTable: Table?
     /// The season picked in the menu, once one is; until then, the latest.
     @State private var picked: Int?
-
-    enum Kind: String, CaseIterable {
-        case season = "Season"
-        case cup = "NBA Cup"
-        case playoffs = "Playoffs"
-    }
 
     static let columns = ["W-L", "PCT", "GB", "HOME", "AWAY", "L10", "STRK"]
     static let widths: [CGFloat] = [50, 50, 40, 54, 54, 46, 48]
 
-    private var season: Int { picked ?? model.latestSeason }
+    /// The playoffs during the play-in and the playoffs, the regular season the rest of the year.
+    private var table: Table { pickedTable ?? (model.seasonType == 3 || model.seasonType == 5 ? .playoffs : .season) }
+
+    /// The latest season a table has: this one's Cup and playoffs show before they start, as they stand.
+    private func latest(_ table: Table) -> Int { table == .season ? model.latestSeason : model.seasonYear }
+
+    /// The season picked, within what the table has.
+    private var season: Int {
+        let latest = latest(table)
+        return min(max(picked ?? latest, table.firstSeason), max(latest, table.firstSeason))
+    }
 
     var body: some View {
-        let season = season
+        let table = table, season = season
+        let key = TableKey(table: table, season: season)
         ScrollView {
             VStack(spacing: 18) {
-                Picker("Table", selection: $table) {
-                    ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                Picker("Table", selection: Binding(get: { table }, set: { pickedTable = $0 })) {
+                    ForEach(Table.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                switch table {
-                case .season:
-                    if let standings = model.standings[season] {
-                        // East first, then West.
-                        ForEach(standings.conferences.sorted { $0.name < $1.name }) { conference in
-                            self.conference(conference, standings: standings, season: season)
-                        }
-                        if standings.played { legend(season) }
-                    } else {
-                        LoadingView(failed: model.failedStandings.contains(season)) {
-                            await model.fetchStandings(season, force: true)
+                .padding(.horizontal, Theme.margin)
+                if model.latestSeason == 0 {
+                    LoadingView(failed: !model.failedDays.isEmpty) { await model.fetchCurrent() }
+                } else if table == .season {
+                    Group {
+                        if let standings = model.standings[season] {
+                            // East first, then West.
+                            ForEach(standings.conferences.sorted { $0.name < $1.name }) { conference in
+                                self.conference(conference, standings: standings, season: season)
+                            }
+                            if standings.played { legend(season) }
+                        } else {
+                            LoadingView(failed: model.failedTables.contains(key)) { await model.fetch(key, force: true) }
                         }
                     }
-                case .cup, .playoffs:
-                    ContentUnavailableView {
-                        Label(table == .cup ? "NBA Cup" : "Playoffs", systemImage: "trophy")
-                    } description: {
-                        Text("The groups and the bracket arrive in a coming version.")
-                    }
-                    .padding(.top, 40)
+                    .padding(.horizontal, Theme.margin)
+                } else {
+                    TableContent(key: key)
                 }
             }
-            .padding(.horizontal, Theme.margin)
             .padding(.bottom, 24)
         }
         .background(Theme.page)
@@ -57,17 +60,18 @@ struct StandingsView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { seasonMenu }
         }
-        .refreshable { await model.fetchStandings(season, force: true) }
-        .task(id: season) { await model.fetchStandings(season) }
+        .refreshable { await model.fetch(key, force: true) }
+        .task(id: key) { await model.fetch(key) }
     }
 
-    /// Every season back to 2002-03, the first one ESPN has standings for.
+    /// Every season the table has: the standings since 2002-03, the Cup since 2023-24, the playoffs since 2007-08.
     private var seasonMenu: some View {
-        let latest = model.latestSeason
+        let table = table, season = season
+        let latest = latest(table)
         return Menu {
-            if latest >= Standings.firstSeason {
+            if latest >= table.firstSeason {
                 Picker("Season", selection: Binding(get: { season }, set: { picked = $0 })) {
-                    ForEach(Array(stride(from: latest, through: Standings.firstSeason, by: -1)), id: \.self) { year in
+                    ForEach(Array(stride(from: latest, through: table.firstSeason, by: -1)), id: \.self) { year in
                         Text(Season.label(year)).tag(year)
                     }
                 }

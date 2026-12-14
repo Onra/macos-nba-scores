@@ -144,7 +144,12 @@ struct PlayerView: View {
         ].filter { !$0.1.isEmpty }
         return VStack(spacing: 0) {
             ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
-                FactRow(label: fact.0, value: fact.1)
+                // The college opens its page: where it is, and its NBA players.
+                if fact.0 == "College" {
+                    LinkRow(label: fact.0, value: fact.1, route: .college(CollegeKey(id: card.collegeID ?? "", name: card.college)))
+                } else {
+                    FactRow(label: fact.0, value: fact.1)
+                }
                 if index < facts.count - 1 { Divider() }
             }
         }
@@ -183,31 +188,30 @@ struct PlayerView: View {
         }
     }
 
+    /// A title opens the bracket of its season, an award its voting, when there is one.
     @ViewBuilder private func honors(_ card: PlayerCard) -> some View {
         if !card.titles.isEmpty || !card.awards.isEmpty {
             let honors = card.titles.map { Honor(award: $0, title: true) } + card.awards.map { Honor(award: $0, title: false) }
             VStack(spacing: 10) {
                 SectionTitle(card.titles.isEmpty ? "Awards" : "Titles and awards")
                 Rows(honors) { honor in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Image(systemName: honor.title ? "trophy.fill" : "medal.fill")
-                            .font(.footnote)
-                            .foregroundStyle(honor.title ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary))
-                            .frame(width: 18)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(honor.award.label).font(.subheadline.weight(.medium))
-                            Text(honor.award.seasons.joined(separator: ", "))
-                                .font(.caption)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
+                    HonorRow(label: honor.award.label, seasons: honor.award.seasons, title: honor.title) { season in
+                        route(honor, season: season)
                     }
-                    .padding(.vertical, 9)
                 }
                 .modifier(InsetCard())
             }
         }
+    }
+
+    private func route(_ honor: Honor, season: String) -> Route? {
+        let year = Season.endYear(season)
+        if honor.title {
+            let table: Table = honor.award.name.contains("Cup") ? .cup : .playoffs
+            return year >= table.firstSeason ? .bracket(TableKey(table: table, season: year)) : nil
+        }
+        guard let kind = AwardKind(awardName: honor.award.name), year >= kind.firstSeason else { return nil }
+        return .award(AwardKey(kind: kind, season: year, me: id))
     }
 
     @ViewBuilder private func career(_ card: PlayerCard) -> some View {

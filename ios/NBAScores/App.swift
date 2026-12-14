@@ -61,7 +61,8 @@ struct RootView: View {
 #if DEBUG
 extension RootView {
     /// For screenshots from the command line: `-day 20261213`, `-open game:401810234` (or `player:…`,
-    /// `team:…`), `-tab standings` (or `search`), `-query jok`.
+    /// `team:…`, `coach:…`, `college:id:name`, `playoffs:2025`, `cup:2026`, `award:mvp:2025`),
+    /// `-tab standings` (or `search`), `-query jok`.
     func launchArguments() async {
         let defaults = UserDefaults.standard
         if let name = defaults.string(forKey: "tab") {
@@ -82,6 +83,11 @@ extension RootView {
             case "game": scoresPath = [.game(parts[1])]
             case "player": scoresPath = [.player(parts[1])]
             case "team": scoresPath = [.team(parts[1], parts.count > 2 ? Int(parts[2]) ?? 0 : 0)]
+            case "coach": scoresPath = [.coach(parts[1])]
+            case "college": scoresPath = [.college(CollegeKey(id: parts[1], name: parts.count > 2 ? parts[2] : ""))]
+            case "playoffs": scoresPath = [.bracket(TableKey(table: .playoffs, season: Int(parts[1]) ?? 0))]
+            case "cup": scoresPath = [.bracket(TableKey(table: .cup, season: Int(parts[1]) ?? 0))]
+            case "award": scoresPath = [.award(AwardKey(kind: AwardKind(rawValue: parts[1]) ?? .mvp, season: parts.count > 2 ? Int(parts[2]) ?? 0 : 0))]
             default: break
             }
         }
@@ -96,7 +102,14 @@ extension View {
             switch route {
             case .game(let id): GameView(id: id)
             case .player(let id): PlayerView(id: id)
+            case .playerNamed(let name, let elsewhere): PlayerLookupView(name: name, elsewhere: elsewhere)
             case .team(let id, let season): TeamView(id: id, season: season)
+            case .series(let series): SeriesView(series: series)
+            case .bracket(let key): BracketPage(key: key)
+            case .award(let key): AwardView(key: key)
+            case .coach(let code): CoachView(code: code)
+            case .teamCoach(let team): TeamCoachView(team: team)
+            case .college(let key): CollegeView(key: key)
             }
         }
     }

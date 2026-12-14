@@ -76,8 +76,7 @@ struct TeamView: View {
                         .font(.footnote.weight(.medium))
                         .monospacedDigit()
                         .opacity(0.88)
-                    let coach = coach(page)
-                    if !coach.isEmpty { Text(coach).font(.footnote).opacity(0.75) }
+                    coaches(page)
                 }
                 Spacer(minLength: 0)
             }
@@ -95,13 +94,28 @@ struct TeamView: View {
         return bits.joined(separator: " · ")
     }
 
-    /// The season's head coaches, with their record when there were several.
-    private func coach(_ page: TeamPage) -> String {
-        if page.coaches.count > 1 {
-            return "Coaches " + page.coaches.map { "\($0.name) (\($0.record))" }.joined(separator: ", ")
+    /// The season's head coaches, each of whom opens his page; with their record when there were several.
+    @ViewBuilder private func coaches(_ page: TeamPage) -> some View {
+        if !page.coaches.isEmpty {
+            Flow(spacing: 6, lineSpacing: 5) {
+                ForEach(page.coaches) { coach in
+                    NavigationLink(value: Route.coach(coach.code)) {
+                        HStack(spacing: 4) {
+                            Text(page.coaches.count > 1 ? "\(coach.name) (\(coach.record))" : "Coach \(coach.name)")
+                            Image(systemName: "chevron.right").font(.system(size: 8, weight: .bold)).opacity(0.7)
+                        }
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(.white.opacity(0.18), in: .capsule)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.top, 3)
+        } else if !page.coach.isEmpty {
+            Text("Coach \(page.coach)").font(.footnote).opacity(0.75)
         }
-        let name = page.coaches.first?.name ?? page.coach
-        return name.isEmpty ? "" : "Coach \(name)"
     }
 
     /// Every season back to 1992-93, the first one ESPN has whole.

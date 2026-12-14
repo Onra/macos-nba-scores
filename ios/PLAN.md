@@ -25,7 +25,7 @@ This document records the decisions made before implementation. When a decision 
   - The game of a favourite team is pinned to the top of the list.
   - A game card matches the Mac one: local tip-off time, TV network, records, score, betting line before tip-off, NBA Cup group or round tag, series state in the playoffs, Recap button.
 - **Search**
-  - Instant results as you type, grouped into Teams and Players, retired players and old franchise names included. Coaches join them with their pages, in v1.5.
+  - Instant results as you type, grouped into Teams, Players and Coaches, retired players and old franchise names included. The coaches are today's head coaches.
   - A local index of active players and teams shows the first results without waiting for the network. ESPN fills in the rest.
   - Before anything is typed, the screen shows favourites, then recent searches.
   - Tapping a result opens its page directly.
@@ -91,9 +91,18 @@ Facts established on 2026-12-14:
 
 ## Where it stands
 
-On 2026-12-14, steps 1 to 7 are done on the `ios-app` branch: v1 runs in the iOS Simulator, each screen checked there in light and dark mode. Step 8 waits for the user (an Apple ID in Xcode and the iPhone plugged in), and v1.5 for their word on v1.
+On 2026-12-14, steps 1 to 9 are done on the `ios-app` branch: v1 and v1.5 run in the iOS Simulator and on the user's iPhone, each screen checked in the Simulator in light and dark mode. What is left is v2 (the widget and the Live Activity), and the user's word on what they see on their iPhone.
 
-Not checked yet, for want of one at the time: a live game (the red clock, the dot of the players on the court, the refresh every 30 seconds), and the app without a network.
+How v1.5 came out:
+
+- **Brackets**: one component for the playoffs and the NBA Cup (`Bracket/BracketView.swift`). A round is a page; the round on screen is packed, the next one shows at its side with each card between the two it comes from, and a swipe moves one round at a time. The rounds are named above the tree, and a tap on a name goes to it. The champion stands beside the final.
+- **Playoffs**: the tree, then the play-in under it (above it while it is played). A series opens its games. This season's bracket shows as the standings project it.
+- **NBA Cup**: the knockout tree and the six group tables.
+- **Coaches**: a page from Basketball-Reference, opened from a team page, an award voting, or the search, which finds today's head coaches (they come with the rosters).
+- **Colleges**: the map of the United States, the facts, the NBA players; opened from a player card or a coach's page.
+- **Award voting**: opened from a season of an award on a card, with the line of the player or the coach marked.
+
+Not checked yet, for want of one at the time: a live game (the red clock, the dot of the players on the court, the refresh every 30 seconds), a playoff series being played, and the app without a network.
 
 ## Installing on the iPhone
 

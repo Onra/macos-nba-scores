@@ -96,7 +96,7 @@ Opening the panel always returns to today's scores.
 
 ## iOS app
 
-The same scores on an iPhone: `ios/` holds a native SwiftUI app for iOS 26, which shares its data code (`NBAKit`) with the Mac app. It has the scores of any day of the season, the box score with the win probability, player cards, team pages, the search and the regular-season standings, with favourite teams and players. The NBA Cup, the playoffs, coaches, colleges and award voting are still to come: `ios/PLAN.md` says what is decided and what is next.
+The same scores on an iPhone: `ios/` holds a native SwiftUI app for iOS 26, which shares its data code (`NBAKit`) with the Mac app. It has the scores of any day of the season, the box score with the win probability, player cards, team pages, the search, the standings, the NBA Cup and the playoffs with their brackets (one round a page, swiped through), coaches, colleges and award voting, with favourite teams and players. `ios/PLAN.md` says what is decided and what is next.
 
 ```sh
 brew install xcodegen
@@ -105,7 +105,7 @@ xcodegen                   # writes NBAScores.xcodeproj from project.yml
 open NBAScores.xcodeproj   # then run on a simulator or an iPhone
 ```
 
-`./run.sh shot.png` builds the app, runs it in the iOS Simulator and takes a screenshot. `./ui.sh folder "steps"` walks through the app (taps, swipes, typing) and takes a screenshot at each step asked for.
+`./run.sh shot.png` builds the app, runs it in the iOS Simulator and takes a screenshot. `./ui.sh folder "steps"` walks through the app (taps, swipes, typing) and takes a screenshot at each step asked for. `./deploy.sh` builds the app and puts it on the iPhone that is plugged in or on the same Wi-Fi.
 
 ## How it works
 

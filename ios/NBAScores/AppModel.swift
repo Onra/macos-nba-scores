@@ -2,12 +2,59 @@ import NBAKit
 import Observation
 import SwiftUI
 
+/// The tables of a season.
+enum Table: String, CaseIterable, Hashable {
+    case season = "Season"
+    case cup = "NBA Cup"
+    case playoffs = "Playoffs"
+
+    /// The first season of the table, by the year it ends: ESPN's standings, the 2023-24 In-Season Tournament,
+    /// the first season ESPN labels playoff rounds for.
+    var firstSeason: Int {
+        switch self {
+        case .season: Standings.firstSeason
+        case .cup: CupData.firstSeason
+        case .playoffs: PlayoffBracket.firstSeason
+        }
+    }
+}
+
+/// A table of a season, by the year it ends.
+struct TableKey: Hashable {
+    let table: Table
+    let season: Int
+}
+
+/// The voting of an award in a season, and whose page opened it (ESPN athlete id, or a coach's code).
+struct AwardKey: Hashable {
+    let kind: AwardKind
+    let season: Int
+    var me = ""
+}
+
+/// A college, by ESPN's id of its men's team when there is one, and by its name.
+struct CollegeKey: Hashable {
+    let id: String
+    let name: String
+}
+
 /// A page pushed on a tab's stack.
 enum Route: Hashable {
     case game(String)
     case player(String)
+    /// A player known by his name only: a coach's playing career, a college's players.
+    case playerNamed(String, URL?)
     /// A team's season, by the year it ends; 0 for the current one.
     case team(String, Int)
+    case series(SeriesCard)
+    /// The Cup or the playoffs of a season, from a title on a card.
+    case bracket(TableKey)
+    case award(AwardKey)
+    /// A coach, by Basketball-Reference's code.
+    case coach(String)
+    /// Today's head coach of a team, by ESPN's id of the team: what the search knows of a coach.
+    case teamCoach(String)
+    case college(CollegeKey)
 }
 
 /// A team's season, by the year it ends; 0 for the current one.
@@ -50,7 +97,15 @@ final class AppModel {
     private(set) var teamPages: [TeamKey: TeamPage] = [:]
     private(set) var failedTeams: Set<TeamKey> = []
     private(set) var standings: [Int: Standings] = [:]
-    private(set) var failedStandings: Set<Int> = []
+    private(set) var brackets: [Int: PlayoffBracket] = [:]
+    private(set) var failedTables: Set<TableKey> = []
+    private var loadingTables: Set<TableKey> = []
+    private(set) var coaches: [String: CoachPage] = [:]
+    private(set) var failedCoaches: Set<String> = []
+    private(set) var colleges: [CollegeKey: College] = [:]
+    private(set) var failedColleges: Set<CollegeKey> = []
+    private(set) var awards: [AwardKey: AwardPage] = [:]
+    private(set) var failedAwards: Set<AwardKey> = []
 
     /// The 30 teams of today, by ESPN id.
     private(set) var teams: [String: TeamRef] = [:]
@@ -209,16 +264,78 @@ final class AppModel {
         }
     }
 
-    func fetchStandings(_ season: Int, force: Bool = false) async {
-        guard season > 0 else { return }
-        // A past season is final.
-        if !force, season < latestSeason, standings[season] != nil { return }
-        if let result = try? await espn.standings(season: season) {
-            standings[season] = result
-            failedStandings.remove(season)
-        } else if standings[season] == nil {
-            failedStandings.insert(season)
+    func loaded(_ key: TableKey) -> Bool {
+        switch key.table {
+        case .season: standings[key.season] != nil
+        case .cup: cups[key.season] != nil
+        case .playoffs: brackets[key.season] != nil
         }
+    }
+
+    /// A table of a season. A past season's standings are final; the Cup and the playoffs keep what is over
+    /// on disk and only ask for the days still to be played.
+    func fetch(_ key: TableKey, force: Bool = false) async {
+        guard key.season > 0, !loadingTables.contains(key) else { return }
+        loadingTables.insert(key)
+        defer { loadingTables.remove(key) }
+        if currentDay.isEmpty { await fetchCurrent() }
+        switch key.table {
+        case .season:
+            if !force, key.season < latestSeason, standings[key.season] != nil { return }
+            if let result = try? await espn.standings(season: key.season) { standings[key.season] = result }
+        case .cup:
+            if let cup = await library.cup(season: key.season, today: currentDay) { cups[key.season] = cup }
+        case .playoffs:
+            if let bracket = await library.playoffs(season: key.season, today: currentDay) { brackets[key.season] = bracket }
+        }
+        if loaded(key) { failedTables.remove(key) } else { failedTables.insert(key) }
+    }
+
+    // MARK: Coaches, colleges, awards
+
+    func fetchCoach(_ code: String, force: Bool = false) async {
+        if seasonYear == 0 { await fetchCurrent() }
+        if let page = await library.coach(code, season: seasonYear, force: force) {
+            coaches[code] = page
+            failedCoaches.remove(code)
+        } else if coaches[code] == nil {
+            failedCoaches.insert(code)
+        }
+    }
+
+    /// Basketball-Reference's code of the head coach of a team today, from the team's page.
+    func coachCode(team id: String) async -> String? {
+        let key = TeamKey(id: id, season: 0)
+        if teamPages[key] == nil { await fetchTeam(key) }
+        return teamPages[key]?.coaches.last?.code
+    }
+
+    func fetchCollege(_ key: CollegeKey, force: Bool = false) async {
+        if let college = await library.college(id: key.id, name: key.name, force: force) {
+            colleges[key] = college
+            failedColleges.remove(key)
+        } else if colleges[key] == nil {
+            failedColleges.insert(key)
+        }
+    }
+
+    func fetchAward(_ key: AwardKey) async {
+        // Whose page opened it does not change the voting.
+        let plain = AwardKey(kind: key.kind, season: key.season)
+        guard awards[plain] == nil else { return }
+        if let page = await library.award(key.kind, season: key.season) {
+            awards[plain] = page
+            failedAwards.remove(plain)
+        } else {
+            failedAwards.insert(plain)
+        }
+    }
+
+    /// ESPN's id of a player known by his name; nil when its search does not find him.
+    func athlete(named name: String) async -> String? {
+        let found = await library.search(name).filter { $0.kind == .player }
+        let id = Awards.match(name, among: found)
+        return id.isEmpty ? nil : id
     }
 
     // MARK: Teams
@@ -266,7 +383,11 @@ final class AppModel {
     }
 
     func route(_ result: SearchResult) -> Route {
-        result.kind == .team ? .team(result.target, 0) : .player(result.target)
+        switch result.kind {
+        case .team: .team(result.target, 0)
+        case .player: .player(result.target)
+        case .coach: .teamCoach(result.target)
+        }
     }
 
     // MARK: Favourites and recent searches

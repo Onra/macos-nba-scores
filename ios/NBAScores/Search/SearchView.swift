@@ -22,7 +22,7 @@ struct SearchView: View {
         .background(Theme.page)
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Players and teams")
+        .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Players, teams and coaches")
         .searchFocused($focused)
         .autocorrectionDisabled()
         .onChange(of: model.searchFocus, initial: true) { focused = true }
@@ -87,6 +87,7 @@ struct SearchView: View {
     @ViewBuilder private var results: some View {
         let teams = model.results.filter { $0.kind == .team }
         let players = model.results.filter { $0.kind == .player }
+        let coaches = model.results.filter { $0.kind == .coach }
         if model.results.isEmpty {
             if model.searching {
                 ProgressView().controlSize(.large).padding(.top, 80)
@@ -106,6 +107,12 @@ struct SearchView: View {
                 list(players, remember: true)
             }
         }
+        if !coaches.isEmpty {
+            VStack(spacing: 10) {
+                SectionTitle("Coaches")
+                list(coaches, remember: true)
+            }
+        }
         // ESPN's search is still looking for the ones the app does not know: retired players, old names.
         if model.searching, !model.results.isEmpty {
             ProgressView().padding(.top, 4)
@@ -116,10 +123,16 @@ struct SearchView: View {
         Rows(items) { item in
             NavigationLink(value: model.route(item)) {
                 HStack(spacing: 12) {
-                    if item.kind == .team {
+                    switch item.kind {
+                    case .team:
                         Logo(url: item.image, size: 34).frame(width: 40, height: 40)
-                    } else {
+                    case .player:
                         Headshot(url: item.image, size: 40)
+                    case .coach:
+                        // The search has no photo of a coach: his team's logo stands in.
+                        Logo(url: model.teams[item.target]?.logo, size: 30)
+                            .frame(width: 40, height: 40)
+                            .background(.primary.opacity(0.06), in: .circle)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.name).font(.body.weight(.medium)).lineLimit(1)
