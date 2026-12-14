@@ -14,6 +14,8 @@ public struct PlayerLine: Identifiable, Hashable, Sendable {
     /// On the court right now, while the game is live.
     public var onCourt = false
 
+    public init() {}
+
     public var id: String { athlete.isEmpty ? name : athlete }
     public var points: Int { Int(stats["PTS"] ?? "") ?? 0 }
 }
@@ -54,6 +56,14 @@ public struct BoxScore: Identifiable, Sendable {
     public var state = Game.State.pre
     public var detail = ""
     public var venue = ""
+    /// The tip-off.
+    public var date: Date?
+    /// False when the time of the game is not set yet.
+    public var timeValid = true
+    /// The national broadcast when there is one, else the first one.
+    public var network = ""
+    /// The state of a playoff series, else ESPN's note: "NBA Cup - Group Play".
+    public var note = ""
     /// "1"…"4", then "OT", "OT2"…
     public var periods: [String] = []
     /// Away first.
@@ -70,6 +80,12 @@ public struct BoxScore: Identifiable, Sendable {
         state = Game.State(rawValue: type["state"].text) ?? .pre
         detail = type["detail"].string ?? type["shortDetail"].text
         venue = json["gameInfo"]["venue"]["fullName"].text
+        date = Game.parseDate(comp["date"].text)
+        timeValid = json["header"]["timeValid"].bool != false
+        let broadcasts = comp["broadcasts"].array
+        network = (broadcasts.first { $0["isNational"].bool == true } ?? broadcasts.first)?["media"]["shortName"].text ?? ""
+        note = comp["series"].array.first { $0["type"].text == "playoff" }?["summary"].string
+            ?? json["header"]["gameNote"].text
 
         var away: Side?, home: Side?
         for c in comp["competitors"].array {
@@ -137,6 +153,7 @@ public struct BoxScore: Identifiable, Sendable {
         for play in json["plays"].array { plays[play["id"].text] = play }
         var points: [WinPoint] = [], starts: [Int] = []
         var last = WinPoint(home: 0.5, period: 1, clock: "12:00", awayScore: 0, homeScore: 0)
+        var reached = 1
         for (index, item) in json["winprobability"].array.enumerated() {
             var point = last
             point.home = item["homeWinPercentage"].double ?? last.home
@@ -146,7 +163,11 @@ public struct BoxScore: Identifiable, Sendable {
                 point.awayScore = play["awayScore"].int ?? last.awayScore
                 point.homeScore = play["homeScore"].int ?? last.homeScore
             }
-            if point.period > last.period { starts.append(index) }
+            // ESPN files a play late now and then, under the period before: a period starts once.
+            if point.period > reached {
+                starts.append(index)
+                reached = point.period
+            }
             points.append(point)
             last = point
         }

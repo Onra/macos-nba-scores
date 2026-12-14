@@ -231,3 +231,33 @@ func fixture(_ name: String) throws -> JSON {
         #expect(box.teams.allSatisfy { ($0.starters + $0.bench).allSatisfy { !$0.onCourt } })
     }
 }
+
+@Suite struct GameHeaderTests {
+    @Test func finishedGame() throws {
+        let box = BoxScore(try fixture("summary-401909299"))
+        #expect(box.date == Game.tipoff("2026-11-14T01:00Z"))
+        #expect(box.timeValid)
+        #expect(box.note == "NBA Cup - Group Play")
+        #expect(box.network == "")
+    }
+
+    @Test func liveGame() throws {
+        let box = BoxScore(try fixture("summary-live"))
+        #expect(box.network == "ClipperVision")
+        #expect(box.note == "")
+    }
+}
+
+@Suite struct PeriodStartTests {
+    /// A play of the first quarter filed after the second has begun does not start the second again.
+    @Test func aPeriodStartsOnce() {
+        let periods = [1, 1, 2, 2, 1, 2, 3, 2, 3, 4]
+        let plays: [[String: Any]] = periods.enumerated().map { index, period in
+            ["id": "\(index)", "period": ["number": period], "clock": ["displayValue": "1:00"], "awayScore": index, "homeScore": index]
+        }
+        let chances: [[String: Any]] = periods.indices.map { ["playId": "\($0)", "homeWinPercentage": 0.5] }
+        let (points, starts) = BoxScore.winProbability(JSON(["plays": plays, "winprobability": chances]))
+        #expect(points.count == 10)
+        #expect(starts == [2, 6, 9])
+    }
+}
