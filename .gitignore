@@ -2,3 +2,8 @@
 .swiftpm/
 .DS_Store
 build/
+
+# The iOS project is made by XcodeGen from ios/project.yml
+*.xcodeproj/
+xcuserdata/
+DerivedData/

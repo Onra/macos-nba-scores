@@ -85,7 +85,8 @@ Facts established on 2026-12-14:
 - The Mac views (`app/Sources/NBAScores`, ~3,800 lines) use AppKit in `App.swift`, `AppModel.swift`, `Components.swift`, `CollegeView.swift`, `Snapshot.swift` and `Hotkey.swift`. Their logic and layout are a reference, but they are not shared: the iOS UI is written separately.
 - The Mac app has no icon: the menu bar shows the SF Symbol `basketball.fill`. The iOS icon has to be designed from that ball.
 - Xcode 27.2 is installed. No signing identity exists yet: the Apple ID has to be added in Xcode › Settings › Accounts.
-- XcodeGen 2.49.1 is installed, and so are the iOS 27.2 SDK and Simulator runtime.
+- XcodeGen 2.49.1 and the iOS 27.2 SDK are installed. The iOS Simulator runtime was not: it comes with `xcodebuild -downloadPlatform iOS`.
+- The app target is `NBAScoresApp`: the package already has a target named `NBAScores`, the Mac app.
 - `main` has uncommitted work in progress: the colleges feature (`College.swift`, `Alumni.swift`, `AlbersUSA.swift`, `CollegeView.swift`, `USMapShapes.swift`, their tests and fixtures) plus edits to a dozen other files. It must be committed before the `ios-app` branch is created.
 
 ## Steps
