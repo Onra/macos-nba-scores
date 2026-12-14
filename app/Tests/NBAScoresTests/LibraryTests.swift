@@ -557,6 +557,13 @@ func xml(_ name: String) throws -> String {
         #expect(articles.map(\.kind) == ["", "", "Preview", "Recap", ""])
     }
 
+    @Test func headlinesLeaveOutPreviewsAndRecaps() throws {
+        let headlines = News.headlines(try fixture("news-team"))
+        #expect(headlines.map(\.id) == ["espn:50776378", "espn:50771971", "espn:50755606"])
+        #expect(headlines.allSatisfy { $0.teamID.isEmpty })
+        #expect(News.headlines(try fixture("news-team"), limit: 2).count == 2)
+    }
+
     @Test func aGameHasItsOwnArticle() throws {
         let article = try #require(BoxScore(try fixture("summary-pre")).article)
         #expect(article.kind == "Preview")

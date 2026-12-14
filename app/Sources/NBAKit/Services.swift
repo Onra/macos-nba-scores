@@ -484,6 +484,19 @@ public struct Library: Sendable {
         return articles
     }
 
+    /// The news of the league, kept for 10 minutes; what was had before stands in when ESPN can't be reached.
+    public func headlines() async -> [Article] {
+        let cached = cache.load([Article].self, "news/league")
+        if let cached, cached.age < 600 { return cached.value }
+        guard let json = await web.optionalJSON(URL(string: "\(Library.site)/news?limit=30")!, timeout: 10) else {
+            return cached?.value ?? []
+        }
+        let articles = News.headlines(json)
+        guard !articles.isEmpty else { return cached?.value ?? [] }
+        cache.save(articles, "news/league")
+        return articles
+    }
+
     /// An article with its text, asked for when it did not come with it. nil when it can't be had.
     public func story(_ article: Article) async -> Article? {
         if article.body != nil { return article }

@@ -71,6 +71,12 @@ public enum News {
         json["articles"].array.compactMap { espn($0, teamID: teamID) }
     }
 
+    /// The news of the league, from ESPN's list of them: the stories and the headlines, without the
+    /// previews and recaps written by machine for every game, which go with their game.
+    public static func headlines(_ json: JSON, limit: Int = 10) -> [Article] {
+        Array(espnList(json, teamID: "").filter { $0.kind.isEmpty }.prefix(limit))
+    }
+
     /// The text of an article, from ESPN's answer for it.
     public static func espnStory(_ json: JSON) -> String? {
         json["headlines"][0]["story"].string
