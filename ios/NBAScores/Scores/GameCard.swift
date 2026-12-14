@@ -62,7 +62,7 @@ struct GameCard: View {
         if live || !reasons.isEmpty {
             HStack(spacing: 6) {
                 note
-                if live { GameMark(text: "Watch live", symbol: "tv", color: .green) }
+                if live { GameMark(text: "Early tip-off", symbol: "clock", color: .green) }
                 ForEach(reasons, id: \.self) { GameMark(text: $0, symbol: nil, color: .accentColor) }
                 Spacer(minLength: 0)
             }
