@@ -1,10 +1,10 @@
 import Foundation
 
 public struct SearchResult: Codable, Hashable, Sendable, Identifiable {
-    public enum Kind: String, Codable, Sendable { case team, player }
+    public enum Kind: String, Codable, Sendable { case team, player, coach }
 
     public var kind = Kind.player
-    /// ESPN's id of the team or the athlete.
+    /// ESPN's id of the team or the athlete; of his team for a coach, whose page is found from it.
     public var target = ""
     public var name = ""
     public var subtitle = ""
@@ -84,10 +84,10 @@ public enum Search {
         return results
     }
 
-    /// The players of a team's roster, as search results: "Lakers · #23 · F".
+    /// The players of a team's roster, as search results: "Thunder · #23 · F". Its head coach comes last.
     public static func roster(_ json: JSON, team: TeamRef) -> [SearchResult] {
-        let nick = json["team"]["name"].string ?? team.name
-        return json["athletes"].array.compactMap { a in
+        let nick = json["team"]["name"].string ?? team.shortName ?? team.name
+        var results: [SearchResult] = json["athletes"].array.compactMap { a in
             guard let id = a["id"].string, !id.isEmpty else { return nil }
             let jersey = a["jersey"].string.map { "#\($0)" } ?? ""
             let bits = [nick, jersey, a["position"]["abbreviation"].text].filter { !$0.isEmpty }
@@ -95,11 +95,17 @@ public enum Search {
                                 subtitle: bits.joined(separator: " · "),
                                 image: URL(string: a["headshot"]["href"].text))
         }
+        let coach = json["coach"][0]
+        let name = [coach["firstName"].text, coach["lastName"].text].filter { !$0.isEmpty }.joined(separator: " ")
+        if !name.isEmpty {
+            results.append(SearchResult(kind: .coach, target: team.id, name: name, subtitle: "Head coach · \(nick)"))
+        }
+        return results
     }
 
     /// What a query finds in what is already known (today's teams and players), without the network:
     /// every word typed must start a word of the name. Teams first, then the players whose last name
-    /// matches, then the others, by name.
+    /// matches, then the others, by name, then the coaches (they come with the players of the rosters).
     public static func local(_ query: String, teams: [TeamRef], players: [SearchResult], limit: Int = 12) -> [SearchResult] {
         let words = Text.normalizedName(query).split(separator: " ")
         guard !words.isEmpty, words.map(\.count).reduce(0, +) >= 2 else { return [] }
@@ -113,8 +119,9 @@ public enum Search {
             let parts = Text.normalizedName(player.name).split(separator: " ")
             return parts.last.map { $0.hasPrefix(words[0]) } == true ? 0 : 1
         }
+        // Coaches after the players.
         let foundPlayers = players.filter { matches($0.name) }
-            .sorted { (rank($0), $0.name) < (rank($1), $1.name) }
+            .sorted { ($0.kind == .coach ? 1 : 0, rank($0), $0.name) < ($1.kind == .coach ? 1 : 0, rank($1), $1.name) }
         return Array((foundTeams + foundPlayers).prefix(limit))
     }
 

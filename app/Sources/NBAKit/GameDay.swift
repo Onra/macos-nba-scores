@@ -34,12 +34,6 @@ public enum GameDay {
         return utc.date(from: parts)
     }
 
-    /// Every calendar day from one key to another, both included: the days without a game too.
-    public static func span(from first: String, to last: String) -> [String] {
-        guard let start = date(first), let end = date(last), start <= end else { return [] }
-        return stride(from: start, through: end, by: 86400).map(keyFormatter.string)
-    }
-
     /// The day `count` days after a key (before it when negative).
     public static func key(_ key: String, plus count: Int) -> String {
         date(key).map { keyFormatter.string(from: $0.addingTimeInterval(Double(count) * 86400)) } ?? key

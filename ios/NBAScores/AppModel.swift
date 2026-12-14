@@ -122,7 +122,7 @@ final class AppModel {
             gameDays.formUnion(board.days + [board.day])
             let known = gameDays.sorted()
             if let first = known.first, let last = known.last, days.first != first || days.last != last {
-                days = GameDay.span(from: first, to: last)
+                days = GameDay.range(from: first, to: last)
             }
             // The scores follow the day rollover unless the user has gone to another day.
             let following = currentDay.isEmpty || viewDay == currentDay

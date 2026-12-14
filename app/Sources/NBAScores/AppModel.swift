@@ -517,6 +517,8 @@ final class AppModel {
         switch result.kind {
         case .team: openTeam(result.target)
         case .player: openPlayer(result.target)
+        // The search of this app finds no coaches.
+        case .coach: break
         }
     }
 

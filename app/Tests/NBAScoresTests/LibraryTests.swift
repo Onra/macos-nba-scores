@@ -444,15 +444,22 @@ func sga() throws -> PlayerCard {
     }
 
     @Test func rosterBecomesResults() throws {
-        let players = try thunder()
+        let everyone = try thunder()
+        let players = everyone.filter { $0.kind == .player }
         #expect(players.count == 18)
+        // The head coach comes with them, by his team: his page is found from it.
+        let coach = try #require(everyone.last)
+        #expect(coach.kind == .coach)
+        #expect(coach.name == "Mark Daigneault")
+        #expect(coach.target == "25")
+        #expect(coach.subtitle == "Head coach · Thunder")
         let caruso = try #require(players.first { $0.name == "Alex Caruso" })
         #expect(caruso.target == "2991350")
         #expect(caruso.kind == .player)
-        #expect(caruso.subtitle == "Oklahoma City Thunder · #9 · G")
+        #expect(caruso.subtitle == "Thunder · #9 · G")
         #expect(caruso.image?.absoluteString == "https://a.espncdn.com/i/headshots/nba/players/full/2991350.png")
         // No number yet: the line does without it.
-        #expect(players.first { $0.name == "Nique Clifford" }?.subtitle == "Oklahoma City Thunder · G")
+        #expect(players.first { $0.name == "Nique Clifford" }?.subtitle == "Thunder · G")
     }
 
     @Test func everyWordStartsAWordOfTheName() throws {
@@ -478,6 +485,8 @@ func sga() throws -> PlayerCard {
         #expect(found.first?.kind == .team)
         #expect(found.dropFirst().map(\.name) == ["Thomas Sorber"])
         #expect(Search.local("okc", teams: teams, players: players).map(\.name) == ["Oklahoma City Thunder"])
+        // Coaches after the players.
+        #expect(Search.local("ma", teams: [], players: players).map(\.name) == ["Aday Mara", "Mark Daigneault"])
         #expect(Search.local("los ang", teams: teams, players: []).map(\.name) == ["Los Angeles Lakers"])
     }
 
@@ -488,8 +497,6 @@ func sga() throws -> PlayerCard {
     }
 
     @Test func daySpans() {
-        #expect(GameDay.span(from: "20261230", to: "20270102") == ["20261230", "20261231", "20270101", "20270102"])
-        #expect(GameDay.span(from: "20270102", to: "20261230").isEmpty)
         #expect(GameDay.key("20261231", plus: 1) == "20270101")
         #expect(GameDay.key("20270301", plus: -1) == "20270228")
         #expect(GameDay.month("20261114") == "November 2026")
