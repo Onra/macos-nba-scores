@@ -52,9 +52,12 @@ struct TeamColors: Hashable {
         alternate = RGB(hex: team?.alternateColor)
     }
 
-    /// The band at the top of a team's or a player's page: the team's colour, kept dark enough for white text.
+    /// The band at the top of a team's or a player's page: the team's colour, dark enough for white text.
+    /// A team whose first colour is a yellow gets its second one, or the first one darkened.
     var band: Color {
-        (primary.luminance > 0.45 ? primary.mixed(with: RGB(red: 0, green: 0, blue: 0), 0.35) : primary).color
+        if primary.luminance <= 0.4 { return primary.color }
+        if let alternate, alternate.luminance <= 0.4 { return alternate.color }
+        return primary.mixed(with: RGB(red: 0, green: 0, blue: 0), 0.35).color
     }
 
     /// A line or a bar on the app's background: a navy would vanish in dark mode, a yellow in light mode.
