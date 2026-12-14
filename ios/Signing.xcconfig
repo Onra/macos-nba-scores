@@ -1,0 +1,8 @@
+// To run the app on an iPhone, Xcode needs to know who signs it. Write your team in a file named
+// Local.xcconfig beside this one, which git ignores:
+//
+//     DEVELOPMENT_TEAM = ABCDE12345
+//
+// The team id is in Xcode > Settings > Accounts, or in the app target's Signing & Capabilities once a
+// team is picked there. Without the file, the app still builds for the Simulator.
+#include? "Local.xcconfig"

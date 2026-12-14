@@ -89,6 +89,22 @@ Facts established on 2026-12-14:
 - The app target is `NBAScoresApp`: the package already has a target named `NBAScores`, the Mac app.
 - `main` has uncommitted work in progress: the colleges feature (`College.swift`, `Alumni.swift`, `AlbersUSA.swift`, `CollegeView.swift`, `USMapShapes.swift`, their tests and fixtures) plus edits to a dozen other files. It must be committed before the `ios-app` branch is created.
 
+## Where it stands
+
+On 2026-12-14, steps 1 to 7 are done on the `ios-app` branch: v1 runs in the iOS Simulator, each screen checked there in light and dark mode. Step 8 waits for the user (an Apple ID in Xcode and the iPhone plugged in), and v1.5 for their word on v1.
+
+Not checked yet, for want of one at the time: a live game (the red clock, the dot of the players on the court, the refresh every 30 seconds), and the app without a network.
+
+## Installing on the iPhone
+
+1. In Xcode › Settings › Accounts, add the Apple ID. A free one gives a "Personal Team".
+2. Write the team in `ios/Local.xcconfig` (see `ios/Signing.xcconfig`), or pick it once in the target's Signing & Capabilities, which shows its id.
+3. Plug the iPhone in, and turn on Settings › Privacy & Security › Developer Mode on it (it restarts).
+4. `cd ios && xcodegen && open NBAScores.xcodeproj`, choose the iPhone as the destination, and Run.
+5. The first time, the iPhone asks to trust the developer: Settings › General › VPN & Device Management.
+
+With a free Apple ID the app stops opening after 7 days: Run again from Xcode.
+
 ## Steps
 
 Work happens on the `ios-app` branch, with one commit per step and nothing pushed without the user's agreement. Every screen is checked in the iOS Simulator with a screenshot.
