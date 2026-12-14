@@ -12,6 +12,11 @@ struct ArticleView: View {
     @State private var failed = false
     /// The player or the team a link of the text opens.
     @State private var pushed: Route?
+    @State private var settingStyle = false
+    @AppStorage("readerFont") private var face = ReaderFont.charter
+    @AppStorage("readerSize") private var size = ReaderStyle.defaultSize
+
+    private var style: ReaderStyle { ReaderStyle(face: face, size: size) }
 
     var body: some View {
         ScrollView {
@@ -44,7 +49,15 @@ struct ArticleView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { settingStyle = true } label: { Image(systemName: "textformat.size") }
+                    .accessibilityLabel("Text settings")
+                    .popover(isPresented: $settingStyle) {
+                        ReaderSettings().presentationCompactAdaptation(.popover)
+                    }
+            }
             if let link = article.link {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     ShareLink(item: link) { Image(systemName: "square.and.arrow.up") }
                 }
@@ -113,7 +126,9 @@ struct ArticleView: View {
         VStack(alignment: .leading, spacing: 10) {
             ArticleSource(article: article)
             Text(article.title)
-                .font(.system(.title, design: .serif).weight(.bold))
+                .font(style.title)
+                .bold()
+                .lineSpacing(style.size * 0.1)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 if !article.byline.isEmpty { Text(article.byline) }
@@ -127,26 +142,28 @@ struct ArticleView: View {
     }
 
     private var text: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        let style = style
+        return VStack(alignment: .leading, spacing: style.paragraphSpacing) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 switch block {
                 case .heading(let spans):
                     Text(attributed(spans))
-                        .font(.system(.title2, design: .serif).weight(.bold))
-                        .padding(.top, 8)
+                        .font(style.heading)
+                        .bold()
+                        .padding(.top, style.size * 0.4)
                 case .paragraph(let spans):
-                    Text(attributed(spans)).lineSpacing(6)
+                    Text(attributed(spans)).lineSpacing(style.lineSpacing)
                 case .quote(let spans):
                     Text(attributed(spans))
                         .italic()
-                        .lineSpacing(6)
+                        .lineSpacing(style.lineSpacing)
                         .foregroundStyle(.secondary)
                         .padding(.leading, 16)
                         .overlay(alignment: .leading) { Capsule().fill(.tint).frame(width: 3) }
                 case .item(let spans):
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("•").foregroundStyle(.tint)
-                        Text(attributed(spans)).lineSpacing(6)
+                        Text(attributed(spans)).lineSpacing(style.lineSpacing)
                     }
                 case .image(let url, let caption):
                     VStack(alignment: .leading, spacing: 6) {
@@ -158,7 +175,7 @@ struct ArticleView: View {
                             }
                         }
                         if !caption.isEmpty {
-                            Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                            Text(caption).font(style.caption).foregroundStyle(.secondary).lineLimit(3)
                         }
                     }
                 case .rule:
@@ -166,9 +183,10 @@ struct ArticleView: View {
                 }
             }
         }
-        .font(.system(.title3, design: .serif))
+        .font(style.body)
         .tint(.accentColor)
         .textSelection(.enabled)
+        .animation(.snappy, value: size)
     }
 
     /// Where the article comes from, and the way to it.
