@@ -31,7 +31,12 @@ struct GameCard: View {
         // Above the link, so that a tap on it does not open the game.
         .overlay(alignment: .bottomTrailing) {
             if let recap = game.recapURL {
-                RecapButton { model.web = WebPage(url: recap) }
+                RecapButton(busy: model.openingRecap == game.id) {
+                    Task {
+                        await model.openRecap(game: game.id, date: game.date, away: game.away.team.nick,
+                                              home: game.home.team.nick, video: recap)
+                    }
+                }
                     .frame(width: GameCard.sideWidth)
                     .padding(.trailing, 14)
                     .padding(.bottom, 12)
@@ -73,12 +78,16 @@ struct GameCard: View {
 }
 
 struct RecapButton: View {
+    /// The recap is being looked for.
+    var busy = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Label("Recap", systemImage: "play.fill")
                 .font(.caption.weight(.semibold))
+                .opacity(busy ? 0 : 1)
+                .overlay { if busy { ProgressView().controlSize(.mini) } }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(.tint.opacity(0.14), in: .capsule)
@@ -86,7 +95,8 @@ struct RecapButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.tint)
-        .accessibilityHint("Opens the recap video on NBA.com")
+        .disabled(busy)
+        .accessibilityHint("Opens the game in the NBA app, or the recap video on NBA.com")
     }
 }
 

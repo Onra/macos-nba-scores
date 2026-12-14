@@ -34,7 +34,7 @@ This document records the decisions made before implementation. When a decision 
   - The score by quarter, then the player name column pinned on the left with the stat columns scrolling horizontally.
   - Starters and bench apart, the top scorer in bold, the reason a player did not play.
   - The win probability chart is scrubbed with a finger and shows the clock, the score and the percentages at each point, with a light haptic at each change of quarter.
-- **Recap**: the NBA.com video opens in an `SFSafariViewController` sheet.
+- **Recap**: the button opens the game's page in the NBA app when it is installed, where the recap is among the game's videos. The NBA app opens no link to a video itself (its list of links has `/game/*` but not `/watch/video/*`), and a game's page needs NBA.com's own id of the game, found on NBA.com's page of the day by the two teams. Without the NBA app, or when NBA.com can't be reached, the NBA.com video opens in an `SFSafariViewController` sheet, as before.
 - **Style**
   - Follows the system light/dark mode, on a neutral Liquid Glass UI.
   - Team colours are only accents: the header band of team and player pages, score bars.

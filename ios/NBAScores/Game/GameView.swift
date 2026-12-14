@@ -15,7 +15,7 @@ struct GameView: View {
         ScrollView {
             VStack(spacing: 14) {
                 if let matchup = Matchup(box: box, game: game) {
-                    MatchupHeader(matchup: matchup)
+                    MatchupHeader(id: id, matchup: matchup)
                 }
                 if let box {
                     if box.state != .pre {
@@ -72,6 +72,8 @@ struct Matchup {
     var state: Game.State
     var detail: String
     var date: Date?
+    /// The tip-off, known or not to the hour: the day of the game.
+    var tipoff: Date?
     var venue: String
     var network: String
     var note: String
@@ -85,6 +87,7 @@ struct Matchup {
             state = box.state
             detail = box.detail
             date = box.timeValid ? box.date : nil
+            tipoff = box.date ?? game?.date
             venue = box.venue
             network = box.network.isEmpty ? game?.network ?? "" : box.network
             note = box.note
@@ -103,6 +106,7 @@ struct Matchup {
             state = game.state
             detail = game.detail
             date = game.timeValid ? game.date : nil
+            tipoff = game.date
             venue = game.venue
             network = game.network
             note = game.cup != nil ? "" : game.note
@@ -121,6 +125,8 @@ struct Matchup {
 
 /// The two teams face to face, the score between them. A team opens its page.
 struct MatchupHeader: View {
+    /// ESPN's id of the game.
+    let id: String
     let matchup: Matchup
     @Environment(AppModel.self) private var model
 
@@ -149,10 +155,20 @@ struct MatchupHeader: View {
                     .multilineTextAlignment(.center)
             }
             if let recap = matchup.recap {
-                Button { model.web = WebPage(url: recap) } label: {
-                    Label("Watch the recap", systemImage: "play.fill").font(.subheadline.weight(.semibold))
+                let busy = model.openingRecap == id
+                Button {
+                    Task {
+                        await model.openRecap(game: id, date: matchup.tipoff, away: matchup.away.team.nick,
+                                              home: matchup.home.team.nick, video: recap)
+                    }
+                } label: {
+                    Label("Watch the recap", systemImage: "play.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .opacity(busy ? 0 : 1)
+                        .overlay { if busy { ProgressView().controlSize(.small) } }
                 }
                 .buttonStyle(.glass)
+                .disabled(busy)
             }
         }
         .padding(.top, 8)

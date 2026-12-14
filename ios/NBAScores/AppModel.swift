@@ -1,6 +1,7 @@
 import NBAKit
 import Observation
 import SwiftUI
+import UIKit
 
 /// The tables of a season.
 enum Table: String, CaseIterable, Hashable {
@@ -124,8 +125,12 @@ final class AppModel {
     private(set) var favorites: [SearchResult] = []
     private(set) var recents: [SearchResult] = []
 
-    /// The recap video on screen.
+    /// The web page on screen: a recap video, a Wikipedia article.
     var web: WebPage?
+    /// The game whose recap is being opened, by ESPN's id: its button turns while NBA.com is asked.
+    private(set) var openingRecap: String?
+    /// The NBA app did not open a link: no use asking NBA.com again before the app is next launched.
+    private var noNBAApp = false
 
     private let espn = ESPN()
     private let library = Library()
@@ -222,6 +227,22 @@ final class AppModel {
             if let cup = await library.cup(season: season, today: currentDay) { cups[season] = cup }
             loadingCup = false
         }
+    }
+
+    /// The recap of a game: its page in the NBA app when that is installed, where the recap is among the
+    /// game's videos (the app opens no link to a video itself), else the video on NBA.com in a sheet.
+    func openRecap(game id: String, date: Date?, away: String, home: String, video: URL) async {
+        guard openingRecap == nil else { return }
+        if !noNBAApp, let date, !away.isEmpty, !home.isEmpty {
+            openingRecap = id
+            let page = await library.nbaGamePage(day: GameDay.eastern(date), away: away, home: home)
+            openingRecap = nil
+            if let page {
+                if await UIApplication.shared.open(page, options: [.universalLinksOnly: true]) { return }
+                noNBAApp = true
+            }
+        }
+        web = WebPage(url: video)
     }
 
     func go(to day: String) {
