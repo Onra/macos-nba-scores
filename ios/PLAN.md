@@ -103,7 +103,9 @@ Not checked yet, for want of one at the time: a live game (the red clock, the do
 4. `cd ios && xcodegen && open NBAScores.xcodeproj`, choose the iPhone as the destination, and Run.
 5. The first time, the iPhone asks to trust the developer: Settings › General › VPN & Device Management.
 
-With a free Apple ID the app stops opening after 7 days: Run again from Xcode.
+Once the team is in `Local.xcconfig`, `./deploy.sh` does steps 4 and 5 from the command line: it builds, installs on the iPhone that is plugged in, and opens the app. The app went on the user's iPhone this way on 2026-12-14.
+
+With a free Apple ID the app stops opening after 7 days: run `./deploy.sh` again.
 
 ## Steps
 
