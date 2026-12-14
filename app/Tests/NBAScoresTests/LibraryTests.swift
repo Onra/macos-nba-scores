@@ -686,3 +686,39 @@ func xml(_ name: String) throws -> String {
         #expect(ArticleHTML.plain("<b>Five straight</b>,  a &#8220;banner&#8221;") == "Five straight, a “banner”")
     }
 }
+
+@Suite struct LeadersTests {
+    @Test func scorers() throws {
+        let leaders = Leaders.parse(try fixture("leaders-points"), stat: .points)
+        #expect(leaders.count == 6)
+        let first = try #require(leaders.first)
+        #expect(first.rank == 1)
+        #expect(first.name == "Luka Doncic")
+        #expect(first.athlete == "3945274")
+        #expect(first.team == "LAL")
+        #expect(first.teamID == "13")
+        #expect(first.pos == "G")
+        #expect(first.value == "35.9")
+        #expect(first.games == "21")
+        #expect(first.headshot?.absoluteString == "https://a.espncdn.com/i/headshots/nba/players/full/3945274.png")
+        #expect(first.logo?.absoluteString == "https://a.espncdn.com/i/teamlogos/nba/500/lal.png")
+        #expect(leaders.map(\.rank) == [1, 2, 3, 4, 5, 6])
+    }
+
+    @Test func anotherFigureOfTheSameTable() throws {
+        // The table was sorted on points: its ranks are those of the points, so the place in it is used.
+        let rebounders = Leaders.parse(try fixture("leaders-points"), stat: .rebounds)
+        #expect(rebounders.count == 6)
+        #expect(rebounders[0].name == "Luka Doncic")
+        #expect(Double(rebounders[0].value) != nil)
+        #expect(Leaders.parse(JSON(["athletes": [], "categories": []]), stat: .points).isEmpty)
+    }
+
+    @Test func addresses() {
+        #expect(Leaders.url(.points).absoluteString.hasSuffix("?isqualified=true&page=1&limit=25&sort=offensive.avgPoints%3Adesc"))
+        #expect(Leaders.url(.rebounds, season: 2016).absoluteString.hasSuffix("&sort=general.avgRebounds%3Adesc&season=2016&seasontype=2"))
+        // Every figure has a title, a unit and a column of its own.
+        #expect(Set(LeaderStat.allCases.map(\.title)).count == LeaderStat.allCases.count)
+        #expect(Set(LeaderStat.allCases.map { "\($0.column.group).\($0.column.name)" }).count == LeaderStat.allCases.count)
+    }
+}

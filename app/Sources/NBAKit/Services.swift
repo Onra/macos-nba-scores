@@ -462,6 +462,22 @@ public struct Library: Sendable {
         return Playoffs.build(season: season, games: games, teams: cached.teams)
     }
 
+    // MARK: Leaders
+
+    /// The best players of a season on a figure (`season`: the year it ends; 0 for the current one).
+    /// Kept for an hour for the season being played, for 30 days for a past one. nil when ESPN can't be
+    /// reached and nothing was kept.
+    public func leaders(_ stat: LeaderStat, season: Int = 0) async -> [Leader]? {
+        let key = "leaders/\(season)-\(stat.rawValue)"
+        let cached = cache.load([Leader].self, key)
+        if let cached, cached.age < (season > 0 ? 30 * Library.day : 3600) { return cached.value }
+        guard let json = await web.optionalJSON(Leaders.url(stat, season: season), timeout: 12) else { return cached?.value }
+        let leaders = Leaders.parse(json, stat: stat)
+        guard !leaders.isEmpty else { return cached?.value }
+        cache.save(leaders, key)
+        return leaders
+    }
+
     // MARK: News
 
     /// The latest articles about a team: ESPN's, and those of its blog on SB Nation when it has one.
