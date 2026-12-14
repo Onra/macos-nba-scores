@@ -196,6 +196,10 @@ struct DayPage: View {
 
     var body: some View {
         ScrollView {
+            // The news of the league, on top of today.
+            if day == model.currentDay, !model.headlines.isEmpty {
+                HeadlineStrip(articles: model.headlines).padding(.top, 2).padding(.bottom, 10)
+            }
             if let games = model.ordered(day) {
                 if games.isEmpty {
                     ContentUnavailableView("No games", systemImage: "moon.zzz",

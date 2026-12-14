@@ -109,6 +109,8 @@ final class AppModel {
     private(set) var failedColleges: Set<CollegeKey> = []
     private(set) var awards: [AwardKey: AwardPage] = [:]
     private(set) var failedAwards: Set<AwardKey> = []
+    /// The news of the league, for the top of today's scores.
+    private(set) var headlines: [Article] = []
     /// The articles that go with a game, by ESPN's id of the game.
     private(set) var articles: [String: [Article]] = [:]
     /// The articles whose text has been asked for, by their id.
@@ -272,6 +274,11 @@ final class AppModel {
 
     /// Today for the live count, and the day on screen when it is another one.
     func refresh() async {
+        // The news come on their own: the scores do not wait for them.
+        Task {
+            let latest = await library.headlines()
+            if !latest.isEmpty { headlines = latest }
+        }
         await fetchCurrent()
         if !viewDay.isEmpty, !viewingCurrent { await load(viewDay) }
     }
