@@ -34,6 +34,28 @@ public enum GameDay {
         return utc.date(from: parts)
     }
 
+    /// Every calendar day from one key to another, both included: the days without a game too.
+    public static func span(from first: String, to last: String) -> [String] {
+        guard let start = date(first), let end = date(last), start <= end else { return [] }
+        return stride(from: start, through: end, by: 86400).map(keyFormatter.string)
+    }
+
+    /// The day `count` days after a key (before it when negative).
+    public static func key(_ key: String, plus count: Int) -> String {
+        date(key).map { keyFormatter.string(from: $0.addingTimeInterval(Double(count) * 86400)) } ?? key
+    }
+
+    /// "20261114" -> "November 2026"
+    public static func month(_ key: String) -> String {
+        date(key).map(monthFormatter.string) ?? ""
+    }
+
+    /// The parts of a key's date: the weekday is "Sat", the day 14.
+    public static func parts(_ key: String) -> (weekday: String, day: Int) {
+        let words = label(key).split(separator: " ")
+        return (words.first.map(String.init) ?? "", Int(key.suffix(2)) ?? 0)
+    }
+
     /// Union of sorted key lists, so that a known day never drops out of the navigation
     /// (the calendar ESPN sends changes with the phase of the season).
     public static func merge(_ lists: [String]...) -> [String] {
@@ -44,6 +66,22 @@ public enum GameDay {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return calendar
+    }()
+
+    private static let keyFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyyMMdd"
+        return formatter
+    }()
+
+    private static let monthFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "MMMM yyyy"
+        return formatter
     }()
 
     private static let labelFormatter: DateFormatter = {

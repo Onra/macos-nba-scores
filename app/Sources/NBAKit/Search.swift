@@ -10,6 +10,14 @@ public struct SearchResult: Codable, Hashable, Sendable, Identifiable {
     public var subtitle = ""
     public var image: URL?
 
+    public init(kind: Kind = .player, target: String = "", name: String = "", subtitle: String = "", image: URL? = nil) {
+        self.kind = kind
+        self.target = target
+        self.name = name
+        self.subtitle = subtitle
+        self.image = image
+    }
+
     public var id: String { "\(kind.rawValue):\(target):\(name)" }
 }
 
@@ -74,6 +82,46 @@ public enum Search {
             known.insert(team.id)
         }
         return results
+    }
+
+    /// The players of a team's roster, as search results: "Lakers · #23 · F".
+    public static func roster(_ json: JSON, team: TeamRef) -> [SearchResult] {
+        let nick = json["team"]["name"].string ?? team.name
+        return json["athletes"].array.compactMap { a in
+            guard let id = a["id"].string, !id.isEmpty else { return nil }
+            let jersey = a["jersey"].string.map { "#\($0)" } ?? ""
+            let bits = [nick, jersey, a["position"]["abbreviation"].text].filter { !$0.isEmpty }
+            return SearchResult(kind: .player, target: id, name: a["displayName"].text,
+                                subtitle: bits.joined(separator: " · "),
+                                image: URL(string: a["headshot"]["href"].text))
+        }
+    }
+
+    /// What a query finds in what is already known (today's teams and players), without the network:
+    /// every word typed must start a word of the name. Teams first, then the players whose last name
+    /// matches, then the others, by name.
+    public static func local(_ query: String, teams: [TeamRef], players: [SearchResult], limit: Int = 12) -> [SearchResult] {
+        let words = Text.normalizedName(query).split(separator: " ")
+        guard !words.isEmpty, words.map(\.count).reduce(0, +) >= 2 else { return [] }
+        func matches(_ name: String) -> Bool {
+            let parts = Text.normalizedName(name).split(separator: " ")
+            return words.allSatisfy { word in parts.contains { $0.hasPrefix(word) } }
+        }
+        let foundTeams = teams.filter { matches($0.name) || $0.abbr.lowercased() == words.joined() }
+            .map { SearchResult(kind: .team, target: $0.id, name: $0.name, image: $0.logo) }
+        func rank(_ player: SearchResult) -> Int {
+            let parts = Text.normalizedName(player.name).split(separator: " ")
+            return parts.last.map { $0.hasPrefix(words[0]) } == true ? 0 : 1
+        }
+        let foundPlayers = players.filter { matches($0.name) }
+            .sorted { (rank($0), $0.name) < (rank($1), $1.name) }
+        return Array((foundTeams + foundPlayers).prefix(limit))
+    }
+
+    /// What the network found, added under what was already shown: nothing on screen moves.
+    public static func join(local: [SearchResult], remote: [SearchResult]) -> [SearchResult] {
+        var seen = Set(local.map { "\($0.kind.rawValue):\($0.target)" })
+        return local + remote.filter { seen.insert("\($0.kind.rawValue):\($0.target)").inserted }
     }
 
     /// Teams first, then players. The search names the last team of a retired player or a free agent

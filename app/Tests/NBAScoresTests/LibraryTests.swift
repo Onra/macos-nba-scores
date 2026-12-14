@@ -436,3 +436,70 @@ func sga() throws -> PlayerCard {
         try? FileManager.default.removeItem(at: cache.directory)
     }
 }
+
+@Suite struct LocalSearchTests {
+    func thunder() throws -> [SearchResult] {
+        let team = try #require(try directory().first { $0.abbr == "OKC" })
+        return Search.roster(try fixture("team-roster"), team: team)
+    }
+
+    @Test func rosterBecomesResults() throws {
+        let players = try thunder()
+        #expect(players.count == 18)
+        let caruso = try #require(players.first { $0.name == "Alex Caruso" })
+        #expect(caruso.target == "2991350")
+        #expect(caruso.kind == .player)
+        #expect(caruso.subtitle == "Oklahoma City Thunder · #9 · G")
+        #expect(caruso.image?.absoluteString == "https://a.espncdn.com/i/headshots/nba/players/full/2991350.png")
+        // No number yet: the line does without it.
+        #expect(players.first { $0.name == "Nique Clifford" }?.subtitle == "Oklahoma City Thunder · G")
+    }
+
+    @Test func everyWordStartsAWordOfTheName() throws {
+        let teams = try directory(), players = try thunder()
+        func names(_ query: String) -> [String] {
+            Search.local(query, teams: teams, players: players).filter { $0.kind == .player }.map(\.name)
+        }
+        // Last names first, then the others, by name.
+        #expect(names("will") == ["Jalen Williams", "Jaylin Williams", "Kenrich Williams"])
+        #expect(names("ja") == ["Jalen Williams", "Jared McCain", "Jaylin Williams"])
+        #expect(names("ja wi") == ["Jalen Williams", "Jaylin Williams"])
+        #expect(names("gilgeous") == ["Shai Gilgeous-Alexander"])
+        #expect(names("SHAI  alex") == ["Shai Gilgeous-Alexander"])
+        #expect(names("topić") == ["Nikola Topic"])
+        #expect(names("s").isEmpty)
+        #expect(names("zzz").isEmpty)
+    }
+
+    @Test func teamsComeFirst() throws {
+        let teams = try directory(), players = try thunder()
+        let found = Search.local("th", teams: teams, players: players)
+        #expect(found.first?.name == "Oklahoma City Thunder")
+        #expect(found.first?.kind == .team)
+        #expect(found.dropFirst().map(\.name) == ["Thomas Sorber"])
+        #expect(Search.local("okc", teams: teams, players: players).map(\.name) == ["Oklahoma City Thunder"])
+        #expect(Search.local("los ang", teams: teams, players: []).map(\.name) == ["Los Angeles Lakers"])
+    }
+
+    @Test func remoteGoesUnderLocal() throws {
+        let local = [SearchResult(kind: .player, target: "1", name: "A"), SearchResult(kind: .team, target: "1", name: "T")]
+        let remote = [SearchResult(kind: .player, target: "2", name: "B"), SearchResult(kind: .player, target: "1", name: "A again")]
+        #expect(Search.join(local: local, remote: remote).map(\.name) == ["A", "T", "B"])
+    }
+
+    @Test func daySpans() {
+        #expect(GameDay.span(from: "20261230", to: "20270102") == ["20261230", "20261231", "20270101", "20270102"])
+        #expect(GameDay.span(from: "20270102", to: "20261230").isEmpty)
+        #expect(GameDay.key("20261231", plus: 1) == "20270101")
+        #expect(GameDay.key("20270301", plus: -1) == "20270228")
+        #expect(GameDay.month("20261114") == "November 2026")
+        #expect(GameDay.parts("20261114").weekday == "Sat")
+        #expect(GameDay.parts("20261114").day == 14)
+    }
+
+    @Test func teamColours() throws {
+        let hawks = try #require(try directory().first { $0.abbr == "ATL" })
+        #expect(hawks.color == "c8102e")
+        #expect(hawks.alternateColor == "fdb927")
+    }
+}

@@ -6,6 +6,9 @@ public struct TeamRef: Codable, Hashable, Sendable {
     public var abbr = ""
     public var name = ""
     public var logo: URL?
+    /// The team's colours, as ESPN gives them: "c8102e".
+    public var color: String?
+    public var alternateColor: String?
 }
 
 public enum Teams {
@@ -17,7 +20,8 @@ public enum Teams {
         json["sports"][0]["leagues"][0]["teams"].array.map { item in
             let t = item["team"]
             return TeamRef(id: t["id"].text, abbr: t["abbreviation"].text, name: t["displayName"].text,
-                           logo: URL(string: t["logos"][0]["href"].text))
+                           logo: URL(string: t["logos"][0]["href"].text),
+                           color: t["color"].string, alternateColor: t["alternateColor"].string)
         }
     }
 

@@ -519,6 +519,28 @@ public struct Library: Sendable {
 
     // MARK: Search
 
+    /// Every player on a roster today, kept for a day: what a search can answer with before the network does.
+    /// A roster that could not be had is left out, and yesterday's index stands in when none could.
+    public func playerIndex() async -> [SearchResult] {
+        if let index = cache.fresh([SearchResult].self, "player-index", maxAge: Library.day) { return index }
+        let directory = await teams()
+        let index = await withTaskGroup(of: [SearchResult].self) { group in
+            for team in directory {
+                group.addTask {
+                    guard let roster = await web.optionalJSON(URL(string: "\(Library.site)/teams/\(team.id)/roster")!) else { return [] }
+                    return Search.roster(roster, team: team)
+                }
+            }
+            var all: [SearchResult] = []
+            for await players in group { all += players }
+            return all.sorted { $0.name < $1.name }
+        }
+        // A few rosters missing is still an index; most of them missing is the network failing.
+        guard index.count > 300 else { return cache.load([SearchResult].self, "player-index")?.value ?? index }
+        cache.save(index, "player-index")
+        return index
+    }
+
     /// NBA teams and players, past ones included. Empty under two characters.
     public func search(_ query: String) async -> [SearchResult] {
         let query = query.trimmingCharacters(in: .whitespaces)
