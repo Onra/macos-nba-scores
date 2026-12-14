@@ -462,6 +462,38 @@ public struct Library: Sendable {
         return Playoffs.build(season: season, games: games, teams: cached.teams)
     }
 
+    // MARK: News
+
+    /// The latest articles about a team: ESPN's, and those of its blog on SB Nation when it has one.
+    /// Kept for 15 minutes; what was had before stands in when neither can be reached.
+    public func news(team id: String, abbr: String) async -> [Article] {
+        let key = "news/team-\(id)"
+        let cached = cache.load([Article].self, key)
+        if let cached, cached.age < 900 { return cached.value }
+        async let espn = web.optionalJSON(URL(string: "\(Library.site)/news?team=\(id)&limit=15")!, timeout: 10)
+        async let blog: String? = {
+            guard let feed = News.blogFeed(abbr), let data = try? await web.data(feed, timeout: 10) else { return nil }
+            return String(decoding: data, as: UTF8.self)
+        }()
+        var articles = (await espn).map { News.espnList($0, teamID: id) } ?? []
+        if let xml = await blog, let name = News.blogs[abbr]?.name {
+            articles += News.atom(xml, source: name, teamID: id)
+        }
+        guard !articles.isEmpty else { return cached?.value ?? [] }
+        cache.save(articles, key)
+        return articles
+    }
+
+    /// An article with its text, asked for when it did not come with it. nil when it can't be had.
+    public func story(_ article: Article) async -> Article? {
+        if article.body != nil { return article }
+        guard let url = article.content, let json = await web.optionalJSON(url, timeout: 10),
+              let body = News.espnStory(json) else { return nil }
+        var full = article
+        full.body = body
+        return full
+    }
+
     // MARK: NBA.com
 
     /// NBA.com's page of a game, found by its day (a "YYYYMMDD" key) and the nicknames of its two teams:

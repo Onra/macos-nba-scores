@@ -74,6 +74,8 @@ public struct BoxScore: Identifiable, Sendable {
     public var periodStarts: [Int] = []
     /// Before tip-off: who is hurt, who to watch, how the teams have done.
     public var preview: GamePreview?
+    /// ESPN's own article about the game: a preview before it, a recap after.
+    public var article: Article?
 
     public init(_ json: JSON) {
         let comp = json["header"]["competitions"][0]
@@ -147,6 +149,7 @@ public struct BoxScore: Identifiable, Sendable {
             return team
         }
         (winProbability, periodStarts) = BoxScore.winProbability(json)
+        article = News.espn(json["article"])
         if state == .pre, sides.count == 2 {
             let preview = GamePreview(json, away: sides[0], home: sides[1])
             if !preview.isEmpty { self.preview = preview }

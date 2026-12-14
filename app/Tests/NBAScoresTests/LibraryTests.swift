@@ -531,3 +531,151 @@ func sga() throws -> PlayerCard {
         #expect(NBAGames.pages(html: "<script id=\"__NEXT_DATA__\" type=\"application/json\">{}</script>").isEmpty)
     }
 }
+
+func xml(_ name: String) throws -> String {
+    let url = try #require(Bundle.module.url(forResource: name, withExtension: "xml", subdirectory: "Fixtures"))
+    return try String(contentsOf: url, encoding: .utf8)
+}
+
+@Suite struct NewsTests {
+    @Test func espnTeamNews() throws {
+        let articles = News.espnList(try fixture("news-team"), teamID: "2")
+        // The video is left out.
+        #expect(articles.count == 5)
+        let first = try #require(articles.first)
+        #expect(first.id == "espn:50776378")
+        #expect(first.source == "ESPN")
+        #expect(first.title == "How an NBA Cup run turned around the Boston Celtics' season")
+        #expect(first.byline == "Jamal Collier")
+        #expect(first.kind == "")
+        #expect(first.teamID == "2")
+        #expect(first.published == Game.tipoff("2026-12-14T13:28:44Z"))
+        #expect(first.content?.absoluteString == "https://content.core.api.espn.com/v1/sports/news/50776378")
+        #expect(first.link?.host() == "www.espn.com")
+        #expect(first.image != nil)
+        #expect(first.body == nil)
+        #expect(articles.map(\.kind) == ["", "", "Preview", "Recap", ""])
+    }
+
+    @Test func aGameHasItsOwnArticle() throws {
+        let article = try #require(BoxScore(try fixture("summary-pre")).article)
+        #expect(article.kind == "Preview")
+        #expect(article.title == "Boston plays Washington, seeks 7th straight win")
+        #expect(article.body?.contains("BOTTOM LINE") == true)
+        #expect(BoxScore(try fixture("summary-401909299")).article == nil)
+    }
+
+    @Test func blogFeed() throws {
+        let articles = News.atom(try xml("blog-feed"), source: "CelticsBlog", teamID: "2")
+        #expect(articles.count == 3)
+        let first = try #require(articles.first)
+        #expect(first.title == "Celtics injury report reveals team will be shorthanded vs. Wizards")
+        #expect(first.byline == "Noa Dalzell")
+        #expect(first.source == "CelticsBlog")
+        #expect(first.link?.absoluteString == "https://www.celticsblog.com/boston-celtics-news/152165/celtics-wizards-injury-report-payton-pritchard-jayson-tatum")
+        #expect(first.published == Game.tipoff("2026-12-14T17:42:08Z"))
+        #expect(first.summary.hasPrefix("BOSTON — The Celtics will be without Jayson Tatum"))
+        #expect(first.summary.hasSuffix("…"))
+        #expect(first.image?.host() == "platform.celticsblog.com")
+        #expect(first.body?.contains("<p") == true)
+        // Curly quotes in a title come as entities or as themselves.
+        #expect(articles[2].title.contains("“banner,”"))
+        #expect(News.blogFeed("BOS")?.absoluteString == "https://www.celticsblog.com/rss/index.xml")
+        #expect(News.blogFeed("OKC") == nil)
+    }
+
+    @Test func articlesOfAGame() {
+        func article(_ id: String, _ title: String, team: String, hours: Double) -> Article {
+            var article = Article()
+            article.id = id
+            article.title = title
+            article.teamID = team
+            article.published = Date(timeIntervalSince1970: 1_000_000 + hours * 3600)
+            return article
+        }
+        let tipoff = Date(timeIntervalSince1970: 1_000_000)
+        let own = article("own", "Boston plays Washington", team: "", hours: -10)
+        let others = [
+            article("a", "Tatum rests again", team: "2", hours: -5),
+            article("b", "Celtics visit the Wizards short-handed", team: "2", hours: -20),
+            article("a", "Tatum rests again", team: "27", hours: -5),
+            article("old", "A trade from last month", team: "27", hours: -24 * 20),
+            article("c", "Wizards find a rhythm", team: "27", hours: -2),
+            article("own", "Boston plays Washington", team: "2", hours: -10),
+        ]
+        let shown = News.forGame(own: own, others: others, tipoff: tipoff, nicknames: ["2": "Celtics", "27": "Wizards"])
+        // The game's own first, then the one that names the other team, then the latest first.
+        #expect(shown.map(\.id) == ["own", "b", "c", "a"])
+    }
+}
+
+@Suite struct ArticleHTMLTests {
+    @Test func paragraphsAndStress() {
+        let blocks = ArticleHTML.blocks("<p>The <strong>Celtics</strong> won &mdash; <em>again</em>.</p>\n<p><photo1></p><h2>Next</h2><p>See <a href=\"http://www.espn.com/nba/player/_/id/4065648/jayson-tatum\">Jayson Tatum</a>&#8217;s night.</p>")
+        #expect(blocks.count == 3)
+        #expect(blocks[0] == .paragraph([
+            ArticleSpan(text: "The "), ArticleSpan(text: "Celtics", bold: true), ArticleSpan(text: " won — "),
+            ArticleSpan(text: "again", italic: true), ArticleSpan(text: "."),
+        ]))
+        #expect(blocks[1] == .heading([ArticleSpan(text: "Next")]))
+        #expect(blocks[2] == .paragraph([
+            ArticleSpan(text: "See "),
+            ArticleSpan(text: "Jayson Tatum", link: URL(string: "https://www.espn.com/nba/player/_/id/4065648/jayson-tatum")),
+            ArticleSpan(text: "’s night."),
+        ]))
+    }
+
+    @Test func quotesListsAndRules() {
+        let blocks = ArticleHTML.blocks("<blockquote><p>We played hard.</p></blockquote><hr><ul><li>One</li><li>Two</li></ul><script>var a = '<p>no</p>';</script><p>End</p>")
+        #expect(blocks == [
+            .quote([ArticleSpan(text: "We played hard.")]), .rule,
+            .item([ArticleSpan(text: "One")]), .item([ArticleSpan(text: "Two")]),
+            .paragraph([ArticleSpan(text: "End")]),
+        ])
+    }
+
+    @Test func picturesAndCaptions() {
+        let html = "<figure><img alt=\"\" src=\"https://example.com/a.jpg?quality=90&#038;strip=all\" /><figcaption>Tatum looks on. NOTE TO USER: legal text (Photo by X)</figcaption></figure><h2><img class=\"floatleft\" src=\"http://a.espncdn.com/i/teamlogos/nba/500/bos.png\" width=\"50\">Celtics</h2><p><img src=\"https://example.com/small.png\" width=\"40\"></p>"
+        let blocks = ArticleHTML.blocks(html)
+        #expect(blocks == [
+            .image(URL(string: "https://example.com/a.jpg?quality=90&strip=all")!, "Tatum looks on."),
+            .heading([ArticleSpan(text: "Celtics")]),
+        ])
+    }
+
+    @Test func aStoryWithoutTags() throws {
+        let article = try #require(BoxScore(try fixture("summary-pre")).article)
+        let blocks = ArticleHTML.blocks(try #require(article.body))
+        #expect(blocks.count > 5)
+        #expect(blocks.allSatisfy { if case .paragraph = $0 { true } else { false } })
+        #expect(blocks[0].text.hasPrefix("Washington Wizards (9-16, 12th in the Eastern Conference) vs. Boston Celtics"))
+        #expect(blocks[1].text == "Boston; Monday, 7:30 p.m. EST")
+    }
+
+    @Test func espnStory() throws {
+        let blocks = ArticleHTML.blocks(try #require(News.espnStory(try fixture("news-story"))))
+        #expect(blocks.count > 20)
+        #expect(blocks.first?.text.hasPrefix("The NBA tips off this week with a huge, 11-game slate.") == true)
+        #expect(blocks.contains(.rule))
+        #expect(blocks.contains { if case .heading(let spans) = $0 { spans.first?.text == "Fantasy stream team" } else { false } })
+        #expect(ArticleHTML.minutes(blocks) > 3)
+    }
+
+    @Test func blogArticle() throws {
+        let article = try #require(News.atom(try xml("blog-feed"), source: "CelticsBlog", teamID: "2").first)
+        let blocks = ArticleHTML.blocks(try #require(article.body))
+        guard case .image(let url, let caption)? = blocks.first else {
+            Issue.record("The article starts with its picture")
+            return
+        }
+        #expect(url == article.image)
+        #expect(caption.hasPrefix("WASHINGTON, DC - NOVEMBER 24: Jayson Tatum"))
+        #expect(!caption.contains("NOTE TO USER"))
+        #expect(blocks[1].text.hasPrefix("BOSTON — The Celtics will be without Jayson Tatum"))
+    }
+
+    @Test func entities() {
+        #expect(ArticleHTML.decode("Jokic&#x107; &amp; Don&#269;i&cacute; &unknown;") == "Jokicć & Dončić &unknown;")
+        #expect(ArticleHTML.plain("<b>Five straight</b>,  a &#8220;banner&#8221;") == "Five straight, a “banner”")
+    }
+}
