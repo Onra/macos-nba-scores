@@ -21,6 +21,9 @@ public struct Side: Hashable, Sendable {
     public var winner = false
     /// Points by period.
     public var lines: [String] = []
+    /// Before a game, the team's best scorer of the season and his average: "V. Wembanyama", "32.2".
+    public var scorer = ""
+    public var scorerPoints = ""
 
     public init() {}
 
@@ -38,6 +41,11 @@ public struct Side: Hashable, Sendable {
         record = records.array.first { $0["type"].text == "total" }?["summary"].text ?? ""
         winner = c["winner"].bool == true
         lines = c["linescores"].array.map { $0["displayValue"].string ?? $0["value"].text }
+        // Before tip-off the scoreboard has the season's leaders; after it, those of the game, named otherwise.
+        if let best = c["leaders"].array.first(where: { $0["name"].text == "pointsPerGame" })?["leaders"][0] {
+            scorer = best["athlete"]["shortName"].string ?? best["athlete"]["displayName"].text
+            scorerPoints = best["displayValue"].text
+        }
     }
 }
 

@@ -411,3 +411,73 @@ func fixture(_ name: String) throws -> JSON {
         #expect(night.games.isEmpty && night.scorers.isEmpty && night.rebounder == nil && night.close.isEmpty)
     }
 }
+
+@Suite struct TonightTests {
+    func game(_ id: String, away: (String, String), home: (String, String), odds: String = "", network: String = "",
+              state: Game.State = .pre, minutes: Double = 0) -> Game {
+        var game = Game()
+        game.id = id
+        game.state = state
+        game.statusName = state == .pre ? "STATUS_SCHEDULED" : "STATUS_FINAL"
+        game.date = Date(timeIntervalSince1970: 1_000_000 + minutes * 60)
+        game.away.team.id = away.0
+        game.away.record = away.1
+        game.home.team.id = home.0
+        game.home.record = home.1
+        game.odds = odds
+        game.network = network
+        return game
+    }
+
+    @Test func whatMatters() {
+        let games = [
+            game("dull", away: ("1", "5-20"), home: ("2", "8-16"), odds: "ATL -9.5"),
+            game("top", away: ("3", "18-8"), home: ("4", "21-5"), odds: "SA -6.5", network: "NBC", minutes: 30),
+            game("close", away: ("5", "12-12"), home: ("6", "11-13"), odds: "CHA -1.5", minutes: 60),
+            game("mine", away: ("7", "9-16"), home: ("8", "10-15"), odds: "BOS -8.5", minutes: 90),
+            game("over", away: ("9", "20-5"), home: ("10", "20-5"), state: .post),
+        ]
+        let picks = Tonight.picks(games, favorites: ["8"])
+        // The favourite team's game first, then the two best teams, then the one that should be close.
+        #expect(picks.map(\.id) == ["mine", "top", "close", "dull"])
+        #expect(picks[0].reasons == ["Your team"])
+        #expect(picks[1].reasons == ["Top teams"])
+        #expect(picks[2].reasons == ["Toss-up"])
+        #expect(picks[3].reasons.isEmpty)
+        #expect(Tonight.picks(games, limit: 2).map(\.id) == ["top", "close"])
+    }
+
+    @Test func knockoutGames() {
+        var final = game("final", away: ("1", "12-12"), home: ("2", "13-11"))
+        final.cup = .final
+        var group = game("group", away: ("3", "12-12"), home: ("4", "13-11"))
+        group.cup = .group
+        var playoffs = game("playoffs", away: ("5", "45-37"), home: ("6", "46-36"))
+        playoffs.seasonType = 3
+        let picks = Tonight.picks([group, playoffs, final])
+        #expect(picks.map(\.id) == ["final", "playoffs", "group"])
+        #expect(picks[0].reasons == ["Cup final"])
+        #expect(picks[1].reasons == ["Playoffs"])
+        // A playoff game between two of the best says both.
+        playoffs.away.record = "60-22"
+        playoffs.home.record = "58-24"
+        #expect(Tonight.picks([playoffs]).first?.reasons == ["Playoffs", "Top teams"])
+    }
+
+    @Test func figures() {
+        #expect(Tonight.share("17-8") == 0.68)
+        #expect(Tonight.share("0-0") == nil)
+        #expect(Tonight.share("") == nil)
+        #expect(Tonight.spread("DEN -11.5") == 11.5)
+        #expect(Tonight.spread("EVEN") == 0)
+        #expect(Tonight.spread("") == nil)
+    }
+
+    @Test func theSeasonsBestScorerComesWithAGameToCome() throws {
+        let board = Scoreboard(try fixture("scoreboard-20261114"))
+        let game = try #require(board.games.first)
+        #expect(game.state == .pre)
+        #expect(!game.home.scorer.isEmpty)
+        #expect(Double(game.home.scorerPoints) != nil)
+    }
+}
