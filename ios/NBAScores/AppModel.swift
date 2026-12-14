@@ -242,6 +242,29 @@ final class AppModel {
         revealed.insert(id)
     }
 
+    // MARK: Tonight
+
+    /// The games to come today that are worth a look, the most first.
+    var tonight: [TonightPick] {
+        Tonight.picks(games[currentDay] ?? [], favorites: Set(favorites.filter { $0.kind == .team }.map(\.target)))
+    }
+
+    /// The summary of each game worth a look, once: it says which of their best players are hurt.
+    private func fetchTonight() async {
+        for pick in tonight where boxes[pick.id] == nil {
+            await fetchBox(pick.id)
+        }
+    }
+
+    /// The best scorers of a game to come who are hurt or doubtful: "J. Tatum" and "Out".
+    func doubts(_ game: Game) -> [(name: String, status: String)] {
+        guard let preview = boxes[game.id]?.preview else { return [] }
+        var seen: Set<String> = []
+        return (preview.away.leaders + preview.home.leaders)
+            .filter { !$0.status.isEmpty && $0.status != "Active" && seen.insert($0.athlete).inserted }
+            .map { ($0.name, $0.status) }
+    }
+
     // MARK: The night
 
     /// The night to tell of: today once a game of it is over, else the last day that had games.
@@ -363,6 +386,7 @@ final class AppModel {
         if !viewDay.isEmpty, !viewingCurrent { await load(viewDay) }
         // Last night's games, for how many the way to its summary says there were.
         if let night = nightDay, games[night] == nil { await load(night) }
+        await fetchTonight()
     }
 
     /// This season's Cup groups, for the group names on the game cards: asked for once a group game shows up.

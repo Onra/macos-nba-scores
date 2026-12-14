@@ -212,6 +212,11 @@ struct DayPage: View {
                 if let night = model.nightDay {
                     NightLink(day: night).padding(.horizontal, Theme.margin).padding(.top, 2).padding(.bottom, 10)
                 }
+                // The games to come that matter.
+                let picks = model.tonight
+                if !picks.isEmpty {
+                    TonightStrip(picks: picks, games: (model.games[day] ?? []).filter { $0.state == .pre }).padding(.bottom, 10)
+                }
                 // The news of the league, which give results away: not in no-spoiler mode.
                 if !model.headlines.isEmpty, !model.noSpoilers {
                     HeadlineStrip(articles: model.headlines).padding(.bottom, 10)
