@@ -8,12 +8,14 @@ enum Table: String, CaseIterable, Hashable {
     case season = "Season"
     case cup = "NBA Cup"
     case playoffs = "Playoffs"
+    /// The players of the league, ranked on a figure.
+    case players = "Players"
 
     /// The first season of the table, by the year it ends: ESPN's standings, the 2023-24 In-Season Tournament,
     /// the first season ESPN labels playoff rounds for.
     var firstSeason: Int {
         switch self {
-        case .season: Standings.firstSeason
+        case .season, .players: Standings.firstSeason
         case .cup: CupData.firstSeason
         case .playoffs: PlayoffBracket.firstSeason
         }
@@ -23,6 +25,12 @@ enum Table: String, CaseIterable, Hashable {
 /// A table of a season, by the year it ends.
 struct TableKey: Hashable {
     let table: Table
+    let season: Int
+}
+
+/// A ranking of the players: the figure, and the season by the year it ends.
+struct LeaderKey: Hashable {
+    let stat: LeaderStat
     let season: Int
 }
 
@@ -165,6 +173,25 @@ final class AppModel {
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) { setStack(tab, before) }
+        }
+    }
+
+    /// The figure the players are ranked on.
+    var leaderStat = LeaderStat.points
+    /// The rankings had so far.
+    private(set) var leaders: [LeaderKey: [Leader]] = [:]
+    private(set) var failedLeaders: Set<LeaderKey> = []
+
+    /// The best players of a season on a figure. The season being played is asked for by no number, so that
+    /// ESPN answers with what it has now.
+    func fetchLeaders(_ stat: LeaderStat, season: Int, force: Bool = false) async {
+        let key = LeaderKey(stat: stat, season: season)
+        if !force, leaders[key] != nil { return }
+        if let list = await library.leaders(stat, season: season >= latestSeason ? 0 : season) {
+            leaders[key] = list
+            failedLeaders.remove(key)
+        } else if leaders[key] == nil {
+            failedLeaders.insert(key)
         }
     }
 
@@ -410,6 +437,8 @@ final class AppModel {
         case .season: standings[key.season] != nil
         case .cup: cups[key.season] != nil
         case .playoffs: brackets[key.season] != nil
+        // The rankings are had one figure at a time: see `fetchLeaders`.
+        case .players: true
         }
     }
 
@@ -428,6 +457,8 @@ final class AppModel {
             if let cup = await library.cup(season: key.season, today: currentDay) { cups[key.season] = cup }
         case .playoffs:
             if let bracket = await library.playoffs(season: key.season, today: currentDay) { brackets[key.season] = bracket }
+        case .players:
+            await fetchLeaders(leaderStat, season: key.season, force: force)
         }
         if loaded(key) { failedTables.remove(key) } else { failedTables.insert(key) }
     }

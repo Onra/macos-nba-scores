@@ -12,7 +12,7 @@ struct StandingsView: View {
     private var table: Table { model.standingsTable ?? (model.seasonType == 3 || model.seasonType == 5 ? .playoffs : .season) }
 
     /// The latest season a table has: this one's Cup and playoffs show before they start, as they stand.
-    private func latest(_ table: Table) -> Int { table == .season ? model.latestSeason : model.seasonYear }
+    private func latest(_ table: Table) -> Int { table == .season || table == .players ? model.latestSeason : model.seasonYear }
 
     /// The season picked, within what the table has.
     private var season: Int {
@@ -45,6 +45,8 @@ struct StandingsView: View {
                         }
                     }
                     .padding(.horizontal, Theme.margin)
+                } else if table == .players {
+                    LeadersView(season: season)
                 } else {
                     TableContent(key: key)
                 }
