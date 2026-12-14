@@ -36,6 +36,10 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // The search tab opens with the keyboard up: one tap, then type.
+        .onChange(of: tab) { _, tab in
+            if tab == .search { model.searchFocus += 1 }
+        }
         #if DEBUG
         .task { await launchArguments() }
         #endif

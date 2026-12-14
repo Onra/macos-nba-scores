@@ -1,6 +1,142 @@
+import NBAKit
 import SwiftUI
 
+/// The search: the favourites and the recent searches before a word is typed, then what it finds,
+/// teams first.
 struct SearchView: View {
-    
-    var body: some View { Text("SearchView") }
+    @Environment(AppModel.self) private var model
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        @Bindable var model = model
+        let typed = model.query.trimmingCharacters(in: .whitespaces).count >= 2
+        ScrollView {
+            VStack(spacing: 20) {
+                if typed { results } else { idle }
+            }
+            .padding(.horizontal, Theme.margin)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .background(Theme.page)
+        .navigationTitle("Search")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Players and teams")
+        .searchFocused($focused)
+        .autocorrectionDisabled()
+        .onChange(of: model.searchFocus, initial: true) { focused = true }
+        .task { await model.fetchPlayerIndex() }
+    }
+
+    // MARK: Before a word is typed
+
+    @ViewBuilder private var idle: some View {
+        let teams = model.favorites.filter { $0.kind == .team }
+        let players = model.favorites.filter { $0.kind == .player }
+        if model.favorites.isEmpty, model.recents.isEmpty {
+            ContentUnavailableView {
+                Label("Players and teams", systemImage: "magnifyingglass")
+            } description: {
+                Text("Retired players and old franchise names too. Star a team or a player to keep it here.")
+            }
+            .padding(.top, 60)
+        }
+        if !model.favorites.isEmpty {
+            VStack(spacing: 10) {
+                SectionTitle("Favourites")
+                if !teams.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 10) {
+                            ForEach(teams) { team in
+                                NavigationLink(value: model.route(team)) {
+                                    VStack(spacing: 6) {
+                                        Logo(url: team.image, size: 44)
+                                        Text(model.teams[team.target]?.shortName ?? team.name)
+                                            .font(.caption.weight(.medium))
+                                            .lineLimit(1)
+                                    }
+                                    .frame(width: 84, height: 88)
+                                    .background(Theme.card, in: .rect(cornerRadius: 18))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollClipDisabled()
+                }
+                if !players.isEmpty { list(players, remember: false) }
+            }
+        }
+        if !model.recents.isEmpty {
+            VStack(spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    SectionTitle("Recent")
+                    Button("Clear") { withAnimation { model.clearRecents() } }
+                        .font(.subheadline)
+                        .padding(.trailing, 4)
+                }
+                list(model.recents, remember: false)
+            }
+        }
+    }
+
+    // MARK: Results
+
+    @ViewBuilder private var results: some View {
+        let teams = model.results.filter { $0.kind == .team }
+        let players = model.results.filter { $0.kind == .player }
+        if model.results.isEmpty {
+            if model.searching {
+                ProgressView().controlSize(.large).padding(.top, 80)
+            } else {
+                ContentUnavailableView.search(text: model.query).padding(.top, 40)
+            }
+        }
+        if !teams.isEmpty {
+            VStack(spacing: 10) {
+                SectionTitle("Teams")
+                list(teams, remember: true)
+            }
+        }
+        if !players.isEmpty {
+            VStack(spacing: 10) {
+                SectionTitle("Players")
+                list(players, remember: true)
+            }
+        }
+        // ESPN's search is still looking for the ones the app does not know: retired players, old names.
+        if model.searching, !model.results.isEmpty {
+            ProgressView().padding(.top, 4)
+        }
+    }
+
+    private func list(_ items: [SearchResult], remember: Bool) -> some View {
+        Rows(items) { item in
+            NavigationLink(value: model.route(item)) {
+                HStack(spacing: 12) {
+                    if item.kind == .team {
+                        Logo(url: item.image, size: 34).frame(width: 40, height: 40)
+                    } else {
+                        Headshot(url: item.image, size: 40)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.name).font(.body.weight(.medium)).lineLimit(1)
+                        if !item.subtitle.isEmpty {
+                            Text(item.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
+                }
+                .padding(.vertical, 8)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            // A result that is opened goes to the top of the recent ones.
+            .simultaneousGesture(TapGesture().onEnded { if remember { model.remember(item) } })
+        }
+        .modifier(InsetCard())
+    }
 }

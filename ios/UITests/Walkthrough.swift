@@ -6,10 +6,12 @@ import XCTest
 /// Steps, separated by ";":
 ///   shot:name            a screenshot, saved as name.png
 ///   tap:label            a tap on the button, the tab or the text of that label
+///   search               a tap on the search field
 ///   type:text            typed in the field that has the focus
 ///   swipeUp, swipeDown, swipeLeft, swipeRight   on the middle of the screen
 ///   drag:x1,y1,x2,y2     a slow drag between two points, in fractions of the screen
 ///   press:x,y            a tap at a point, in fractions of the screen
+///   dump:name            what is on screen, as the accessibility tree, saved as name.txt
 ///   back                 the back button
 ///   wait:seconds
 final class Walkthrough: XCTestCase {
@@ -32,11 +34,18 @@ final class Walkthrough: XCTestCase {
             case "shot":
                 try XCUIScreen.main.screenshot().pngRepresentation.write(to: out.appendingPathComponent("\(argument).png"))
             case "tap":
-                let found = [app.buttons[argument], app.staticTexts[argument], app.otherElements[argument]]
+                let found = [app.buttons[argument], app.staticTexts[argument], app.searchFields[argument],
+                             app.textFields[argument], app.otherElements[argument]]
                     .first { $0.firstMatch.waitForExistence(timeout: 2) }
                 XCTAssertNotNil(found, "Nothing to tap named \(argument)")
                 found?.firstMatch.tap()
                 sleep(2)
+            case "dump":
+                try app.debugDescription.write(to: out.appendingPathComponent("\(argument).txt"), atomically: true, encoding: .utf8)
+            case "search":
+                XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 3), "No search field")
+                app.searchFields.firstMatch.tap()
+                sleep(1)
             case "type":
                 app.typeText(argument)
                 sleep(2)

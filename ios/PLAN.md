@@ -18,14 +18,14 @@ This document records the decisions made before implementation. When a decision 
 
 ### UX
 
-- **Tab bar**: `Scores` · `Standings` · `Search`. Search is the `.search` role tab, which turns into a search field at the bottom of the screen.
+- **Tab bar**: `Scores` · `Standings` · `Search`. Search is the `.search` role tab. The system of the iOS 27.2 Simulator does not turn it into a search field at the bottom, whatever the placement asked for: the field is at the top of the tab, and takes the keyboard as soon as the tab is picked, so that it is still one tap, then type.
 - **Scores**
   - A strip of dates scrolls horizontally at the top. Swiping the list moves to the previous or next day, and tapping the month opens a calendar to jump anywhere in the season.
   - A day is a US Eastern date, as on the Mac.
   - The game of a favourite team is pinned to the top of the list.
   - A game card matches the Mac one: local tip-off time, TV network, records, score, betting line before tip-off, NBA Cup group or round tag, series state in the playoffs, Recap button.
 - **Search**
-  - Instant results as you type, grouped into Players / Teams / Coaches, retired players and old franchise names included.
+  - Instant results as you type, grouped into Teams and Players, retired players and old franchise names included. Coaches join them with their pages, in v1.5.
   - A local index of active players and teams shows the first results without waiting for the network. ESPN fills in the rest.
   - Before anything is typed, the screen shows favourites, then recent searches.
   - Tapping a result opens its page directly.

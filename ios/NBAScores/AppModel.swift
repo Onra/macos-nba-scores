@@ -60,6 +60,8 @@ final class AppModel {
     var query = "" { didSet { if query != oldValue { runSearch() } } }
     private(set) var results: [SearchResult] = []
     private(set) var searching = false
+    /// Goes up each time the search tab is picked: the field then takes the keyboard.
+    var searchFocus = 0
     private var playerIndex: [SearchResult] = []
     private var searchTask: Task<Void, Never>?
 
