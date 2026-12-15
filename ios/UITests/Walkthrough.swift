@@ -35,7 +35,7 @@ final class Walkthrough: XCTestCase {
                 // The app's own picture: on the open iPhone Duo the main screen is the cover's, which is dark.
                 try app.screenshot().pngRepresentation.write(to: out.appendingPathComponent("\(argument).png"))
             case "tap":
-                let found = [app.buttons[argument], app.staticTexts[argument], app.searchFields[argument],
+                let found = [app.buttons[argument], app.links[argument], app.staticTexts[argument], app.searchFields[argument],
                              app.textFields[argument], app.otherElements[argument]]
                     .first { $0.firstMatch.waitForExistence(timeout: 2) }
                 XCTAssertNotNil(found, "Nothing to tap named \(argument)")

@@ -176,6 +176,15 @@ final class AppModel {
         }
     }
 
+    /// Opens a page after the one being read, for what is not a link of the stack: a link in an article's text.
+    ///
+    /// It goes on the tab's own stack, as every other page does. A page shown beside the stack (a destination
+    /// of the article's own) stays on top of whatever is pushed after it: the award opened from the player's
+    /// page went under that page.
+    func push(_ route: Route) {
+        setStack(tab, stacks[tab, default: []] + [route])
+    }
+
     /// The figure the players are ranked on.
     var leaderStat = LeaderStat.points
     /// The rankings had so far.

@@ -10,8 +10,6 @@ struct ArticleView: View {
     @State private var full: Article?
     @State private var blocks: [ArticleBlock] = []
     @State private var failed = false
-    /// The player or the team a link of the text opens.
-    @State private var pushed: Route?
     @State private var settingStyle = false
     @AppStorage("readerFont") private var face = ReaderFont.charter
     @AppStorage("readerSize") private var size = ReaderStyle.defaultSize
@@ -68,7 +66,6 @@ struct ArticleView: View {
                 }
             }
         }
-        .navigationDestination(item: $pushed) { RouteView(route: $0) }
         .environment(\.openURL, OpenURLAction { url in
             open(url)
             return .handled
@@ -95,12 +92,12 @@ struct ArticleView: View {
         let path = url.path
         if url.host()?.hasSuffix("espn.com") == true {
             if let id = path.firstMatch(of: /\/nba\/player\/(?:[a-z]+\/)?_\/id\/(\d+)/).map({ String($0.1) }) {
-                pushed = .player(id)
+                model.push(.player(id))
                 return
             }
             if let abbr = path.firstMatch(of: /\/nba\/team\/(?:[a-z]+\/)?_\/name\/([a-z]+)/).map({ String($0.1) }),
                let team = model.team(abbr: abbr) {
-                pushed = .team(team.id, 0)
+                model.push(.team(team.id, 0))
                 return
             }
         }
