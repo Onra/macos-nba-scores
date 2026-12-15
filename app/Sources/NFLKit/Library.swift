@@ -28,6 +28,21 @@ public struct NFLLibrary: Sendable {
         return box.id.isEmpty ? nil : box
     }
 
+    /// The league's video of a game's highlights on YouTube, once the game is over. A video found is
+    /// kept for good; one not found yet is looked for again next time.
+    /// `round`: the round of a playoff game, nil for a game of the regular season.
+    public func highlights(game id: String, away: Team, home: Team, season: Int, week: Int, round: String?) async -> URL? {
+        var known = cache.load([String: String].self, "nfl/highlights")?.value ?? [:]
+        if let video = known[id] { return Video(id: video).url }
+        let query = Highlights.query(away: away.fullName, home: home.fullName, season: season, week: week, round: round)
+        guard let url = Highlights.channelSearch(query), let data = try? await web.data(url, timeout: 10, cookies: false) else { return nil }
+        let videos = Highlights.videos(html: String(decoding: data, as: UTF8.self))
+        guard let video = Highlights.pick(videos, away: away.nick, home: home.nick, season: season, week: week, round: round) else { return nil }
+        known[id] = video.id
+        cache.save(known, "nfl/highlights")
+        return video.url
+    }
+
     // MARK: News
 
     /// The news of the league, kept for 10 minutes.

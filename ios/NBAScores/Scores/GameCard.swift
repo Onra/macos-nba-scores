@@ -107,6 +107,7 @@ struct GameCard: View {
 struct RecapButton: View {
     /// The recap is being looked for.
     var busy = false
+    var hint = "Opens the game in the NBA app, or the recap video on NBA.com"
     let action: () -> Void
 
     var body: some View {
@@ -123,7 +124,7 @@ struct RecapButton: View {
         .buttonStyle(.plain)
         .foregroundStyle(.tint)
         .disabled(busy)
-        .accessibilityHint("Opens the game in the NBA app, or the recap video on NBA.com")
+        .accessibilityHint(hint)
     }
 }
 

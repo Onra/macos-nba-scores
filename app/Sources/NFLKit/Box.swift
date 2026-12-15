@@ -108,6 +108,8 @@ public struct NFLBox: Identifiable, Sendable {
     public var detail = ""
     public var date: Date?
     public var timeValid = true
+    /// The season, by the year it starts.
+    public var season = 0
     public var week = 0
     public var seasonType = 0
     public var away = Side()
@@ -167,6 +169,7 @@ public struct NFLBox: Identifiable, Sendable {
         detail = type["shortDetail"].text
         date = Game.tipoff(comp["date"].text)
         timeValid = header["timeValid"].bool != false
+        season = header["season"]["year"].int ?? 0
         week = header["week"].int ?? 0
         seasonType = header["season"]["type"].int ?? 0
         for c in comp["competitors"].array {

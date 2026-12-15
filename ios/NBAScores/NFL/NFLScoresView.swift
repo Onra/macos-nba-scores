@@ -348,7 +348,20 @@ struct NFLGameCard: View {
                 RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(.tint, lineWidth: 2)
             }
         }
+        // Above the link, so that a tap on it does not open the game.
+        .overlay(alignment: .bottomTrailing) {
+            if game.game.state == .post {
+                RecapButton(busy: nfl.openingRecap == game.id, hint: NFLGameCard.recapHint) {
+                    Task { await nfl.openRecap(game.id) }
+                }
+                .frame(width: NFLGameCard.sideWidth)
+                .padding(.trailing, 14)
+                .padding(.bottom, 12)
+            }
+        }
     }
+
+    static let recapHint = "Opens the game's highlights on YouTube"
 
     /// The ball, beside the team that has it while the game is played.
     private func ball(_ side: Side) -> String? {
@@ -377,6 +390,8 @@ struct NFLGameCard: View {
     private var side: some View {
         VStack(spacing: 4) {
             GameStatus(game: game.game, hidden: hidden)
+            // The room of the recap button, which sits above the link.
+            if game.game.state == .post { RecapButton {}.hidden() }
             if !game.game.network.isEmpty, game.game.state != .post {
                 Text(game.game.network).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }

@@ -29,6 +29,8 @@ public struct Situation: Hashable, Sendable {
 /// A game of the NFL: what every game has (the teams, the score, the status), and what football adds.
 public struct NFLGame: Identifiable, Hashable, Sendable {
     public var game = Game()
+    /// The season, by the year it starts.
+    public var season = 0
     public var week = 0
     /// Played away from both teams' stadiums: London, Munich, the Super Bowl.
     public var neutral = false
@@ -49,6 +51,7 @@ public struct NFLGame: Identifiable, Hashable, Sendable {
     public init(_ e: JSON) {
         game = Game(e)
         let comp = e["competitions"][0]
+        season = e["season"]["year"].int ?? 0
         week = e["week"]["number"].int ?? 0
         neutral = comp["neutralSite"].bool == true
         indoor = comp["venue"]["indoor"].bool == true

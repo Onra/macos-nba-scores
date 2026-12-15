@@ -15,8 +15,12 @@ public struct Web: Sendable {
         session = URLSession(configuration: config)
     }
 
-    public func data(_ url: URL, timeout: TimeInterval = 12, browser: Bool = false, headers: [String: String] = [:]) async throws -> Data {
+    /// `cookies`: false to neither keep nor send any. YouTube sends a client that keeps cookies in Europe
+    /// to a page that asks to consent to them, in place of the page asked for.
+    public func data(_ url: URL, timeout: TimeInterval = 12, browser: Bool = false, headers: [String: String] = [:],
+                     cookies: Bool = true) async throws -> Data {
         var request = URLRequest(url: url, timeoutInterval: timeout)
+        request.httpShouldHandleCookies = cookies
         if browser { request.setValue(Web.browser, forHTTPHeaderField: "User-Agent") }
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         let (data, response) = try await session.data(for: request)

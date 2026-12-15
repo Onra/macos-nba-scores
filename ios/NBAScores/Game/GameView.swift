@@ -191,7 +191,22 @@ struct MatchupHeader: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
-            if let recap = matchup.recap {
+            if matchup.sport == .nfl {
+                if matchup.state == .post {
+                    let busy = model.nfl.openingRecap == id
+                    Button {
+                        Task { await model.nfl.openRecap(id) }
+                    } label: {
+                        Label("Watch the recap", systemImage: "play.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .opacity(busy ? 0 : 1)
+                            .overlay { if busy { ProgressView().controlSize(.small) } }
+                    }
+                    .buttonStyle(.glass)
+                    .disabled(busy)
+                    .accessibilityHint(NFLGameCard.recapHint)
+                }
+            } else if let recap = matchup.recap {
                 let busy = model.openingRecap == id
                 Button {
                     Task {

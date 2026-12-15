@@ -2,6 +2,7 @@ import NBAKit
 import NFLKit
 import Observation
 import SwiftUI
+import UIKit
 
 /// The tables of an NFL season.
 enum NFLTable: String, CaseIterable, Hashable {
@@ -171,6 +172,31 @@ final class NFLModel {
                 group.addTask { await self.fetchBox(game.id) }
             }
         }
+    }
+
+    // MARK: Recap
+
+    /// The game whose recap is being looked for, by ESPN's id: its button turns meanwhile.
+    private(set) var openingRecap: String?
+
+    /// Opens the highlights of a game that is over: the league's own video on YouTube (in YouTube's app
+    /// when it is there), and when it can't be found, YouTube's search for it.
+    func openRecap(_ id: String) async {
+        guard openingRecap == nil else { return }
+        let box = boxes[id], listed = game(id)
+        guard let away = listed?.game.away.team ?? box?.away.team, let home = listed?.game.home.team ?? box?.home.team else { return }
+        let season = listed?.season ?? box?.season ?? self.season
+        let week = listed?.week ?? box?.week ?? 0
+        let playoffs = (listed?.game.seasonType ?? box?.seasonType) == 3
+        let round = playoffs ? Highlights.round(note: listed?.game.note ?? box?.note ?? "") : nil
+        openingRecap = id
+        let video = await library.highlights(game: id, away: away, home: home, season: season, week: week, round: round)
+        openingRecap = nil
+        let query = Highlights.query(away: away.fullName, home: home.fullName, season: season, week: week, round: round)
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "probe") { Probe.write("recap of \(id): \(video?.absoluteString ?? "not found, search for \(query)")") }
+        #endif
+        if let url = video ?? Highlights.search(query) { await UIApplication.shared.open(url) }
     }
 
     // MARK: Games
