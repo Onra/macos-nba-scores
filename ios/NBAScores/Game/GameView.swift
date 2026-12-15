@@ -101,6 +101,19 @@ struct Matchup {
     var recap: URL?
     /// The sport of the game: where a tap on a team leads.
     var sport = Sport.nba
+    /// The day of the game as the scores file it, "Mon 14 Dec", with the year when it is not this one.
+    var day = ""
+    /// The week of an NFL game: "Week 14".
+    var week = ""
+
+    /// The NBA's days are the East Coast's, as in the strip of days: a game that tips off at 1:30 in
+    /// Paris on a Tuesday is Monday's.
+    static func nbaDay(_ date: Date?) -> String {
+        guard let date else { return "" }
+        let key = GameDay.eastern(date)
+        let thisYear = GameDay.eastern(Date()).prefix(4)
+        return key.prefix(4) == thisYear ? GameDay.label(key) : "\(GameDay.label(key)) \(key.prefix(4))"
+    }
 
     func route(team id: String) -> Route {
         sport == .nfl ? .nfl(.team(id)) : .team(id, 0)
@@ -141,6 +154,7 @@ struct Matchup {
             return nil
         }
         if let game, game.state == .pre { odds = [game.odds, game.overUnder].filter { !$0.isEmpty }.joined(separator: " · ") }
+        day = Matchup.nbaDay(tipoff)
     }
 
     func lost(_ side: Side) -> Bool {
@@ -160,13 +174,24 @@ struct MatchupHeader: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            if !matchup.note.isEmpty {
-                HStack(spacing: 4) {
-                    if CupRound(headline: matchup.note) != nil { Image(systemName: "trophy.fill").font(.system(size: 9)) }
-                    Text(matchup.note.replacingOccurrences(of: " - ", with: " · "))
+            VStack(spacing: 3) {
+                // When the game is: its day once it has started (before, the day stands with the hour
+                // between the teams), and for the NFL its week.
+                let when = [matchup.state == .pre ? "" : matchup.day, matchup.week].filter { !$0.isEmpty }
+                if !when.isEmpty {
+                    Text(when.joined(separator: " · "))
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
                 }
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                if !matchup.note.isEmpty {
+                    HStack(spacing: 4) {
+                        if CupRound(headline: matchup.note) != nil { Image(systemName: "trophy.fill").font(.system(size: 9)) }
+                        Text(matchup.note.replacingOccurrences(of: " - ", with: " · "))
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                }
             }
             HStack(alignment: .center, spacing: 4) {
                 team(matchup.away)

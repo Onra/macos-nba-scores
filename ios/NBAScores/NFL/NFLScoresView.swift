@@ -153,6 +153,8 @@ enum NFLDates {
     static let day = formatter("EEEE d MMM")
     /// "Sun 20 Dec"
     static let brief = formatter("EEE d MMM")
+    /// "Sun 20 Dec 2025"
+    static let full = formatter("EEE d MMM yyyy")
 
     private static func formatter(_ format: String) -> DateFormatter {
         let formatter = DateFormatter()

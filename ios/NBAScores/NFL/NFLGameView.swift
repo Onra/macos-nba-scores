@@ -35,6 +35,18 @@ extension Matchup {
             odds = [game.game.odds, game.game.overUnder].filter { !$0.isEmpty }.joined(separator: " · ")
         }
         sport = .nfl
+        // The NFL's days are the phone's, as in the list of a week's games.
+        if let tipoff {
+            let sameYear = Calendar.current.component(.year, from: tipoff) == Calendar.current.component(.year, from: Date())
+            day = sameYear ? NFLDates.brief.string(from: tipoff) : NFLDates.full.string(from: tipoff)
+        }
+        // A playoff game is named by its round, which its note says.
+        let number = box?.week ?? game?.week ?? 0
+        switch box?.seasonType ?? game?.game.seasonType ?? 0 {
+        case 2 where number > 0: week = "Week \(number)"
+        case 1: week = "Preseason"
+        default: break
+        }
     }
 }
 
