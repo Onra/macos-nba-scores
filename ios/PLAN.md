@@ -13,7 +13,7 @@ This document records the decisions made before implementation. When a decision 
 - **Monorepo**: the iOS app lives in `ios/` and shares `NBAKit` with the Mac app. One source for the data, and tests shared by both apps.
 - **Xcode project described by XcodeGen** (`ios/project.yml`) and regenerated as needed. The generated `.xcodeproj` is not committed. XcodeGen is not installed: `brew install xcodegen`.
 - **UI in English**, like the Mac app.
-- **Name**: "NBA Scores". **Bundle ID**: `com.onra.nba-scores.ios`.
+- **Name**: "US Scores" since 2026-12-15, when the NFL joined the NBA ("NBA Scores" before). **Bundle ID**: `com.onra.nba-scores.ios`, which stays: the iPhone would take another id for another app. The Mac app, which shows the NBA alone, keeps its name, and so do the repository, the Xcode project and the target.
 - **Installation**: a free Apple ID to start with ("Personal Team" signing in Xcode, reinstall every 7 days), and the Apple Developer Program at $99/year later if needed.
 
 ### UX
@@ -84,7 +84,7 @@ Decided on 2026-12-15: the app follows the American leagues, the NBA and the NFL
 - **The sport is changed from a round button at the top of each tab**, beside the no-spoiler switch on the scores and beside the season on the standings: it shows the symbol of the sport on screen and opens a menu of the sports followed, with "Edit sports" under them, which opens the first screen again. Picking a sport turns the whole app to it, on the tab it is on (from the NBA's standings to the NFL's). The Scores tab shows the sport's symbol too. On the search the button is in the bar, which the keyboard's search field covers while it is typed in.
 - **Tried and dropped**, in this order. A hold on the Scores tab, from which the sports rose: SwiftUI gives no hold on a tab, so it was had with a gesture on the window that found the tab in the system's bar by its accessibility name; it worked in the simulators under the UI tests, which turn accessibility on, and not on the user's iPhone, and it was invisible to who did not know it. Then a bar of the sports above the tabs (the system's accessory of a tab bar): it worked, and the user found it too big on the screen.
 - **No-spoiler mode is one switch for every sport.**
-- **Not decided**: the app's name, still "NBA Scores" on the Home Screen. The bundle id stays whatever the name becomes, or the iPhone would take it for another app.
+- **The icon** says the country and no sport: a white star on navy, above red and white stripes that rise to the right. It was a basketball while the app was the NBA's alone. `swift Support/icon.swift` draws its three versions (light, dark, tinted).
 
 ### NFL
 

@@ -33,7 +33,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.onra.nba-scores.ios
         PRODUCT_NAME: NBAScoresApp
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: NBA Scores
+        INFOPLIST_KEY_CFBundleDisplayName: US Scores
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         # Every orientation is declared, for the open iPhone Duo; the app keeps a phone upright itself (App.swift).
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
