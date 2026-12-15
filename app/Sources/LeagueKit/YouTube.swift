@@ -6,6 +6,11 @@ public struct Video: Hashable, Sendable {
     public var id = ""
     public var title = ""
 
+    public init(id: String = "", title: String = "") {
+        self.id = id
+        self.title = title
+    }
+
     public var url: URL { URL(string: "https://www.youtube.com/watch?v=\(id)")! }
 }
 

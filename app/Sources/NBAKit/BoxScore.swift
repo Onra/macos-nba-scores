@@ -41,6 +41,14 @@ public struct WinPoint: Sendable, Equatable {
     public var awayScore: Int
     public var homeScore: Int
 
+    public init(home: Double, period: Int, clock: String, awayScore: Int, homeScore: Int) {
+        self.home = home
+        self.period = period
+        self.clock = clock
+        self.awayScore = awayScore
+        self.homeScore = homeScore
+    }
+
     /// `Q3 7:42`, `OT 0:12`, `2OT 4:00`.
     public var when: String {
         let name = period <= 4 ? "Q\(period)" : period == 5 ? "OT" : "\(period - 4)OT"
