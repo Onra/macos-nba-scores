@@ -271,12 +271,12 @@ final class AppModel {
         if let first = sports.first, !sports.contains(sport) { show(first) }
     }
 
-    /// Turns the whole app to a sport: its scores, where they were left.
+    /// Turns the whole app to a sport, on the tab it is on: from the NBA's standings to the NFL's.
+    /// The sport finds its pages where they were left.
     func show(_ other: Sport) {
         guard other != sport, other.ready else { return }
         query = ""
         sport = other
-        tab = .scores
         defaults.set(other.rawValue, forKey: "sport")
     }
 

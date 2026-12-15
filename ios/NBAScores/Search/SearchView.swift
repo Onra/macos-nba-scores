@@ -39,7 +39,8 @@ struct SearchView: View {
             ContentUnavailableView {
                 Label("Players and teams", systemImage: "magnifyingglass")
             } description: {
-                Text("Retired players and old franchise names too. Star a team or a player to keep it here.")
+                Text(model.sport == .nfl ? "Star a team or a player to keep it here."
+                     : "Retired players and old franchise names too. Star a team or a player to keep it here.")
             }
             .padding(.top, 60)
         }
@@ -81,6 +82,13 @@ struct SearchView: View {
                 list(model.recents, remember: false)
             }
         }
+        // The sports followed can be changed from here too: with one sport there is no bar of sports.
+        Button { model.pickingSports = true } label: {
+            Label(model.sports.count > 1 ? "Edit sports" : "Follow other sports", systemImage: "slider.horizontal.3")
+                .font(.subheadline.weight(.medium))
+        }
+        .buttonStyle(.glass)
+        .padding(.top, 12)
     }
 
     // MARK: Results

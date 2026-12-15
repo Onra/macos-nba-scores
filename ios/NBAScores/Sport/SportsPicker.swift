@@ -29,7 +29,7 @@ struct SportsPicker: View {
                         }
                     }
                     if picked.count > 1 {
-                        Label("Hold the Scores tab to go from one sport to another.", systemImage: "hand.tap")
+                        Label("A bar above the tabs takes you from one sport to another.", systemImage: "hand.tap")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .transition(.opacity)

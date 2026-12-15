@@ -2,7 +2,7 @@
 name: NBAScores
 options:
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "26.1"
   createIntermediateGroups: true
 # Signing: see Signing.xcconfig.
 configFiles:

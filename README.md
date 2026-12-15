@@ -96,7 +96,7 @@ Opening the panel always returns to today's scores.
 
 ## iOS app
 
-The same scores on an iPhone: `ios/` holds a native SwiftUI app for iOS 26, which shares its data code (`NBAKit`) with the Mac app. It has the scores of any day of the season, the box score with the win probability, player cards, team pages, the search, the standings, the NBA Cup and the playoffs with their brackets (one round a page, swiped through), coaches, colleges and award voting, with favourite teams and players. The app holds several sports: it first asks which are followed, and the NFL stands beside the NBA with its own scores by week, game pages with drives, standings with the playoff picture, teams, players and rankings (its data code is `NFLKit`). Held, the Scores tab offers the sports. `ios/PLAN.md` says what is decided and what is next.
+The same scores on an iPhone: `ios/` holds a native SwiftUI app for iOS 26.1, which shares its data code (`NBAKit`) with the Mac app. It has the scores of any day of the season, the box score with the win probability, player cards, team pages, the search, the standings, the NBA Cup and the playoffs with their brackets (one round a page, swiped through), coaches, colleges and award voting, with favourite teams and players. The app holds several sports: it first asks which are followed, and the NFL stands beside the NBA with its own scores by week, game pages with drives, standings with the playoff picture, teams, players and rankings (its data code is `NFLKit`). A bar above the tabs goes from one sport to another. `ios/PLAN.md` says what is decided and what is next.
 
 ```sh
 brew install xcodegen

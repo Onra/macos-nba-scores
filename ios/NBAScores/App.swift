@@ -127,7 +127,9 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .sportSwitcher()
+        // The sports, a tap away above the tabs: on a tab's own page, where a sport is picked, and not
+        // on the pages opened from it, which are that sport's.
+        .tabViewBottomAccessory(isEnabled: model.sports.count > 1 && (twoPanes || model.stacks[model.tab, default: []].isEmpty)) { SportBar() }
         .onGeometryChange(for: [CGFloat].self) { proxy in
             // The room for the pages, and the whole window with what stands at its sides.
             [proxy.size.width, proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing]
