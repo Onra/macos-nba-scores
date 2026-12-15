@@ -1,4 +1,5 @@
 import NBAKit
+import NFLKit
 import SwiftUI
 
 /// A game before tip-off: ESPN's prediction, who is hurt, who to watch, how the two teams compare,
@@ -9,8 +10,20 @@ struct PreviewView: View {
     let preview: GamePreview
     /// Away first.
     let teams: [Team]
+    /// The sport of the game: whose teams and players these are, and what two teams are compared on.
+    var sport = Sport.nba
     @Environment(AppModel.self) private var model
+    @Environment(NFLModel.self) private var nfl
     @Environment(\.colorScheme) private var scheme
+
+    private func playerRoute(_ id: String) -> Route { sport == .nfl ? .nfl(.player(id)) : .player(id) }
+    private func gameRoute(_ id: String) -> Route { sport == .nfl ? .nfl(.game(id)) : .game(id) }
+    private func name(_ team: Team) -> String {
+        (sport == .nfl ? nfl.teams[team.id] : model.teams[team.id])?.shortName ?? team.name
+    }
+    private var comparisons: [(title: String, label: String, lowerIsBetter: Bool)] {
+        sport == .nfl ? NFLBox.comparisons : GamePreview.comparisons
+    }
 
     private var away: Team { teams[0] }
     private var home: Team { teams[1] }
@@ -27,7 +40,7 @@ struct PreviewView: View {
     }
 
     private func color(_ team: Team) -> Color {
-        model.colors(team: team.id).accent(dark: scheme == .dark)
+        (sport == .nfl ? nfl.colors(team: team.id) : model.colors(team: team.id)).accent(dark: scheme == .dark)
     }
 
     // MARK: Prediction
@@ -95,7 +108,7 @@ struct PreviewView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Logo(team, size: 22)
-                Text(model.teams[team.id]?.shortName ?? team.name).font(.subheadline.weight(.semibold))
+                Text(name(team)).font(.subheadline.weight(.semibold))
                 Spacer()
                 if list.isEmpty {
                     Text("No one reported").font(.caption).foregroundStyle(.secondary)
@@ -103,7 +116,7 @@ struct PreviewView: View {
             }
             .padding(.vertical, 4)
             ForEach(list) { player in
-                PaneLink(value: Route.player(player.athlete)) {
+                PaneLink(value: playerRoute(player.athlete)) {
                     HStack(spacing: 10) {
                         Headshot(url: player.headshot, size: 36)
                         VStack(alignment: .leading, spacing: 2) {
@@ -162,7 +175,7 @@ struct PreviewView: View {
 
     @ViewBuilder private func leader(_ leader: PreviewLeader?, trailing: Bool) -> some View {
         if let leader {
-            PaneLink(value: Route.player(leader.athlete)) {
+            PaneLink(value: playerRoute(leader.athlete)) {
                 HStack(spacing: 8) {
                     if !trailing { Headshot(url: leader.headshot, size: 38) }
                     VStack(alignment: trailing ? .trailing : .leading, spacing: 1) {
@@ -187,7 +200,7 @@ struct PreviewView: View {
 
     /// The season of each team, figure by figure: the better one in bold.
     @ViewBuilder private var comparison: some View {
-        let rows = GamePreview.comparisons.filter { preview.away.stats[$0.label] != nil && preview.home.stats[$0.label] != nil }
+        let rows = comparisons.filter { preview.away.stats[$0.label] != nil && preview.home.stats[$0.label] != nil }
         if !rows.isEmpty {
             VStack(spacing: 10) {
                 SectionTitle("Season so far")
@@ -254,7 +267,7 @@ struct PreviewView: View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 Logo(team, size: 22)
-                Text(model.teams[team.id]?.shortName ?? team.name).font(.subheadline.weight(.semibold))
+                Text(name(team)).font(.subheadline.weight(.semibold))
                 Spacer()
                 if !games.contains(where: { model.spoils($0.id, date: $0.date, state: .post) }) {
                     Text("\(games.count { $0.result == "W" })-\(games.count { $0.result == "L" })")
@@ -263,7 +276,7 @@ struct PreviewView: View {
             }
             HStack(spacing: 6) {
                 ForEach(games) { game in
-                    PaneLink(value: Route.game(game.id)) {
+                    PaneLink(value: gameRoute(game.id)) {
                         let hidden = model.spoils(game.id, date: game.date, state: .post)
                         VStack(spacing: 3) {
                             // No-spoiler mode: a game of the last days keeps its result.
@@ -302,7 +315,7 @@ struct PreviewView: View {
                         Divider()
                     }
                     Rows(preview.meetings) { meeting in
-                        PaneLink(value: Route.game(meeting.id)) {
+                        PaneLink(value: gameRoute(meeting.id)) {
                             HStack(spacing: 8) {
                                 Text(meeting.date.map { $0.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) } ?? "")
                                     .font(.footnote).monospacedDigit().foregroundStyle(.secondary)

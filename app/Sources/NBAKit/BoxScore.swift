@@ -157,11 +157,13 @@ public struct BoxScore: Identifiable, Sendable {
     }
 
     /// ESPN's win probability, play after play; the plays say where each period starts.
-    static func winProbability(_ json: JSON) -> (points: [WinPoint], periodStarts: [Int]) {
+    /// `plays`: the plays of the game when the summary does not list them at its root (football files
+    /// them drive by drive); `firstClock`: what the clock says when the game starts.
+    public static func winProbability(_ json: JSON, plays list: [JSON]? = nil, firstClock: String = "12:00") -> (points: [WinPoint], periodStarts: [Int]) {
         var plays: [String: JSON] = [:]
-        for play in json["plays"].array { plays[play["id"].text] = play }
+        for play in list ?? json["plays"].array { plays[play["id"].text] = play }
         var points: [WinPoint] = [], starts: [Int] = []
-        var last = WinPoint(home: 0.5, period: 1, clock: "12:00", awayScore: 0, homeScore: 0)
+        var last = WinPoint(home: 0.5, period: 1, clock: firstClock, awayScore: 0, homeScore: 0)
         var reached = 1
         for (index, item) in json["winprobability"].array.enumerated() {
             var point = last

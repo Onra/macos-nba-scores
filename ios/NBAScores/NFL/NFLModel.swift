@@ -29,6 +29,12 @@ final class NFLModel {
     private var loadedAt: [String: Date] = [:]
 
     // Pages
+    private(set) var boxes: [String: NFLBox] = [:]
+    private(set) var failedBoxes: Set<String> = []
+    /// The news of the league, for the top of this week's scores.
+    private(set) var headlines: [Article] = []
+    /// The articles that go with a game, by ESPN's id of the game.
+    private(set) var articles: [String: [Article]] = [:]
     private(set) var standings: [Int: NFLStandings] = [:]
     private(set) var failedStandings: Set<Int> = []
     /// The 32 teams of today, by ESPN id.
@@ -100,11 +106,44 @@ final class NFLModel {
         await fetchCurrent()
         if !viewWeek.isEmpty, viewWeek != currentWeek { await load(viewWeek) }
         if standings[season] == nil { await fetchStandings(season) }
+        await fetchHeadlines()
     }
 
     func go(to week: String) {
         guard weeks.contains(where: { $0.id == week }) else { return }
         viewWeek = week
+    }
+
+    // MARK: Games
+
+    func fetchBox(_ id: String, force: Bool = false) async {
+        // A finished game's summary never changes.
+        if !force, boxes[id]?.state == .post { return }
+        if let box = await library.box(game: id) {
+            boxes[id] = box
+            failedBoxes.remove(id)
+        } else if boxes[id] == nil {
+            failedBoxes.insert(id)
+        }
+    }
+
+    /// ESPN's own article about a game, then what the news of its two teams say around it.
+    func fetchArticles(game id: String) async {
+        guard let box = boxes[id] else { return }
+        let sides = [box.away.team, box.home.team]
+        var others: [Article] = []
+        if let date = box.date, abs(date.timeIntervalSinceNow) < 5 * 86400 {
+            async let away = library.news(team: sides[0].id)
+            async let home = library.news(team: sides[1].id)
+            others = await away + home
+        }
+        let nicknames = Dictionary(sides.map { ($0.id, $0.nick) }, uniquingKeysWith: { a, _ in a })
+        articles[id] = News.forGame(own: box.article, others: others, tipoff: box.date, nicknames: nicknames)
+    }
+
+    func fetchHeadlines() async {
+        let list = await library.headlines()
+        if !list.isEmpty { headlines = list }
     }
 
     // MARK: Teams and standings

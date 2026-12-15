@@ -24,8 +24,12 @@ struct GameView: View {
                     if matchup != nil { SpoilerCover { withAnimation(.snappy) { model.reveal(id) } } }
                 } else if let box {
                     if box.state != .pre {
-                        LineScore(box: box)
-                        if box.winProbability.count > 1 { WinProbabilityCard(box: box) }
+                        LineScore(periods: box.periods, sides: box.teams.map(\.side))
+                        if box.winProbability.count > 1, box.teams.count == 2 {
+                            WinProbabilityCard(points: box.winProbability, periodStarts: box.periodStarts,
+                                               away: box.teams[0].side.team, home: box.teams[1].side.team,
+                                               live: box.state == .live) { model.colors(team: $0) }
+                        }
                     }
                     if let articles = model.articles[id], !articles.isEmpty {
                         ArticleStrip(articles: articles, teams: box.teams.map(\.side.team)).padding(.horizontal, -Theme.margin)
@@ -95,6 +99,12 @@ struct Matchup {
     var note: String
     var odds = ""
     var recap: URL?
+    /// The sport of the game: where a tap on a team leads.
+    var sport = Sport.nba
+
+    func route(team id: String) -> Route {
+        sport == .nfl ? .nfl(.team(id)) : .team(id, 0)
+    }
 
     init?(box: BoxScore?, game: Game?) {
         if let box, box.teams.count == 2 {
@@ -204,7 +214,7 @@ struct MatchupHeader: View {
     }
 
     private func team(_ side: Side) -> some View {
-        PaneLink(value: Route.team(side.team.id, 0)) {
+        PaneLink(value: matchup.route(team: side.team.id)) {
             VStack(spacing: 5) {
                 Logo(side.team, size: 52)
                 Text(side.team.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
@@ -262,28 +272,30 @@ struct MatchupHeader: View {
 
 /// The score by period.
 struct LineScore: View {
-    let box: BoxScore
+    /// "1", "2", "3", "4", "OT"
+    let periods: [String]
+    let sides: [Side]
 
     var body: some View {
         VStack(spacing: 9) {
             HStack(spacing: 0) {
                 Color.clear.frame(width: 84, height: 1)
-                ForEach(box.periods, id: \.self) { Caption($0).frame(maxWidth: .infinity, alignment: .trailing) }
+                ForEach(periods, id: \.self) { Caption($0).frame(maxWidth: .infinity, alignment: .trailing) }
                 Caption("T").frame(maxWidth: .infinity, alignment: .trailing)
             }
-            ForEach(box.teams, id: \.side.team.id) { team in
+            ForEach(sides, id: \.team.id) { side in
                 HStack(spacing: 0) {
                     HStack(spacing: 8) {
-                        Logo(team.side.team, size: 22)
-                        Text(team.side.team.abbr).font(.subheadline.weight(.semibold))
+                        Logo(side.team, size: 22)
+                        Text(side.team.abbr).font(.subheadline.weight(.semibold))
                     }
                     .frame(width: 84, alignment: .leading)
-                    ForEach(box.periods.indices, id: \.self) { i in
-                        Text(i < team.side.lines.count ? team.side.lines[i] : "")
+                    ForEach(periods.indices, id: \.self) { i in
+                        Text(i < side.lines.count ? side.lines[i] : "")
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
-                    Text(team.side.score.map(String.init) ?? "")
+                    Text(side.score.map(String.init) ?? "")
                         .fontWeight(.bold)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }

@@ -21,6 +21,42 @@ public struct NFLLibrary: Sendable {
         return NFLScoreboard(json)
     }
 
+    /// A game in full: asked for each time, as it changes while the game is played.
+    public func box(game: String) async -> NFLBox? {
+        guard let json = await web.optionalJSON(NFLAPI.summaryURL(game: game), timeout: 10) else { return nil }
+        let box = NFLBox(json)
+        return box.id.isEmpty ? nil : box
+    }
+
+    // MARK: News
+
+    /// The news of the league, kept for 10 minutes.
+    public func headlines() async -> [Article] {
+        let cached = cache.load([Article].self, "nfl/news-league")
+        if let cached, cached.age < 600 { return cached.value }
+        guard let json = await web.optionalJSON(URL(string: "\(NFLAPI.site)/news?limit=30")!, timeout: 10) else {
+            return cached?.value ?? []
+        }
+        let articles = News.headlines(json)
+        guard !articles.isEmpty else { return cached?.value ?? [] }
+        cache.save(articles, "nfl/news-league")
+        return articles
+    }
+
+    /// ESPN's news of a team, kept for 15 minutes.
+    public func news(team id: String) async -> [Article] {
+        let key = "nfl/news-team-\(id)"
+        let cached = cache.load([Article].self, key)
+        if let cached, cached.age < 900 { return cached.value }
+        guard let json = await web.optionalJSON(URL(string: "\(NFLAPI.site)/news?team=\(id)&limit=15")!, timeout: 10) else {
+            return cached?.value ?? []
+        }
+        let articles = News.espnList(json, teamID: id)
+        guard !articles.isEmpty else { return cached?.value ?? [] }
+        cache.save(articles, key)
+        return articles
+    }
+
     // MARK: Teams
 
     /// The 32 teams of today, kept for 30 days.

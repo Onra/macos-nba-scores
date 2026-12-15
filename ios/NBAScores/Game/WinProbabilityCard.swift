@@ -6,16 +6,20 @@ import SwiftUI
 /// team's below, each in its colour. A finger on the chart shows the clock, the score and the chances
 /// at that moment.
 struct WinProbabilityCard: View {
-    let box: BoxScore
-    @Environment(AppModel.self) private var model
+    let points: [WinPoint]
+    /// Where each period after the first starts in `points`.
+    let periodStarts: [Int]
+    let away: Team
+    let home: Team
+    var live = false
+    /// The colours of a team, by ESPN's id: each sport has its own teams.
+    let colors: (String) -> TeamColors
     @Environment(\.colorScheme) private var scheme
     @State private var selected: Int?
 
     var body: some View {
-        let points = box.winProbability
-        let away = box.teams[0].side.team, home = box.teams[1].side.team
-        let awayColor = model.colors(team: away.id).accent(dark: scheme == .dark)
-        let homeColor = model.colors(team: home.id).accent(dark: scheme == .dark)
+        let awayColor = colors(away.id).accent(dark: scheme == .dark)
+        let homeColor = colors(home.id).accent(dark: scheme == .dark)
         let index = selected.map { min(max($0, 0), points.count - 1) }
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
@@ -26,7 +30,7 @@ struct WinProbabilityCard: View {
                     Text(point.when).foregroundStyle(.secondary)
                     Text("\(away.abbr) \(point.awayScore)–\(point.homeScore) \(home.abbr)")
                     chance(point.home, away: away.abbr, home: home.abbr)
-                } else if box.state == .live, let last = points.last {
+                } else if live, let last = points.last {
                     chance(last.home, away: away.abbr, home: home.abbr)
                 } else {
                     Text("Drag to explore").foregroundStyle(.tertiary)
@@ -69,7 +73,7 @@ struct WinProbabilityCard: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: [0] + box.periodStarts) { value in
+                AxisMarks(values: [0] + periodStarts) { value in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [2, 3]))
                     AxisValueLabel(anchor: .topLeading) {
                         Text(period(value.index)).font(.caption2)

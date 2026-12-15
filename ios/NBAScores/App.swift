@@ -196,6 +196,24 @@ extension RootView {
         if let name = defaults.string(forKey: "tab") {
             model.tab = name == "standings" ? .standings : name == "search" ? .search : .scores
         }
+        // The NFL has its own: `-week 2026-2-14`, `-open game:401873109` (or `team:…`, `player:…`).
+        if model.sport == .nfl {
+            if let week = defaults.string(forKey: "week") {
+                while nfl.weeks.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                nfl.go(to: week)
+            }
+            if let target = defaults.string(forKey: "open") {
+                let parts = target.split(separator: ":").map(String.init)
+                guard parts.count >= 2 else { return }
+                switch parts[0] {
+                case "game": model.stacks[.scores] = [.nfl(.game(parts[1]))]
+                case "team": model.stacks[.scores] = [.nfl(.team(parts[1]))]
+                case "player": model.stacks[.scores] = [.nfl(.player(parts[1]))]
+                default: break
+                }
+            }
+            return
+        }
         if let query = defaults.string(forKey: "query") {
             await model.fetchPlayerIndex()
             model.query = query

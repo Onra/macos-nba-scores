@@ -234,6 +234,10 @@ private struct WeekPage: View {
 
     var body: some View {
         ScrollView {
+            // The news of the league, which give results away: not in no-spoiler mode.
+            if week.id == nfl.currentWeek, !nfl.headlines.isEmpty, !model.noSpoilers {
+                HeadlineStrip(articles: nfl.headlines).padding(.top, 2).padding(.bottom, 4)
+            }
             if let games = nfl.games[week.id] {
                 if games.isEmpty {
                     ContentUnavailableView("No games", systemImage: "moon.zzz",

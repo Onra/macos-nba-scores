@@ -8,7 +8,7 @@ struct NFLRouteView: View {
 
     var body: some View {
         switch route {
-        case .game(let id): ComingPage(title: "Game \(id)")
+        case .game(let id): NFLGameView(id: id)
         case .team(let id): ComingPage(title: "Team \(id)")
         case .player(let id): ComingPage(title: "Player \(id)")
         }
