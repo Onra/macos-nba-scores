@@ -516,7 +516,7 @@ public struct Library: Sendable {
     /// An article with its text, asked for when it did not come with it. nil when it can't be had.
     public func story(_ article: Article) async -> Article? {
         if article.body != nil { return article }
-        guard let url = article.content, let json = await web.optionalJSON(url, timeout: 10),
+        guard let url = article.content.map(News.storyURL), let json = await web.optionalJSON(url, timeout: 10),
               let body = News.espnStory(json) else { return nil }
         var full = article
         full.body = body

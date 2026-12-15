@@ -81,7 +81,7 @@ struct ArticleView: View {
         }
         var parsed = ArticleHTML.blocks(body)
         // The picture that opens the text is already on top of the page.
-        if case .image(let url, _)? = parsed.first, url == article.image || article.image == nil { parsed.removeFirst() }
+        if case .image(let url, _)? = parsed.first, article.image.map({ News.samePicture(url, $0) }) ?? true { parsed.removeFirst() }
         full = loaded
         blocks = parsed
         failed = parsed.isEmpty
@@ -190,9 +190,13 @@ struct ArticleView: View {
                             }
                         }
                         if !caption.isEmpty {
-                            Text(caption).font(style.caption).foregroundStyle(.secondary).lineLimit(3)
+                            Text(caption).font(style.caption).foregroundStyle(.secondary).lineLimit(5)
                         }
                     }
+                case .video(let poster, let link):
+                    ArticleVideo(poster: poster, link: link)
+                case .embed(let html, let height):
+                    ArticleEmbed(html: html, declared: height, open: open).padding(.horizontal, -ArticleEmbed.bleed)
                 case .rule:
                     Divider().padding(.vertical, 4)
                 }

@@ -61,7 +61,7 @@ public enum News {
         article.image = URL(string: json["images"][0]["url"].text)
         article.link = URL(string: json["links"]["web"]["href"].text)
         article.content = URL(string: json["links"]["api"]["self"]["href"].text)
-        article.body = json["story"].string
+        article.body = story(json)
         article.teamID = teamID
         return article.title.isEmpty ? nil : article
     }
@@ -79,7 +79,98 @@ public enum News {
 
     /// The text of an article, from ESPN's answer for it.
     public static func espnStory(_ json: JSON) -> String? {
-        json["headlines"][0]["story"].string
+        story(json["headlines"][0])
+    }
+
+    /// Where an article's text is to be had with its graphics: ESPN leaves them out unless asked.
+    public static func storyURL(_ url: URL) -> URL {
+        guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        var items = parts.queryItems ?? []
+        guard !items.contains(where: { $0.name == "enable" }) else { return url }
+        items.append(URLQueryItem(name: "enable", value: "inlines"))
+        parts.queryItems = items
+        return parts.url ?? url
+    }
+
+    /// An article's text with what ESPN keeps beside it put back in. The text only marks the place of a
+    /// photo ("<photo2>", the second of the article's pictures) or of a graphic ("<inline1>", the first of
+    /// its inlines): here each mark becomes HTML that `ArticleHTML` reads.
+    static func story(_ json: JSON) -> String? {
+        guard let story = json["story"].string else { return nil }
+        guard story.contains("<photo") || story.contains("<inline") else { return story }
+        let photos = json["images"].array.filter { $0["type"].text != "Media" }
+        let inlines = json["inlines"].array
+        return story.replacing(/<(photo|inline)(\d+)[^>]*>/) { match in
+            let list = match.1 == "photo" ? photos : inlines
+            guard let number = Int(match.2), number > 0, number <= list.count else { return "" }
+            return match.1 == "photo" ? photo(list[number - 1]) : inline(list[number - 1])
+        }
+    }
+
+    /// A photo of an article, with its caption and whose it is.
+    static func photo(_ json: JSON) -> String {
+        guard var url = json["url"].string, !url.isEmpty else { return "" }
+        // The largest ones are several megabytes: ESPN's own resizer makes them fit a phone.
+        if (json["width"].int ?? 0) > 1296, let path = URL(string: url)?.path, url.contains("a.espncdn.com/photo/") {
+            url = "https://a.espncdn.com/combiner/i?img=\(path)&w=1080"
+        }
+        let caption = [json["caption"].text, json["credit"].text].filter { !$0.isEmpty }.joined(separator: " ")
+        return "<figure><img src=\"\(attribute(url))\"><figcaption>\(caption)</figcaption></figure>"
+    }
+
+    /// A graphic set in an article: a chart, a table, a video, a post from elsewhere. The boxes that send
+    /// the reader to other pages of ESPN's are left out.
+    static func inline(_ json: JSON) -> String {
+        switch (json["type"].text, json["moduleType"].text) {
+        case ("iFrame", _): embed(json["body"].text, height: json["height"].int ?? 0)
+        case ("Module", "table"): table(json)
+        default: ""
+        }
+    }
+
+    static func embed(_ body: String, height: Int) -> String {
+        // A video of YouTube's: its still, and the way to it.
+        if let id = body.firstMatch(of: /youtube(?:-nocookie)?\.com\/embed\/([A-Za-z0-9_-]{6,})/)?.1 {
+            return "<x-video href=\"https://www.youtube.com/watch?v=\(id)\" poster=\"https://i.ytimg.com/vi/\(id)/hqdefault.jpg\">"
+        }
+        // A chart of Datawrapper's is also published as a picture.
+        if let id = body.firstMatch(of: /datawrapper\.dwcdn\.net\/([A-Za-z0-9]+)\//)?.1 {
+            return "<figure><img src=\"https://datawrapper.dwcdn.net/\(id)/full.png\"></figure>"
+        }
+        // A post is written out in full in its quote: the script only dresses it.
+        if body.contains("twitter-tweet") { return body }
+        guard !body.isEmpty else { return "" }
+        return "<x-embed height=\"\(height)\" html=\"\(Data(body.utf8).base64EncodedString())\">"
+    }
+
+    /// One of ESPN's tables, as a table of the web's.
+    static func table(_ json: JSON) -> String {
+        func row(_ cells: [JSON], _ tag: String) -> String {
+            "<tr>" + cells.map { "<\(tag)>\($0.text)</\(tag)>" }.joined() + "</tr>"
+        }
+        let rows = json["json"]["body"].array.map { row($0.array, "td") }
+        guard !rows.isEmpty else { return "" }
+        let header = json["json"]["header"].array
+        var html = json["headline"].text.isEmpty ? "" : "<h4>\(json["headline"].text)</h4>"
+        html += "<div class=\"scroll\"><table>"
+        if !header.isEmpty { html += "<thead>\(row(header, "th"))</thead>" }
+        html += "<tbody>\(rows.joined())</tbody></table></div>"
+        return "<x-embed height=\"0\" html=\"\(Data(html.utf8).base64EncodedString())\">"
+    }
+
+    /// A value as an attribute between double quotes holds it.
+    static func attribute(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "\"", with: "&quot;")
+            .replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
+    }
+
+    /// Whether two addresses are those of one picture: ESPN serves each of its photos in several sizes,
+    /// "r1760211_600x400_3-2.jpg" and "r1760211_1296x729_16-9.jpg".
+    public static func samePicture(_ a: URL, _ b: URL) -> Bool {
+        if a == b { return true }
+        func stem(_ url: URL) -> Substring? { url.absoluteString.firstMatch(of: /\/(r\d+)_/)?.1 }
+        guard let one = stem(a), let other = stem(b) else { return false }
+        return one == other
     }
 
     /// The articles of an Atom feed, as SB Nation's blogs publish theirs: the whole text comes with each.
@@ -159,13 +250,18 @@ public enum ArticleBlock: Hashable, Sendable {
     case item([ArticleSpan])
     /// A picture and its caption.
     case image(URL, String)
+    /// A video that plays elsewhere: its still and the way to it.
+    case video(poster: URL, link: URL)
+    /// A graphic of the web's own, a chart or a table: its HTML, to be shown as a browser would, and the
+    /// height its source gives it, 0 when it gives none.
+    case embed(html: String, height: Int)
     case rule
 
     /// The text of the block, for counting words.
     public var text: String {
         switch self {
         case .heading(let spans), .paragraph(let spans), .quote(let spans), .item(let spans): spans.map(\.text).joined()
-        case .image, .rule: ""
+        case .image, .video, .embed, .rule: ""
         }
     }
 }
@@ -297,6 +393,18 @@ public enum ArticleHTML {
                 if closing { endCaption() } else { caption = "" }
             case "img":
                 image(body)
+            case "x-video":
+                if let poster = Builder.attribute("poster", in: body).flatMap(Builder.url),
+                   let link = Builder.attribute("href", in: body).flatMap(Builder.url) {
+                    flush()
+                    result.append(.video(poster: poster, link: link))
+                }
+            case "x-embed":
+                if let coded = Builder.attribute("html", in: body), let data = Data(base64Encoded: coded) {
+                    flush()
+                    let height = Builder.attribute("height", in: body).flatMap { Int($0) } ?? 0
+                    result.append(.embed(html: String(decoding: data, as: UTF8.self), height: height))
+                }
             case "br":
                 if !spans.isEmpty { spans[spans.count - 1].text += "\n" }
             case "hr":
@@ -321,10 +429,12 @@ public enum ArticleHTML {
             }
         }
 
-        /// A picture of the article. The small ones set in the text (a team's logo beside a heading) are left out.
+        /// A picture of the article. The small ones set in the text (a team's logo beside a heading) are left
+        /// out, and so is the black bar ESPN draws between two parts of a long article.
         private mutating func image(_ tag: Substring) {
             guard let source = Builder.attribute("src", in: tag).flatMap(Builder.url), heading == 0,
-                  !source.path.contains("/teamlogos/"), !source.path.contains("/i/headshots/") else { return }
+                  !source.path.contains("/teamlogos/"), !source.path.contains("/i/headshots/"),
+                  !source.path.hasSuffix("_end_rule.png") else { return }
             if let width = Builder.attribute("width", in: tag).flatMap({ Int($0) }), width < 200 { return }
             flush()
             result.append(.image(source, ""))

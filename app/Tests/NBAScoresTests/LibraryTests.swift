@@ -662,10 +662,90 @@ func xml(_ name: String) throws -> String {
     @Test func espnStory() throws {
         let blocks = ArticleHTML.blocks(try #require(News.espnStory(try fixture("news-story"))))
         #expect(blocks.count > 20)
-        #expect(blocks.first?.text.hasPrefix("The NBA tips off this week with a huge, 11-game slate.") == true)
+        // The text opens on its first photo.
+        guard case .image(let url, let caption)? = blocks.first else {
+            Issue.record("The story starts with its picture")
+            return
+        }
+        #expect(url.absoluteString == "https://a.espncdn.com/photo/2026/1214/r1759991_1296x729_16-9.jpg")
+        #expect(caption.hasPrefix("Daniss Jenkins is set up for success on Monday"))
+        #expect(blocks[1].text.hasPrefix("The NBA tips off this week with a huge, 11-game slate."))
         #expect(blocks.contains(.rule))
         #expect(blocks.contains { if case .heading(let spans) = $0 { spans.first?.text == "Fantasy stream team" } else { false } })
         #expect(ArticleHTML.minutes(blocks) > 3)
+    }
+
+    @Test func photosSetInTheText() throws {
+        let blocks = ArticleHTML.blocks(try #require(News.espnStory(try fixture("news-story-photos"))))
+        // "<photo2>" is the second picture of the article, between two paragraphs.
+        let index = try #require(blocks.firstIndex { if case .image = $0 { true } else { false } })
+        guard case .image(let url, let caption) = blocks[index] else { return }
+        #expect(url.absoluteString == "https://a.espncdn.com/photo/2026/1215/r1760212_600x400_3-2.jpg")
+        #expect(caption.hasPrefix("\"I’m never starstruck,\" Grizzlies second-year guard Cedric Coward said"))
+        #expect(caption.hasSuffix("Grant Burke/NBAE via Getty Images"))
+        #expect(blocks[index - 1].text.hasSuffix("when Curry starts and finishes a game."))
+        #expect(blocks[index + 1].text.hasPrefix("\"He was making shots from all over,\" Curry said"))
+        #expect(blocks.filter { if case .image = $0 { true } else { false } }.count == 1)
+    }
+
+    @Test func graphicsSetInTheText() throws {
+        let blocks = ArticleHTML.blocks(try #require(News.espnStory(try fixture("news-story-graphics"))))
+        // Two of ESPN's own tables, shown as a browser would, then a chart that is also a picture.
+        let embeds = blocks.compactMap { if case .embed(let html, let height) = $0 { (html, height) } else { nil } }
+        #expect(embeds.count == 2)
+        #expect(embeds[0].0.contains("<vs-heatmap") && embeds[0].0.contains("heatmap_nba-draft-starting-odds.json"))
+        #expect(embeds[0].1 == 710)
+        #expect(embeds[1].0.contains("heatmap_nba-draft-final-odds.json"))
+        #expect(blocks.contains(.image(URL(string: "https://datawrapper.dwcdn.net/097h6/full.png")!, "")))
+        // The bar ESPN draws between two parts is not a picture of the article.
+        #expect(blocks.filter { if case .image = $0 { true } else { false } }.count == 1)
+        // Each where the text calls for it.
+        let chart = try #require(blocks.firstIndex(of: .image(URL(string: "https://datawrapper.dwcdn.net/097h6/full.png")!, "")))
+        #expect(blocks[chart - 1].text.hasSuffix("in inverse order of their regular-season records."))
+    }
+
+    @Test func videosPostsAndTables() throws {
+        let video = News.embed("<iframe width=\"560\" height=\"315\" src=\"https://www.youtube.com/embed/R_CcwUM-WU4?si=z1\" title=\"YouTube video player\"></iframe>", height: 315)
+        #expect(ArticleHTML.blocks(video) == [.video(
+            poster: URL(string: "https://i.ytimg.com/vi/R_CcwUM-WU4/hqdefault.jpg")!,
+            link: URL(string: "https://www.youtube.com/watch?v=R_CcwUM-WU4")!)])
+
+        let post = News.embed("<blockquote class=\"twitter-tweet\"><p lang=\"en\" dir=\"ltr\">What a night.</p>&mdash; Someone (@someone) <a href=\"https://twitter.com/someone/status/1\">December 14, 2026</a></blockquote> <script async src=\"https://platform.twitter.com/widgets.js\"></script>", height: 0)
+        let quoted = ArticleHTML.blocks(post)
+        #expect(quoted.count == 2)
+        #expect(quoted[0] == .quote([ArticleSpan(text: "What a night.")]))
+        #expect(quoted[1].text == "— Someone (@someone) December 14, 2026")
+
+        let json = try JSON(data: Data(#"{"type": "Module", "moduleType": "table", "headline": "DPOY Odds", "json": {"header": ["Player", "Odds"], "body": [["<a href=\"http://www.espn.com/nfl/player/_/id/1/a-b\">A B</a>", "+150"], ["C D", "+300"]]}}"#.utf8))
+        guard case .embed(let html, let height)? = ArticleHTML.blocks(News.inline(json)).first else {
+            Issue.record("A table is shown as the web would")
+            return
+        }
+        #expect(height == 0)
+        #expect(html.hasPrefix("<h4>DPOY Odds</h4>"))
+        #expect(html.contains("<thead><tr><th>Player</th><th>Odds</th></tr></thead>"))
+        #expect(html.contains("<td>C D</td><td>+300</td>"))
+
+        // A box that only sends the reader elsewhere is left out.
+        let promo = try JSON(data: Data(#"{"type": "Module", "moduleType": "default", "headline": "Try the new NBA trade builder"}"#.utf8))
+        #expect(News.inline(promo).isEmpty)
+    }
+
+    @Test func aLargePhotoIsAskedForSmaller() throws {
+        let json = try JSON(data: Data(#"{"type": "header", "width": 2000, "height": 2396, "url": "https://a.espncdn.com/photo/2026/1207/r1756841_2000x2396cc.jpg"}"#.utf8))
+        #expect(ArticleHTML.blocks(News.photo(json)) == [
+            .image(URL(string: "https://a.espncdn.com/combiner/i?img=/photo/2026/1207/r1756841_2000x2396cc.jpg&w=1080")!, ""),
+        ])
+    }
+
+    @Test func onePictureInTwoSizes() throws {
+        let small = try #require(URL(string: "https://a.espncdn.com/photo/2026/1215/r1760211_600x400_3-2.jpg"))
+        let large = try #require(URL(string: "https://a.espncdn.com/photo/2026/1215/r1760211_1296x729_16-9.jpg"))
+        let other = try #require(URL(string: "https://a.espncdn.com/photo/2026/1215/r1760212_600x400_3-2.jpg"))
+        #expect(News.samePicture(small, large))
+        #expect(!News.samePicture(small, other))
+        #expect(News.storyURL(URL(string: "https://content.core.api.espn.com/v1/sports/news/50685952")!).absoluteString
+            == "https://content.core.api.espn.com/v1/sports/news/50685952?enable=inlines")
     }
 
     @Test func blogArticle() throws {

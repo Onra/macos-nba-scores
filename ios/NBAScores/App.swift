@@ -202,7 +202,8 @@ struct RootView: View {
 #if DEBUG
 extension RootView {
     /// For screenshots from the command line: `-day 20261213`, `-open game:401810234` (or `player:…`,
-    /// `team:…`, `coach:…`, `college:id:name`, `playoffs:2025`, `cup:2026`, `award:mvp:2025`),
+    /// `team:…`, `coach:…`, `college:id:name`, `playoffs:2025`, `cup:2026`, `award:mvp:2025`,
+    /// `article:50685952`),
     /// `-tab standings` (or `search`), `-query jok`.
     func launchArguments() async {
         let defaults = UserDefaults.standard
@@ -285,6 +286,14 @@ extension RootView {
             case "playoffs": model.stacks[.scores] = [.bracket(TableKey(table: .playoffs, season: Int(parts[1]) ?? 0))]
             case "cup": model.stacks[.scores] = [.bracket(TableKey(table: .cup, season: Int(parts[1]) ?? 0))]
             case "award": model.stacks[.scores] = [.award(AwardKey(kind: AwardKind(rawValue: parts[1]) ?? .mvp, season: parts.count > 2 ? Int(parts[2]) ?? 0 : 0))]
+            case "article":
+                // One of ESPN's articles, by its id: `-open article:50685952`.
+                var article = Article()
+                article.id = "espn:\(parts[1])"
+                article.source = "ESPN"
+                article.title = "Article \(parts[1])"
+                article.content = URL(string: "https://content.core.api.espn.com/v1/sports/news/\(parts[1])")
+                model.stacks[.scores] = [.article(article)]
             default: break
             }
         }
