@@ -116,7 +116,11 @@ struct Matchup {
     }
 
     func route(team id: String) -> Route {
-        sport == .nfl ? .nfl(.team(id)) : .team(id, 0)
+        switch sport {
+        case .nfl: .nfl(.team(id))
+        case .mlb: .mlb(.team(id))
+        default: .team(id, 0)
+        }
     }
 
     init?(box: BoxScore?, game: Game?) {
@@ -216,11 +220,11 @@ struct MatchupHeader: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
-            if matchup.sport == .nfl {
+            if let store = model.store(for: matchup.sport) {
                 if matchup.state == .post {
-                    let busy = model.nfl.openingRecap == id
+                    let busy = store.openingRecap == id
                     Button {
-                        Task { await model.nfl.openRecap(id) }
+                        Task { await store.openRecap(id) }
                     } label: {
                         Label("Watch the recap", systemImage: "play.fill")
                             .font(.subheadline.weight(.semibold))

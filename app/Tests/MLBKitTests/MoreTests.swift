@@ -84,7 +84,7 @@ private func date(_ text: String) -> Date { Game.tipoff(text)! }
         #expect(recap.close.allSatisfy { NightRecap.margin($0.game) == 1 || $0.extras })
         #expect(recap.close.contains { $0.game.home.team.abbr == "TB" })
         #expect(recap.close.filter(\.extras).count == 2)
-        // The Reds beat the Dodgers 4-0.
+        // The Dodgers won 4-0 in Cincinnati.
         #expect(recap.shutouts.contains { $0.game.home.team.abbr == "CIN" })
         #expect((recap.blowout.flatMap { NightRecap.margin($0.game) } ?? 0) >= 8)
     }

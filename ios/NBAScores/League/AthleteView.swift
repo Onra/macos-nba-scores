@@ -122,14 +122,18 @@ struct AthleteView: View {
 
     /// His games of the season, the latest first: the opponent stays on the left, the figures scroll.
     private func log(_ player: AthleteCard) -> some View {
-        let rows: [StatRow<AthleteGame>] = [.header("Week")] + player.log.map { game in
+        // Football counts its games by the week; the others date them. A long season shows its latest games.
+        let weekly = player.log.contains { $0.week > 0 }
+        let rows: [StatRow<AthleteGame>] = [.header(weekly ? "Week" : "Date")] + player.log.prefix(25).map { game in
             StatRow(id: game.id, item: game, cells: game.values.map { StatCell($0) }, route: store.route(game: game.id))
         }
         return VStack(spacing: 10) {
             SectionTitle("Game log")
-            StatTable(columns: player.logLabels, widths: widths(player.logLabels, player.log.map(\.values)), leadWidth: 150, rows: rows) { game in
+            StatTable(columns: player.logLabels, widths: widths(player.logLabels, player.log.map(\.values)), leadWidth: weekly ? 150 : 172, rows: rows) { game in
                 HStack(spacing: 6) {
-                    Text("\(game.week)").font(.footnote).monospacedDigit().foregroundStyle(.secondary).frame(width: 20, alignment: .leading)
+                    Text(weekly ? "\(game.week)" : game.date.map(NFLDates.short.string) ?? "")
+                        .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                        .frame(width: weekly ? 20 : 46, alignment: .leading)
                     Text(game.atHome ? "vs" : "@").font(.caption).foregroundStyle(.tertiary)
                     Logo(url: game.oppLogo, size: 20)
                     Text(game.opp).font(.subheadline.weight(.medium))

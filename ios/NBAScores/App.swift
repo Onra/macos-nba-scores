@@ -10,7 +10,7 @@ struct NBAScoresApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView().environment(model).environment(model.nfl)
+            RootView().environment(model).environment(model.nfl).environment(model.mlb)
         }
     }
 }
@@ -36,6 +36,7 @@ enum AppTab: Hashable {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(NFLModel.self) private var nfl
+    @Environment(MLBModel.self) private var mlb
     @Environment(\.scenePhase) private var phase
 
     /// Wide enough for two panes as wide as a phone each: the open iPhone Duo held as a book.
@@ -50,6 +51,7 @@ struct RootView: View {
     /// The page the second pane of a tab shows until one is picked there.
     private func suggestion(_ tab: AppTab) -> Route? {
         if model.sport == .nfl { return nfl.suggestion(tab, favorites: model.favorites) }
+        if model.sport == .mlb { return mlb.suggestion(tab, favorites: model.favorites) }
         return switch tab {
         case .scores: model.suggestedGame.map { .game($0) }
         case .standings: model.suggestedTeam.map { .team($0, 0) }
@@ -103,6 +105,7 @@ struct RootView: View {
                          prompt: ("Pick a game", sport.symbol)) {
                     switch sport {
                     case .nfl: NFLScoresView()
+                    case .mlb: MLBScoresView()
                     default: ScoresView()
                     }
                 }
@@ -113,6 +116,7 @@ struct RootView: View {
                          prompt: ("Pick a team", "list.number")) {
                     switch sport {
                     case .nfl: NFLStandingsView()
+                    case .mlb: MLBStandingsView()
                     default: StandingsView()
                     }
                 }
@@ -120,7 +124,7 @@ struct RootView: View {
             }
             Tab(value: AppTab.search, role: .search) {
                 TabPanes(stack: stack(.search), twoPanes: twoPanes, suggestion: suggestion(.search),
-                         prompt: (sport == .nfl ? "Search a player or a team" : "Search a player, a team or a coach", "magnifyingglass")) {
+                         prompt: (sport == .nba ? "Search a player, a team or a coach" : "Search a player or a team", "magnifyingglass")) {
                     SearchView()
                 }
                 .id(sport)
@@ -164,6 +168,11 @@ struct RootView: View {
                     await nfl.refresh()
                     try? await Task.sleep(for: .seconds(nfl.liveCount > 0 ? 30 : 300))
                 }
+            case .mlb:
+                while !Task.isCancelled {
+                    await mlb.refresh()
+                    try? await Task.sleep(for: .seconds(mlb.liveCount > 0 ? 30 : 300))
+                }
             default:
                 await model.fetchTeams()
                 while !Task.isCancelled {
@@ -204,6 +213,25 @@ extension RootView {
                 case "game": model.stacks[.scores] = [.nfl(.game(parts[1]))]
                 case "team": model.stacks[.scores] = [.nfl(.team(parts[1]))]
                 case "player": model.stacks[.scores] = [.nfl(.player(parts[1]))]
+                default: break
+                }
+            }
+            return
+        }
+        // Baseball too: `-day 20260915`, `-open game:401816943` (or `team:…`, `player:…`, `day:…`).
+        if model.sport == .mlb {
+            if let day = defaults.string(forKey: "day") {
+                while mlb.days.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                mlb.go(to: day)
+            }
+            if let target = defaults.string(forKey: "open") {
+                let parts = target.split(separator: ":").map(String.init)
+                guard parts.count >= 2 else { return }
+                switch parts[0] {
+                case "game": model.stacks[.scores] = [.mlb(.game(parts[1]))]
+                case "team": model.stacks[.scores] = [.mlb(.team(parts[1]))]
+                case "player": model.stacks[.scores] = [.mlb(.player(parts[1]))]
+                case "day": model.stacks[.scores] = [.mlb(.day(parts[1]))]
                 default: break
                 }
             }

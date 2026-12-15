@@ -77,10 +77,10 @@ The iPhone Duo folds like a book. A probe in the app (`./probe.sh`) says what th
 
 ### Several sports in one app
 
-Decided on 2026-12-15: the app follows the American leagues, the NBA and the NFL first, the NHL and MLB later.
+Decided on 2026-12-15: the app follows the American leagues: the NBA, the NFL and MLB, the NHL later.
 
 - **Each sport is an app of its own inside this one**: the same three tabs (Scores, Standings, Search), which are the sport's on screen, with its own pages, its own favourites and recent searches (ESPN numbers the teams of each league from 1), and its own colour: the orange of a basketball for the NBA, a blue for the NFL. A sport finds its pages again where they were left.
-- **The first screen asks which sports are followed**, one or more among the four; the NHL and MLB are shown as "Soon" and can't be picked. The app can't be entered without a sport.
+- **The first screen asks which sports are followed**, one or more among the four; the NHL is shown as "Soon" and can't be picked. The app can't be entered without a sport.
 - **The sport is changed from a round button at the top of each tab**, beside the no-spoiler switch on the scores and beside the season on the standings: it shows the symbol of the sport on screen and opens a menu of the sports followed, with "Edit sports" under them, which opens the first screen again. Picking a sport turns the whole app to it, on the tab it is on (from the NBA's standings to the NFL's). The Scores tab shows the sport's symbol too. On the search the button is in the bar, which the keyboard's search field covers while it is typed in.
 - **Tried and dropped**, in this order. A hold on the Scores tab, from which the sports rose: SwiftUI gives no hold on a tab, so it was had with a gesture on the window that found the tab in the system's bar by its accessibility name; it worked in the simulators under the UI tests, which turn accessibility on, and not on the user's iPhone, and it was invisible to who did not know it. Then a bar of the sports above the tabs (the system's accessory of a tab bar): it worked, and the user found it too big on the screen.
 - **No-spoiler mode is one switch for every sport.**
@@ -103,6 +103,21 @@ The NFL follows the NBA's screens, with what football has of its own.
 - **Recap**: a game that is over has a "Recap" button on its card and "Watch the recap" on its page, which open the league's own highlights on YouTube (in YouTube's app when it is there). The video is found by searching the league's channel (`youtube.com/@NFL/search`) for the title the league gives it, "Minnesota Vikings vs New England Patriots Game Highlights | 2026 NFL Season Week 14", and keeping the one that names both teams, the season and the week (two teams of a division meet twice a season). A video found is kept for good. When none is found, the button opens YouTube's search for it. The page is asked for without cookies: in Europe YouTube sends a client that keeps them to a page that asks to consent to them. ESPN has no video of a game that plays here. Seen in the simulator, where the video opens in Safari; not seen with YouTube's app, nor for a playoff game, whose title is told by its round.
 - **Not done yet**: a tree for the playoffs (they are lists), coaches, colleges and award voting, a team's past seasons, the team blogs beside ESPN's articles.
 
+### MLB
+
+Added on 2026-12-15, in the off-season, on the NFL's model, with what baseball has of its own.
+
+- **Scores go by the day**, as the NBA's, with ESPN's East Coast days. ESPN lists the days of a season without a game, where it lists the NBA's game days. In winter ESPN's "today" is the first day of the next spring training: the scores then open on the last day that had games (the last game of the World Series), the strip of days holds the season that ended and the one to come, and the button back to that day says "Latest", not "Today".
+- **A game's card** has, under the teams, the pitchers: those expected to start before the game, those of the decision after it (W, L, SV), and while it is played the bases as a diamond, the count and the batter. Above the teams, the round and the game of a playoff series with how the series stands. Marks: "Early first pitch" and "Top teams"; no "Toss-up", as baseball's line is a run and a half whatever the game.
+- **A game's page**, in two parts once it has started. Recap: the runs inning by inning with each team's runs, hits and errors (an "x" where the home team did not bat), the pitchers of the decision, the win probability by inning, the scoring plays, the articles, the ballpark, the attendance, the time of game and the home plate umpire. Box score: each team's batters in the order of the line-up (one who came in for another set in under him), what the box adds in words (doubles, home runs, double plays), and its pitchers. Before the first pitch: the probable starters face to face, then the preview.
+- **Standings**, four tables. Division: the six divisions. Wild Card: each league's three division leaders, then the others by record with their distance to the last wild card, computed here, and a line under the third. Playoffs: the seeding of each league (the two best division winners wait, 3 hosts 6 and 4 hosts 5) with who is still in the hunt. Players: eleven rankings, the lowest first for ERA and WHIP. ESPN's letters beside a team are not football's: "x" is a division, "y" a wild card.
+- **The season that counts** for the standings, the rankings and a team's games is the one being played, and until the next opening day the one that ended.
+- **A team's page**: record and rank in its division, then the games to come and the games played, the latest first (twelve, then all), or the roster by position. A game with no winner is a postponed one.
+- **A player's card** is the one of every league (`AthleteView`): his game log is dated where football's goes by the week, and shows his latest 25 games.
+- **The day in brief**: the home runs, the batters with three hits or more, the three best starts by Bill James's game score (five innings at least), the games won by a run or in extra innings, the shutouts, the widest win from eight runs, and every result.
+- **Recap**: the league's own highlights on YouTube, found on its channel by the title it gives them, "ATHLETICS vs. RAYS: Official Full Game Highlights (September 15) | 2026 MLB Season": both teams, the East Coast's day and the season, as two teams play each other several days in a row.
+- **Not done**: the rounds of the playoffs as lists of series (ESPN refuses a range of days for baseball, and a postseason is some thirty days to ask for one by one); the figures two teams are compared on before a game, which ESPN does not send with it. **Not seen**, the season being over: a game being played, a game to come with its starters, a doubleheader.
+
 ### Brackets (v1.5), FotMob-style
 
 - Rounds are horizontally paged columns: first round, conference semifinals, conference finals, Finals.
@@ -116,7 +131,7 @@ The NFL follows the NBA's screens, with what football has of its own.
 | --- | --- |
 | **v1** | Scores of the day and navigation through the season, box score with win probability, full player card (bio, imperial and metric sizes, season/playoffs/career stats with arrows, salaries including future options, titles, awards, career, injury with estimated return date, Retired / Free agent), team page (record, coach, roster with injuries, games of the season), search, regular-season standings, favourites |
 | **v1.5** | NBA Cup and playoffs with the brackets, past seasons included; coach pages; colleges with the map of the United States; award voting. Until then, titles and awards on a player card are not tappable. |
-| **Sports** | Several sports in one app: the choice of the sports, the menu that goes from one to another, and the NFL (scores by week, games, standings, playoff picture, teams, players, rankings, search). The NHL and MLB later. |
+| **Sports** | Several sports in one app: the choice of the sports, the menu that goes from one to another, and the NFL (scores by week, games, standings, playoff picture, teams, players, rankings, search). MLB the same way (scores by day, games inning by inning, standings with the wild card race, teams, players, rankings, the day in brief). The NHL later. |
 | **v2** | Home Screen or Lock Screen widget, Live Activity / Dynamic Island to follow a game (probably needs the paid account) |
 | **Not planned** | Push notifications (they would need a server), iPad, landscape |
 
@@ -127,15 +142,17 @@ macos-nba-scores/
 ├── app/                      # Mac app (unchanged, apart from Package.swift)
 │   ├── Package.swift         # + .iOS("26.0"), + "NBAKit" library product
 │   ├── Sources/NBAKit/       # shared, Foundation only
-│   └── Sources/NFLKit/       # the NFL, on NBAKit's JSON, fetches, cache and articles; the iOS app's only
+│   ├── Sources/LeagueKit/    # what ESPN gives the same way for every league: a team, a player, the search, YouTube's pages
+│   └── Sources/NFLKit/, MLBKit/   # what each league has of its own; with LeagueKit, the iOS app's only
 └── ios/
     ├── PLAN.md
-    ├── project.yml           # XcodeGen: iOS app target + dependency on the local package ../app (NBAKit, NFLKit)
+    ├── project.yml           # XcodeGen: iOS app target + dependency on the local package ../app (NBAKit, LeagueKit, NFLKit, MLBKit)
     └── NBAScores/
         ├── App.swift         # TabView Scores / Standings / Search, of the sport on screen
         ├── AppModel.swift    # what the sports share (sport, pages, favourites, no-spoiler mode) and the NBA's data
         ├── Sport/            # the sports, their choice, the menu that goes from one to another
-        ├── NFL/              # NFLModel and the NFL's screens
+        ├── League/           # LeagueStore, which a league's model stands on, and the player's card of every league
+        ├── NFL/ MLB/         # each league's model and screens
         ├── Scores/ Game/ Player/ Team/ Search/ Standings/ …   # the NBA's screens, and what both sports use
         └── Assets.xcassets   # AppIcon (light, dark, tinted)
 ```
@@ -165,6 +182,8 @@ How v1.5 came out:
 - **Award voting**: opened from a season of an award on a card, with the line of the player or the coach marked.
 
 On 2026-12-15 the app became several sports in one, on the `multi-sport` branch: the first screen, the menu of the sports at the top of each tab, and the NFL as described above, each screen checked in the iPhone 17 simulator, the change of sport on the folded iPhone Duo's too. `NFLKit` has 42 tests on fixtures of week 14 of the 2026 season. Not seen, for want of one that morning: an NFL game being played (the ball, the down and distance, the drive on top), a playoff round, and the two panes of the open iPhone Duo with the NFL.
+
+MLB joined the same day, on the `mlb` branch, after what the leagues share was moved to `LeagueKit` and `LeagueStore`: each of its screens was checked in the iPhone 17 simulator on the 2026 season, and `MLBKit` has 22 tests on fixtures of 15 September 2026.
 
 Not checked yet, for want of one at the time: a live game (the red clock, the dot of the players on the court, the refresh every 30 seconds), a playoff series being played, and the app without a network.
 

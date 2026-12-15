@@ -23,7 +23,7 @@ struct SearchView: View {
         .background(Theme.page)
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: model.sport == .nfl ? "Players and teams" : "Players, teams and coaches")
+        .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: model.sport == .nba ? "Players, teams and coaches" : "Players and teams")
         .searchFocused($focused)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { SportMenu() }
@@ -42,7 +42,7 @@ struct SearchView: View {
             ContentUnavailableView {
                 Label("Players and teams", systemImage: "magnifyingglass")
             } description: {
-                Text(model.sport == .nfl ? "Star a team or a player to keep it here."
+                Text(model.sport != .nba ? "Star a team or a player to keep it here."
                      : "Retired players and old franchise names too. Star a team or a player to keep it here.")
             }
             .padding(.top, 60)

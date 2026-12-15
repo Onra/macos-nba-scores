@@ -170,12 +170,9 @@ final class NFLModel: LeagueStore {
 
     // MARK: Recap
 
-    /// The game whose recap is being looked for, by ESPN's id: its button turns meanwhile.
-    private(set) var openingRecap: String?
-
     /// Opens the highlights of a game that is over: the league's own video on YouTube (in YouTube's app
     /// when it is there), and when it can't be found, YouTube's search for it.
-    func openRecap(_ id: String) async {
+    override func openRecap(_ id: String) async {
         guard openingRecap == nil else { return }
         let box = boxes[id], listed = game(id)
         guard let away = listed?.game.away.team ?? box?.away.team, let home = listed?.game.home.team ?? box?.home.team else { return }

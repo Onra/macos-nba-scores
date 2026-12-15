@@ -13,16 +13,21 @@ struct PreviewView: View {
     /// The sport of the game: whose teams and players these are, and what two teams are compared on.
     var sport = Sport.nba
     @Environment(AppModel.self) private var model
-    @Environment(NFLModel.self) private var nfl
     @Environment(\.colorScheme) private var scheme
 
-    private func playerRoute(_ id: String) -> Route { sport == .nfl ? .nfl(.player(id)) : .player(id) }
-    private func gameRoute(_ id: String) -> Route { sport == .nfl ? .nfl(.game(id)) : .game(id) }
+    private var store: LeagueStore? { model.store(for: sport) }
+    private func playerRoute(_ id: String) -> Route { store?.route(player: id) ?? .player(id) }
+    private func gameRoute(_ id: String) -> Route { store?.route(game: id) ?? .game(id) }
     private func name(_ team: Team) -> String {
-        (sport == .nfl ? nfl.teams[team.id] : model.teams[team.id])?.shortName ?? team.name
+        (store.map { $0.teams[team.id] } ?? model.teams[team.id])?.shortName ?? team.name
     }
     private var comparisons: [(title: String, label: String, lowerIsBetter: Bool)] {
-        sport == .nfl ? NFLBox.comparisons : GamePreview.comparisons
+        switch sport {
+        case .nfl: NFLBox.comparisons
+        // Baseball's figures of a season are not sent with a game to come.
+        case .mlb: []
+        default: GamePreview.comparisons
+        }
     }
 
     private var away: Team { teams[0] }
@@ -40,7 +45,7 @@ struct PreviewView: View {
     }
 
     private func color(_ team: Team) -> Color {
-        (sport == .nfl ? nfl.colors(team: team.id) : model.colors(team: team.id)).accent(dark: scheme == .dark)
+        (store?.colors(team: team.id) ?? model.colors(team: team.id)).accent(dark: scheme == .dark)
     }
 
     // MARK: Prediction

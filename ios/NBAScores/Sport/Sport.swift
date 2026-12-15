@@ -3,7 +3,7 @@ import SwiftUI
 /// A league the app follows. Each one is an app of its own inside this one: its scores, its standings,
 /// its search, and the pages they lead to.
 enum Sport: String, CaseIterable, Identifiable, Codable {
-    case nba, nfl, nhl, mlb
+    case nba, nfl, mlb, nhl
 
     var id: String { rawValue }
 
@@ -31,7 +31,7 @@ enum Sport: String, CaseIterable, Identifiable, Codable {
     }
 
     /// Whether the app has the sport yet. The others are announced where the sports are picked.
-    var ready: Bool { self == .nba || self == .nfl }
+    var ready: Bool { self != .nhl }
 
     /// The colour of what can be tapped while the sport is on screen: the orange of a basketball, the
     /// blue of the NFL's shield, lighter in dark mode where a navy would not be read.
@@ -40,7 +40,8 @@ enum Sport: String, CaseIterable, Identifiable, Codable {
         case .nba: Color("AccentColor")
         case .nfl: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.36, green: 0.62, blue: 1, alpha: 1) : UIColor(red: 0.05, green: 0.32, blue: 0.75, alpha: 1) })
         case .nhl: .cyan
-        case .mlb: .red
+        // The green of the grass: baseball's red and navy are the NFL's blue and the red of what is live.
+        case .mlb: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.30, green: 0.78, blue: 0.48, alpha: 1) : UIColor(red: 0.10, green: 0.50, blue: 0.28, alpha: 1) })
         }
     }
 

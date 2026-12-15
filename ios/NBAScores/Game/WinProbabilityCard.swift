@@ -12,6 +12,10 @@ struct WinProbabilityCard: View {
     let away: Team
     let home: Team
     var live = false
+    /// What a period is called under the chart, from 0: "Q1" for a quarter, "1" for an inning.
+    var periodName: (Int) -> String = { $0 < 4 ? "Q\($0 + 1)" : $0 == 4 ? "OT" : "\($0 - 3)OT" }
+    /// When a point is, in words: "Q3 7:42", "Top 5th".
+    var when: (WinPoint) -> String = { $0.when }
     /// The colours of a team, by ESPN's id: each sport has its own teams.
     let colors: (String) -> TeamColors
     @Environment(\.colorScheme) private var scheme
@@ -27,7 +31,7 @@ struct WinProbabilityCard: View {
                 Spacer(minLength: 0)
                 if let index {
                     let point = points[index]
-                    Text(point.when).foregroundStyle(.secondary)
+                    Text(when(point)).foregroundStyle(.secondary)
                     Text("\(away.abbr) \(point.awayScore)–\(point.homeScore) \(home.abbr)")
                     chance(point.home, away: away.abbr, home: home.abbr)
                 } else if live, let last = points.last {
@@ -76,7 +80,7 @@ struct WinProbabilityCard: View {
                 AxisMarks(values: [0] + periodStarts) { value in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [2, 3]))
                     AxisValueLabel(anchor: .topLeading) {
-                        Text(period(value.index)).font(.caption2)
+                        Text(periodName(value.index)).font(.caption2)
                     }
                 }
             }
@@ -94,7 +98,4 @@ struct WinProbabilityCard: View {
         Text("\(home >= 0.5 ? host : away) \(Int((max(home, 1 - home) * 100).rounded()))%").fontWeight(.bold)
     }
 
-    private func period(_ index: Int) -> String {
-        index < 4 ? "Q\(index + 1)" : index == 4 ? "OT" : "\(index - 3)OT"
-    }
 }

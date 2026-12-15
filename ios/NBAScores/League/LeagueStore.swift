@@ -21,6 +21,8 @@ class LeagueStore {
     private(set) var headlines: [Article] = []
     /// The articles that go with a game, by ESPN's id of the game.
     var articles: [String: [Article]] = [:]
+    /// The game whose recap is being looked for, by ESPN's id: its button turns meanwhile.
+    var openingRecap: String?
 
     init(sport: Sport, league: League) {
         self.sport = sport
@@ -70,6 +72,9 @@ class LeagueStore {
     func colors(team id: String) -> TeamColors {
         TeamColors(teams[id]) ?? .neutral
     }
+
+    /// Opens the highlights of a game that is over. Each league knows where its own are.
+    func openRecap(_ id: String) async {}
 
     // MARK: Pages
 

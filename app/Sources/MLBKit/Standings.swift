@@ -20,8 +20,8 @@ public struct MLBStanding: Identifiable, Hashable, Codable, Sendable {
     /// The team's rank in its league, as the playoffs would seed it: the three division winners first,
     /// then the wild cards.
     public var seed = 0
-    /// What the team has secured: "z" the best record of its league, "y" its division, "x" a place in
-    /// the playoffs, "e" nothing left to play for.
+    /// What the team has secured, in ESPN's letters for baseball: "*" the best record of its league,
+    /// "x" its division, "y" a wild card, "z" a place in the playoffs, "e" nothing left to play for.
     public var clincher = ""
 
     public init() {}

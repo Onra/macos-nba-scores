@@ -12,8 +12,14 @@ enum MLBRoute: Hashable {
 /// The page of an MLB route.
 struct MLBRouteView: View {
     let route: MLBRoute
+    @Environment(MLBModel.self) private var mlb
 
     var body: some View {
-        Text("Soon")
+        switch route {
+        case .game(let id): MLBGameView(id: id)
+        case .team(let id): MLBTeamView(id: id)
+        case .player(let id): AthleteView(id: id).environment(mlb as LeagueStore)
+        case .day(let day): MLBDayView(day: day)
+        }
     }
 }

@@ -102,18 +102,21 @@ struct ArticleView: View {
             }
         }
         if url.host()?.hasSuffix("espn.com") == true {
-            if let id = path.firstMatch(of: /\/nfl\/player\/(?:[a-z]+\/)?_\/id\/(\d+)/).map({ String($0.1) }) {
-                model.push(.nfl(.player(id)))
-                return
-            }
-            if let abbr = path.firstMatch(of: /\/nfl\/team\/(?:[a-z]+\/)?_\/name\/([a-z]+)/).map({ String($0.1) }),
-               let team = model.nfl.teamList.first(where: { $0.abbr.lowercased() == abbr }) {
-                model.push(.nfl(.team(team.id)))
-                return
-            }
-            if let id = path.firstMatch(of: /\/nfl\/game\/_\/gameId\/(\d+)/).map({ String($0.1) }) {
-                model.push(.nfl(.game(id)))
-                return
+            // The other leagues' links are written the same way, under the league's name.
+            for (name, store) in [("nfl", model.nfl as LeagueStore), ("mlb", model.mlb as LeagueStore)] where path.hasPrefix("/\(name)/") {
+                if let id = path.firstMatch(of: /\/player\/(?:[a-z]+\/)?_\/id\/(\d+)/).map({ String($0.1) }) {
+                    model.push(store.route(player: id))
+                    return
+                }
+                if let abbr = path.firstMatch(of: /\/team\/(?:[a-z]+\/)?_\/name\/([a-z]+)/).map({ String($0.1) }),
+                   let team = store.teamList.first(where: { $0.abbr.lowercased() == abbr }) {
+                    model.push(store.route(team: team.id))
+                    return
+                }
+                if let id = path.firstMatch(of: /\/game\/_\/gameId\/(\d+)/).map({ String($0.1) }) {
+                    model.push(store.route(game: id))
+                    return
+                }
             }
         }
         model.web = WebPage(url: url)
