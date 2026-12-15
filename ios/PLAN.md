@@ -75,6 +75,31 @@ The iPhone Duo folds like a book. A probe in the app (`./probe.sh`) says what th
 - **Not used**: the hinge's own state (`UIHingeInteraction`, iOS 27.1), which the probe does read (closed 1, fully open 3). A layout for the half-open device is left for later.
 - **How it was checked**: folded and open as a book, on the simulator itself, opened from Device Hub's window (the hinge has no command). Other sizes in a window of that size (`./wide.sh 669x951 shot.png`, which uses `devicectl device appResize` and only works while the device is folded and upright). Turning the open device could not be driven from the command line (`devicectl device orientation` answers but the simulator does not follow), so the page kept on turning upright was not seen.
 
+### Several sports in one app
+
+Decided on 2026-12-15: the app follows the American leagues, the NBA and the NFL first, the NHL and MLB later.
+
+- **Each sport is an app of its own inside this one**: the same three tabs (Scores, Standings, Search), which are the sport's on screen, with its own pages, its own favourites and recent searches (ESPN numbers the teams of each league from 1), and its own colour: the orange of a basketball for the NBA, a blue for the NFL. A sport finds its pages again where they were left.
+- **The first screen asks which sports are followed**, one or more among the four; the NHL and MLB are shown as "Soon" and can't be picked. The app can't be entered without a sport.
+- **The sport is changed from the Scores tab**, which shows the sport's symbol: held, the sports rise above it; the finger slides to one and lets go. Let go on the tab, they stay there to be tapped. Above them, "Edit sports" opens the first screen again. A change of sport goes to its scores. The first screen says so once two sports are picked.
+- **How the hold is had**: SwiftUI gives no hold on a tab. A long-press recogniser on the window follows the touches that land on the system's tab bar, beside the bar's own gesture (a press that slides from tab to tab), and finds the Scores tab by its name. It is on the window because the system builds its bar again when the window changes, and on the folded iPhone Duo draws its tabs outside the bar. Seen working on the iPhone 17 and the folded iPhone Duo simulators.
+- **No-spoiler mode is one switch for every sport.**
+- **Not decided**: the app's name, still "NBA Scores" on the Home Screen. The bundle id stays whatever the name becomes, or the iPhone would take it for another app.
+
+### NFL
+
+The NFL follows the NBA's screens, with what football has of its own.
+
+- **Scores go by the week, not by the day**: a strip of the weeks of the season (preseason, 18 weeks, the rounds of the playoffs), each with the date of its Sunday; the week being played is "Now". A week lists its games day by day, by the phone's clock, then the teams on bye. ESPN turns its weeks on Wednesday, so Monday night's result stays on screen on Tuesday.
+- **A game's card** has what an NBA game's has, and above the teams the night the league watches ("Thursday Night Football", by the East Coast's clock) or the round of the playoffs. While a game is played: the ball beside the team that has it, and the down and distance under the teams, in red inside the 20 yards.
+- **Games that stand out**: "Early kick-off" as for the NBA (noon to 11 pm here), "Top teams", "Toss-up", and "Division" when the two teams share one.
+- **A game's page**, in three parts once it has kicked off. Recap: the score by quarter, the win probability, the scoring plays quarter by quarter, the articles, the stadium and the weather. Stats: the figures of the two teams side by side with the better one in bold, then each team's players table by table (passing, rushing, receiving, defense, kicking…). Drives: every drive by quarter with its result, opening on its plays; the drive being played on top. Before kick-off: the same preview as the NBA's, with football's figures.
+- **Standings**, four tables. Division: the eight divisions. Conference: the sixteen teams by seed, with a line under the seventh (the playoffs) and one under the fourth (the division winners), and the letters of what a team has secured. Playoffs: until a team of them is known, the picture "if the season ended today" (the first seed at rest, the three wild card games, who is still in the hunt); then the rounds, the latest first, as lists of games. Players: twelve rankings (passing, rushing, receiving, defense, points).
+- **A team's page**: record, rank in its division and seed, coach, next game, then the schedule with the bye week where it falls, or the roster by unit with the injured marked.
+- **A player's card**: the figures of his season that count for his position with his ranks in the league, the facts, the game log, the awards, and the tables of his career that say something of him (at most three).
+- **Sources**: ESPN alone, through `NFLKit`. Seasons are named by the year they start (the 2026 season ends in February 2027), as ESPN and the league do.
+- **Not done yet**: a tree for the playoffs (they are lists), the week in brief, a recap video, coaches, colleges and award voting, a team's past seasons, the team blogs beside ESPN's articles.
+
 ### Brackets (v1.5), FotMob-style
 
 - Rounds are horizontally paged columns: first round, conference semifinals, conference finals, Finals.
@@ -88,6 +113,7 @@ The iPhone Duo folds like a book. A probe in the app (`./probe.sh`) says what th
 | --- | --- |
 | **v1** | Scores of the day and navigation through the season, box score with win probability, full player card (bio, imperial and metric sizes, season/playoffs/career stats with arrows, salaries including future options, titles, awards, career, injury with estimated return date, Retired / Free agent), team page (record, coach, roster with injuries, games of the season), search, regular-season standings, favourites |
 | **v1.5** | NBA Cup and playoffs with the brackets, past seasons included; coach pages; colleges with the map of the United States; award voting. Until then, titles and awards on a player card are not tappable. |
+| **Sports** | Several sports in one app: the choice of the sports, the change from the Scores tab, and the NFL (scores by week, games, standings, playoff picture, teams, players, rankings, search). The NHL and MLB later. |
 | **v2** | Home Screen or Lock Screen widget, Live Activity / Dynamic Island to follow a game (probably needs the paid account) |
 | **Not planned** | Push notifications (they would need a server), iPad, landscape |
 
@@ -97,14 +123,17 @@ The iPhone Duo folds like a book. A probe in the app (`./probe.sh`) says what th
 macos-nba-scores/
 ├── app/                      # Mac app (unchanged, apart from Package.swift)
 │   ├── Package.swift         # + .iOS("26.0"), + "NBAKit" library product
-│   └── Sources/NBAKit/       # shared, Foundation only
+│   ├── Sources/NBAKit/       # shared, Foundation only
+│   └── Sources/NFLKit/       # the NFL, on NBAKit's JSON, fetches, cache and articles; the iOS app's only
 └── ios/
     ├── PLAN.md
-    ├── project.yml           # XcodeGen: iOS app target + dependency on the local package ../app (NBAKit)
+    ├── project.yml           # XcodeGen: iOS app target + dependency on the local package ../app (NBAKit, NFLKit)
     └── NBAScores/
-        ├── App.swift         # TabView Scores / Standings / Search
-        ├── AppModel.swift    # state, refresh timers, favourites
-        ├── Scores/ BoxScore/ Player/ Team/ Search/ Standings/
+        ├── App.swift         # TabView Scores / Standings / Search, of the sport on screen
+        ├── AppModel.swift    # what the sports share (sport, pages, favourites, no-spoiler mode) and the NBA's data
+        ├── Sport/            # the sports, their choice, the change from the Scores tab
+        ├── NFL/              # NFLModel and the NFL's screens
+        ├── Scores/ Game/ Player/ Team/ Search/ Standings/ …   # the NBA's screens, and what both sports use
         └── Assets.xcassets   # AppIcon (light, dark, tinted)
 ```
 
@@ -131,6 +160,8 @@ How v1.5 came out:
 - **Coaches**: a page from Basketball-Reference, opened from a team page, an award voting, or the search, which finds today's head coaches (they come with the rosters).
 - **Colleges**: the map of the United States, the facts, the NBA players; opened from a player card or a coach's page.
 - **Award voting**: opened from a season of an award on a card, with the line of the player or the coach marked.
+
+On 2026-12-15 the app became several sports in one, on the `multi-sport` branch: the first screen, the change of sport from the Scores tab, and the NFL as described above, each screen checked in the iPhone 17 simulator, the change of sport on the folded iPhone Duo's too. `NFLKit` has 32 tests on fixtures of week 14 of the 2026 season. Not seen, for want of one that morning: an NFL game being played (the ball, the down and distance, the drive on top), a playoff round, and the two panes of the open iPhone Duo with the NFL.
 
 Not checked yet, for want of one at the time: a live game (the red clock, the dot of the players on the court, the refresh every 30 seconds), a playoff series being played, and the app without a network.
 
