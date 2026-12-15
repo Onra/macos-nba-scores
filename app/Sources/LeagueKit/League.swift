@@ -17,6 +17,7 @@ public struct League: Hashable, Sendable {
 
     public static let nfl = League(sport: "football", slug: "nfl", channel: "NFL")
     public static let mlb = League(sport: "baseball", slug: "mlb", channel: "MLB")
+    public static let nhl = League(sport: "hockey", slug: "nhl", channel: "NHL")
 
     public var site: String { "https://site.api.espn.com/apis/site/v2/sports/\(sport)/\(slug)" }
     public var web: String { "https://site.web.api.espn.com/apis/common/v3/sports/\(sport)/\(slug)" }

@@ -22,25 +22,13 @@ struct MLBLeaderKey: Hashable {
 
 /// Everything the app shows of Major League Baseball: the games by day, the standings, the pages.
 @MainActor @Observable
-final class MLBModel: LeagueStore {
-    // Scores
-    /// Every day of the seasons on screen: the one ESPN takes for the current one, and in winter the
-    /// one that ended before it.
-    private(set) var days: [String] = []
-    /// Those of them with a game.
-    private(set) var gameDays: Set<String> = []
-    /// The day the scores open on: the one ESPN reports for now during a season; in winter, when that
-    /// is the first day of the next spring, the last day that had games.
-    private(set) var currentDay = ""
-    /// The day the scores show.
-    var viewDay = ""
-    /// The season ESPN takes for the current one, by the year it is played in.
-    private(set) var season = 0
+final class MLBModel: DailyStore {
+    // Scores: the days are the store's. In winter they hold the season that ended and the one to come,
+    // and the scores open on the last day that had games, ESPN's "today" being the first of next spring.
     /// The latest season whose games count: the one being played, and until the next one's opening day
     /// the one that ended. Its standings, its rankings and its teams' games are the ones shown.
     private(set) var statsSeason = 0
     private(set) var games: [String: [MLBGame]] = [:]
-    private(set) var failedDays: Set<String> = []
     private var loadedAt: [String: Date] = [:]
 
     // Pages
@@ -71,10 +59,6 @@ final class MLBModel: LeagueStore {
     // MARK: Scores
 
     var liveCount: Int { games[currentDay]?.liveCount ?? 0 }
-    var viewingCurrent: Bool { viewDay == currentDay }
-
-    /// Today by the East Coast's clock, as ESPN names its days.
-    static var today: String { GameDay.eastern(Date()) }
 
     /// A game the scores already know, whatever its day.
     func game(_ id: String) -> MLBGame? {
@@ -85,7 +69,7 @@ final class MLBModel: LeagueStore {
     }
 
     /// The day ESPN reports for now and the calendar of its season; in winter, the season that ended too.
-    func fetchCurrent() async {
+    override func fetchCurrent() async {
         guard let board = await library.scoreboard(), !board.day.isEmpty else {
             if days.isEmpty { failedDays.insert("") }
             return
@@ -115,7 +99,7 @@ final class MLBModel: LeagueStore {
 
     /// The games of a day. A day that is over is asked for once; the others again after a minute, or at
     /// once when `force` is set.
-    func load(_ day: String, force: Bool = false) async {
+    override func load(_ day: String, force: Bool = false) async {
         guard GameDay.isKey(day) else { return }
         if !force, let list = games[day] {
             if list.allFinal { return }
@@ -138,11 +122,6 @@ final class MLBModel: LeagueStore {
         if !viewDay.isEmpty, viewDay != currentDay { await load(viewDay) }
         if standings[statsSeason] == nil { await fetchStandings(statsSeason) }
         await fetchHeadlines()
-    }
-
-    func go(to day: String) {
-        guard days.contains(day), day != viewDay else { return }
-        viewDay = day
     }
 
     // MARK: The day

@@ -1,4 +1,5 @@
 import Foundation
+import LeagueKit
 import NBAKit
 
 /// A play that brought a run home.
@@ -14,34 +15,6 @@ public struct MLBScoringPlay: Identifiable, Hashable, Sendable {
 
     /// "Top 2nd", "Bot 9th"
     public var when: String { "\(top ? "Top" : "Bot") \(MLBBox.ordinal(inning))" }
-}
-
-/// A player's line in the box score.
-public struct BoxLine: Identifiable, Hashable, Sendable {
-    public var athlete = ""
-    public var name = ""
-    public var pos = ""
-    /// In the line-up from the first pitch; the others came in for one of them.
-    public var starter = true
-    public var values: [String] = []
-    public var id: String { athlete.isEmpty ? name : athlete }
-
-    public init(athlete: String = "", name: String = "", pos: String = "", starter: Bool = true, values: [String] = []) {
-        self.athlete = athlete
-        self.name = name
-        self.pos = pos
-        self.starter = starter
-        self.values = values
-    }
-}
-
-/// One table of a team's box score: its batters in the order of the line-up, or its pitchers in the
-/// order they came in.
-public struct BoxTable: Hashable, Sendable {
-    public var labels: [String] = []
-    public var lines: [BoxLine] = []
-    public var totals: [String] = []
-    public var isEmpty: Bool { lines.isEmpty }
 }
 
 /// What a team's box score adds in words: "HR", "Caminero (30, 9th inning off Alvarado, 0 on, 0 out)".

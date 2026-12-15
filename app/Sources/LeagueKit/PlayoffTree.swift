@@ -62,6 +62,33 @@ public struct PlayoffSlot: Identifiable, Hashable, Sendable {
     }
 }
 
+public extension PlayoffSlot {
+    /// The series between two teams as a slot, `a` on top, from the playoff games of `a` seen from it.
+    /// `need`: the wins that take the series. `started`: a game of these playoffs is known; until then
+    /// the tie is what the standings give.
+    static func series(_ a: PlayoffTeam?, _ b: PlayoffTeam?, games: [ClubGame], need: Int, id: String, started: Bool) -> PlayoffSlot {
+        guard var a, var b else { return PlayoffSlot(id: id, top: a, bottom: b, projected: !started) }
+        let played = games.filter { $0.opp.id == b.id }
+        guard !played.isEmpty else { return PlayoffSlot(id: id, top: a, bottom: b, projected: !started) }
+        // A game with no winner was not played.
+        let done = played.filter { $0.state == "post" && $0.us != $0.them }
+        let (won, lost) = (done.count { $0.won == true }, done.count { $0.won != true })
+        (a.figure, b.figure) = ("\(won)", "\(lost)")
+        (a.won, a.lost, b.won, b.lost) = (won >= need, lost >= need, lost >= need, won >= need)
+        let detail: String
+        if won >= need { detail = "\(a.abbr) wins \(won)-\(lost)" }
+        else if lost >= need { detail = "\(b.abbr) wins \(lost)-\(won)" }
+        else if won == lost { detail = won == 0 ? "" : "Tied \(won)-\(lost)" }
+        else { detail = won > lost ? "\(a.abbr) leads \(won)-\(lost)" : "\(b.abbr) leads \(lost)-\(won)" }
+        // The game to open: the next one to play, or the last one played. A series is live while one of
+        // its games is played, and over once a team has its wins.
+        let next = played.first { $0.state != "post" }
+        let live = played.contains { $0.state == "in" }
+        return PlayoffSlot(id: id, top: a, bottom: b, game: (next ?? played.last)?.id ?? "", date: next?.date,
+                           state: live ? .live : (won >= need || lost >= need) ? .post : .pre, detail: detail)
+    }
+}
+
 public struct PlayoffRound: Identifiable, Hashable, Sendable {
     public var title = ""
     /// Half as many as the round before, the first half of them of the first conference or league.

@@ -41,25 +41,7 @@ public enum MLBBracket {
         }
         /// The series between two teams, as a slot: `a` on top. `round`: 0 for the wild card series.
         func series(_ a: PlayoffTeam?, _ b: PlayoffTeam?, round: Int, id: String) -> PlayoffSlot {
-            guard var a, var b else { return PlayoffSlot(id: id, top: a, bottom: b, projected: !started) }
-            let played = (games[a.id] ?? []).filter { $0.opp.id == b.id }
-            let done = played.filter { $0.state == "post" && $0.us != $0.them }
-            let (won, lost) = (done.count { $0.won == true }, done.count { $0.won != true })
-            guard !played.isEmpty else { return PlayoffSlot(id: id, top: a, bottom: b, projected: !started) }
-            (a.figure, b.figure) = ("\(won)", "\(lost)")
-            let need = wins[round]
-            (a.won, a.lost, b.won, b.lost) = (won >= need, lost >= need, lost >= need, won >= need)
-            let detail: String
-            if won >= need { detail = "\(a.abbr) wins \(won)-\(lost)" }
-            else if lost >= need { detail = "\(b.abbr) wins \(lost)-\(won)" }
-            else if won == lost { detail = won == 0 ? "" : "Tied \(won)-\(lost)" }
-            else { detail = won > lost ? "\(a.abbr) leads \(won)-\(lost)" : "\(b.abbr) leads \(lost)-\(won)" }
-            // The game to open: the next one to play, or the last one played.
-            let next = played.first { $0.state != "post" }
-            // A series is live while one of its games is played, and over once a team has its wins.
-            let live = played.contains { $0.state == "in" }
-            return PlayoffSlot(id: id, top: a, bottom: b, game: (next ?? played.last)?.id ?? "", date: next?.date,
-                               state: live ? .live : (won >= need || lost >= need) ? .post : .pre, detail: detail)
+            PlayoffSlot.series(a, b, games: a.flatMap { games[$0.id] } ?? [], need: wins[round], id: id, started: started)
         }
         for league in standings.leagues {
             let seeds = seeds(league).compactMap { team($0.team.id) }
