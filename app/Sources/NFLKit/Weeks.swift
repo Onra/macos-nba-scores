@@ -26,6 +26,14 @@ public struct NFLWeek: Identifiable, Hashable, Codable, Sendable {
     /// "2026-2-15"
     public var id: String { "\(season)-\(type)-\(number)" }
 
+    /// The week's name where there is little room for it: "Week 15", "Championships", "Preseason 2".
+    public var title: String {
+        if label.contains("Conference") { return "Championships" }
+        if label.contains("Divisional") { return "Divisional" }
+        if label.contains("Hall of Fame") { return "Hall of Fame" }
+        return label.replacingOccurrences(of: "Preseason Week", with: "Preseason")
+    }
+
     /// What stands for the week in a row of weeks: "15", and for the others a few letters.
     public var short: String {
         switch type {

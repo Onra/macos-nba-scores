@@ -57,6 +57,8 @@ struct StandingsView: View {
         .navigationTitle("Standings")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { seasonMenu }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) { SportMenu() }
         }
         .refreshable { await model.fetch(key, force: true) }
         .task(id: key) { await model.fetch(key) }

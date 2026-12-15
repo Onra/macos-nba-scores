@@ -215,10 +215,12 @@ struct ResultRow: View {
     let game: Game
     /// Says by how much it was won, and whether in overtime.
     var margin = false
+    /// The game's page, when the game is not the NBA's.
+    var route: Route?
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        PaneLink(value: Route.game(game.id)) {
+        PaneLink(value: route ?? Route.game(game.id)) {
             HStack(spacing: 8) {
                 side(game.away)
                 Text("–").foregroundStyle(.tertiary)

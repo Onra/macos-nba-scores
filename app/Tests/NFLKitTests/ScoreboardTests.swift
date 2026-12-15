@@ -27,6 +27,9 @@ private func date(_ text: String) -> Date { Game.tipoff(text)! }
         #expect(weeks.prefix(4).map(\.short) == ["HOF", "P1", "P2", "P3"])
         #expect(weeks.suffix(4).map(\.short) == ["WC", "DIV", "CONF", "SB"])
         #expect(weeks.first { $0.id == "2026-2-15" }?.short == "15")
+        #expect(weeks.prefix(2).map(\.title) == ["Hall of Fame", "Preseason 1"])
+        #expect(weeks.suffix(4).map(\.title) == ["Wild Card", "Divisional", "Championships", "Super Bowl"])
+        #expect(weeks.first { $0.id == "2026-2-15" }?.title == "Week 15")
     }
 
     @Test func theWeekBeingPlayed() throws {

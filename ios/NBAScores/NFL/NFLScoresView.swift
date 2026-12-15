@@ -29,7 +29,7 @@ struct NFLScoresView: View {
         HStack(alignment: .firstTextBaseline) {
             Button { pickingWeek = true } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(nfl.week(nfl.viewWeek)?.label ?? "NFL")
+                    Text(nfl.week(nfl.viewWeek)?.title ?? "NFL")
                         .font(.largeTitle.weight(.bold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -48,6 +48,7 @@ struct NFLScoresView: View {
                     .buttonStyle(.glass)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
+            SportMenu().buttonStyle(.glass).buttonBorderShape(.circle)
             SpoilerToggle()
         }
         .animation(.snappy, value: nfl.viewingCurrent)
@@ -232,8 +233,19 @@ private struct WeekPage: View {
     @Environment(AppModel.self) private var model
     @Environment(NFLModel.self) private var nfl
 
+    /// The week whose summary this page leads to.
+    private var recap: String? {
+        if nfl.games[week.id]?.contains(where: { $0.game.state == .post }) == true { return week.id }
+        return week.id == nfl.currentWeek ? nfl.recapWeek : nil
+    }
+
     var body: some View {
         ScrollView {
+            // What stood out in the week, a tap away: this week's once a game of it is over, and until
+            // then last week's on top of the week to come.
+            if let told = recap {
+                NFLWeekLink(week: told).padding(.horizontal, Theme.margin).padding(.top, 2).padding(.bottom, 6)
+            }
             // The news of the league, which give results away: not in no-spoiler mode.
             if week.id == nfl.currentWeek, !nfl.headlines.isEmpty, !model.noSpoilers {
                 HeadlineStrip(articles: nfl.headlines).padding(.top, 2).padding(.bottom, 4)

@@ -54,6 +54,7 @@ struct ScoresView: View {
                     .buttonStyle(.glass)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
+            SportMenu().buttonStyle(.glass).buttonBorderShape(.circle)
             SpoilerToggle()
         }
         .animation(.snappy, value: model.viewingCurrent)

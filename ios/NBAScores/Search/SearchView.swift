@@ -25,6 +25,9 @@ struct SearchView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: model.sport == .nfl ? "Players and teams" : "Players, teams and coaches")
         .searchFocused($focused)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { SportMenu() }
+        }
         .autocorrectionDisabled()
         .onChange(of: model.searchFocus, initial: true) { focused = true }
         .task(id: model.sport) { await model.fetchPlayerIndex() }
@@ -82,13 +85,6 @@ struct SearchView: View {
                 list(model.recents, remember: false)
             }
         }
-        // The sports followed can be changed from here too: with one sport there is no bar of sports.
-        Button { model.pickingSports = true } label: {
-            Label(model.sports.count > 1 ? "Edit sports" : "Follow other sports", systemImage: "slider.horizontal.3")
-                .font(.subheadline.weight(.medium))
-        }
-        .buttonStyle(.glass)
-        .padding(.top, 12)
     }
 
     // MARK: Results

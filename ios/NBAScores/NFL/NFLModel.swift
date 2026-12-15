@@ -23,6 +23,8 @@ enum NFLRoute: Hashable {
     case game(String)
     case team(String)
     case player(String)
+    /// What stood out in the games of a week, by the week's id.
+    case week(String)
 }
 
 /// Everything the app shows of the NFL: the games by week, the standings, the pages.
@@ -144,6 +146,31 @@ final class NFLModel {
     func go(to week: String) {
         guard weeks.contains(where: { $0.id == week }) else { return }
         viewWeek = week
+    }
+
+    // MARK: The week
+
+    /// The week to tell of: the one being played once a game of it is over, else the one before.
+    var recapWeek: String? {
+        guard !currentWeek.isEmpty else { return nil }
+        return WeekRecap.week(current: currentWeek, games: games[currentWeek], weeks: weeks)
+    }
+
+    /// What stood out in the games of a week, from the summaries had so far.
+    func recap(_ week: String) -> WeekRecap? {
+        games[week].map { WeekRecap(games: $0, boxes: boxes) }
+    }
+
+    /// The games of a week and the summary of each one that is over: a finished game's never changes,
+    /// so each is asked for once.
+    func fetchRecap(_ week: String) async {
+        await load(week)
+        let finished = (games[week] ?? []).filter { $0.game.state == .post && boxes[$0.id]?.state != .post }
+        await withTaskGroup(of: Void.self) { group in
+            for game in finished {
+                group.addTask { await self.fetchBox(game.id) }
+            }
+        }
     }
 
     // MARK: Games

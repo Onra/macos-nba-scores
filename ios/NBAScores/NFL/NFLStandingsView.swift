@@ -52,6 +52,8 @@ struct NFLStandingsView: View {
         .navigationTitle("Standings")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { seasonMenu }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) { SportMenu() }
         }
         .refreshable { await load(table, season, force: true) }
         .task(id: [table.rawValue, "\(season)"]) { await load(table, season) }
