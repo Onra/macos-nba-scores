@@ -170,6 +170,8 @@ struct TeamRow: View {
     let side: Side
     /// The result is kept from the reader: no score, no record, and neither team set apart.
     var hidden = false
+    /// A symbol after the name: the ball, for the team that has it.
+    var marker: String?
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -207,6 +209,9 @@ struct TeamRow: View {
                 .lineLimit(1)
             if model.isFavorite(team: side.team.id) {
                 Image(systemName: "star.fill").font(.system(size: 10)).foregroundStyle(.yellow)
+            }
+            if let marker {
+                Image(systemName: marker).font(.system(size: 10)).foregroundStyle(.secondary)
             }
         }
     }

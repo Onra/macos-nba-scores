@@ -27,7 +27,7 @@ public struct Side: Hashable, Sendable {
 
     public init() {}
 
-    init(_ c: JSON) {
+    public init(_ c: JSON) {
         let t = c["team"]
         team.id = t["id"].text
         team.abbr = t["abbreviation"].string ?? "TBD"
@@ -103,7 +103,7 @@ public struct Game: Identifiable, Hashable, Sendable {
 
     public init() {}
 
-    init(_ e: JSON) {
+    public init(_ e: JSON) {
         let comp = e["competitions"][0]
         let status = e["status"].exists ? e["status"] : comp["status"]
         let type = status["type"]

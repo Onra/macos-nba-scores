@@ -11,6 +11,17 @@ public struct TeamRef: Codable, Hashable, Sendable {
     /// The team's colours, as ESPN gives them: "c8102e".
     public var color: String?
     public var alternateColor: String?
+
+    public init(id: String = "", abbr: String = "", name: String = "", shortName: String? = nil, logo: URL? = nil,
+                color: String? = nil, alternateColor: String? = nil) {
+        self.id = id
+        self.abbr = abbr
+        self.name = name
+        self.shortName = shortName
+        self.logo = logo
+        self.color = color
+        self.alternateColor = alternateColor
+    }
 }
 
 public enum Teams {

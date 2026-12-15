@@ -24,6 +24,8 @@ targets:
     dependencies:
       - package: NBAKit
         product: NBAKit
+      - package: NBAKit
+        product: NFLKit
     scheme:
       testTargets: [NBAScoresUITests]
     settings:

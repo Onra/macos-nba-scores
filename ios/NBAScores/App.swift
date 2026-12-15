@@ -1,4 +1,5 @@
 import NBAKit
+import NFLKit
 import SwiftUI
 import UIKit
 
@@ -6,10 +7,11 @@ import UIKit
 struct NBAScoresApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
+    @State private var nfl = NFLModel()
 
     var body: some Scene {
         WindowGroup {
-            RootView().environment(model)
+            RootView().environment(model).environment(nfl)
         }
     }
 }
@@ -34,6 +36,7 @@ enum AppTab: Hashable {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(NFLModel.self) private var nfl
     @Environment(\.scenePhase) private var phase
 
     /// Wide enough for two panes as wide as a phone each: the open iPhone Duo held as a book.
@@ -47,7 +50,8 @@ struct RootView: View {
 
     /// The page the second pane of a tab shows until one is picked there.
     private func suggestion(_ tab: AppTab) -> Route? {
-        switch tab {
+        if model.sport == .nfl { return nfl.suggestion(tab, favorites: model.favorites) }
+        return switch tab {
         case .scores: model.suggestedGame.map { .game($0) }
         case .standings: model.suggestedTeam.map { .team($0, 0) }
         // The first thing found as the words are typed.
@@ -75,21 +79,59 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var model = model
-        TabView(selection: $model.tab) {
-            Tab("Scores", systemImage: "basketball.fill", value: AppTab.scores) {
+        Group {
+            // The app's first question: which sports. Until it is answered there is nothing to show.
+            if model.sports.isEmpty {
+                SportsPicker(first: true)
+            } else {
+                tabs
+            }
+        }
+        .tint(model.sport.tint)
+        .sheet(isPresented: $model.pickingSports) { SportsPicker().tint(model.sport.tint) }
+        .sheet(item: $model.web) { page in
+            SafariView(url: page.url).ignoresSafeArea()
+        }
+    }
+
+    /// The three tabs, which are the sport's on screen: its scores, its standings, its search.
+    private var tabs: some View {
+        @Bindable var model = model
+        let sport = model.sport
+        return TabView(selection: $model.tab) {
+            Tab("Scores", systemImage: sport.symbol, value: AppTab.scores) {
                 TabPanes(stack: stack(.scores), twoPanes: twoPanes, suggestion: suggestion(.scores),
-                         prompt: ("Pick a game", "basketball")) { ScoresView() }
+                         prompt: ("Pick a game", sport.symbol)) {
+                    switch sport {
+                    case .nfl: NFLScoresView()
+                    default: ScoresView()
+                    }
+                }
+                .id(sport)
             }
             Tab("Standings", systemImage: "list.number", value: AppTab.standings) {
                 TabPanes(stack: stack(.standings), twoPanes: twoPanes, suggestion: suggestion(.standings),
-                         prompt: ("Pick a team", "list.number")) { StandingsView() }
+                         prompt: ("Pick a team", "list.number")) {
+                    switch sport {
+                    case .nfl: NFLStandingsView()
+                    default: StandingsView()
+                    }
+                }
+                .id(sport)
             }
             Tab(value: AppTab.search, role: .search) {
                 TabPanes(stack: stack(.search), twoPanes: twoPanes, suggestion: suggestion(.search),
-                         prompt: ("Search a player, a team or a coach", "magnifyingglass")) { SearchView() }
+                         prompt: (sport == .nfl ? "Search a player or a team" : "Search a player, a team or a coach", "magnifyingglass")) {
+                    switch sport {
+                    case .nfl: NFLSearchView()
+                    default: SearchView()
+                    }
+                }
+                .id(sport)
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .sportSwitcher()
         .onGeometryChange(for: [CGFloat].self) { proxy in
             // The room for the pages, and the whole window with what stands at its sides.
             [proxy.size.width, proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing]
@@ -117,18 +159,30 @@ struct RootView: View {
             if UserDefaults.standard.bool(forKey: "probe") { Probe.write("root view appears") }
         }
         #endif
-        .sheet(item: $model.web) { page in
-            SafariView(url: page.url).ignoresSafeArea()
-        }
-        // While the app is on screen: every 30 s when a game is live, every 5 minutes otherwise.
-        .task(id: phase) {
+        // While the app is on screen, the sport on it is kept fresh: every 30 s when a game is live,
+        // every 5 minutes otherwise.
+        .task(id: Watch(phase: phase, sport: sport)) {
             guard phase == .active else { return }
-            await model.fetchTeams()
-            while !Task.isCancelled {
-                await model.refresh()
-                try? await Task.sleep(for: .seconds(model.liveCount > 0 ? 30 : 300))
+            switch sport {
+            case .nfl:
+                while !Task.isCancelled {
+                    await nfl.refresh()
+                    try? await Task.sleep(for: .seconds(nfl.liveCount > 0 ? 30 : 300))
+                }
+            default:
+                await model.fetchTeams()
+                while !Task.isCancelled {
+                    await model.refresh()
+                    try? await Task.sleep(for: .seconds(model.liveCount > 0 ? 30 : 300))
+                }
             }
         }
+    }
+
+    /// What the refreshing follows: the app on screen or not, and the sport.
+    private struct Watch: Hashable {
+        let phase: ScenePhase
+        let sport: Sport
     }
 }
 
@@ -214,6 +268,7 @@ struct RouteView: View {
         case .coach(let code): CoachView(code: code)
         case .teamCoach(let team): TeamCoachView(team: team)
         case .college(let key): CollegeView(key: key)
+        case .nfl(let route): NFLRouteView(route: route)
         }
     }
 }

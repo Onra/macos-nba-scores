@@ -68,6 +68,8 @@ enum Route: Hashable {
     /// Today's head coach of a team, by ESPN's id of the team: what the search knows of a coach.
     case teamCoach(String)
     case college(CollegeKey)
+    /// A page of the NFL.
+    case nfl(NFLRoute)
 }
 
 /// A team's season, by the year it ends; 0 for the current one.
@@ -139,15 +141,30 @@ final class AppModel {
     private var playerIndex: [SearchResult] = []
     private var searchTask: Task<Void, Never>?
 
-    // What the user keeps
-    private(set) var favorites: [SearchResult] = []
-    private(set) var recents: [SearchResult] = []
+    // The sports
+    /// The sports the user follows, in the order they are offered; none until they are first picked.
+    private(set) var sports: [Sport] = []
+    /// The sport on screen: the whole app is this sport's until another is picked.
+    private(set) var sport = Sport.nba
+    /// The sports are being picked again.
+    var pickingSports = false
+
+    // What the user keeps, sport by sport: ESPN numbers the teams of each league from 1.
+    private var kept: [Sport: [SearchResult]] = [:]
+    private var searched: [Sport: [SearchResult]] = [:]
+    var favorites: [SearchResult] { kept[sport] ?? [] }
+    var recents: [SearchResult] { searched[sport] ?? [] }
 
     // Where the user is. It is kept here, and not by the views, because turning the open iPhone Duo
     // builds the views again: what they keep themselves is lost, and the page being read with it.
     var tab = AppTab.scores
-    /// The pages of each tab, in the order they were opened.
-    var stacks: [AppTab: [Route]] = [:]
+    /// The pages of each tab, in the order they were opened. Each sport has its own, and finds them
+    /// again when it comes back on screen.
+    var stacks: [AppTab: [Route]] {
+        get { sportStacks[sport, default: [:]] }
+        set { sportStacks[sport] = newValue }
+    }
+    private var sportStacks: [Sport: [AppTab: [Route]]] = [:]
     /// The room the pages were last given, to tell a turn of the device from its launch.
     var pageWidth: CGFloat = 0
     /// Until when the window is taken to be settling, after its size changed.
@@ -226,9 +243,37 @@ final class AppModel {
     private let defaults = UserDefaults.standard
 
     init() {
-        favorites = stored("favorites")
-        recents = stored("recents")
+        for sport in Sport.allCases {
+            kept[sport] = stored(AppModel.key("favorites", sport))
+            searched[sport] = stored(AppModel.key("recents", sport))
+        }
         noSpoilers = defaults.bool(forKey: "noSpoilers")
+        sports = (defaults.string(forKey: "sports") ?? "").split(separator: ",").compactMap { Sport(rawValue: String($0)) }.filter(\.ready)
+        sport = defaults.string(forKey: "sport").flatMap(Sport.init) ?? sports.first ?? .nba
+        if !sports.isEmpty, !sports.contains(sport) { sport = sports[0] }
+    }
+
+    // MARK: Sports
+
+    /// What a sport keeps is stored under its name; the NBA's, which came first, under none.
+    private static func key(_ name: String, _ sport: Sport) -> String {
+        sport == .nba ? name : "\(name).\(sport.rawValue)"
+    }
+
+    /// Follows these sports and no other. The one on screen stays if it is still followed.
+    func follow(_ picked: Set<Sport>) {
+        sports = Sport.allCases.filter { picked.contains($0) && $0.ready }
+        defaults.set(sports.map(\.rawValue).joined(separator: ","), forKey: "sports")
+        if let first = sports.first, !sports.contains(sport) { show(first) }
+    }
+
+    /// Turns the whole app to a sport: its scores, where they were left.
+    func show(_ other: Sport) {
+        guard other != sport, other.ready else { return }
+        query = ""
+        sport = other
+        tab = .scores
+        defaults.set(other.rawValue, forKey: "sport")
     }
 
     // MARK: Spoilers
@@ -614,24 +659,25 @@ final class AppModel {
 
     func toggleFavorite(_ item: SearchResult) {
         if let index = favorites.firstIndex(where: { $0.kind == item.kind && $0.target == item.target }) {
-            favorites.remove(at: index)
+            kept[sport]?.remove(at: index)
         } else {
-            favorites.append(item)
+            kept[sport, default: []].append(item)
         }
-        store(favorites, "favorites")
+        store(favorites, AppModel.key("favorites", sport))
     }
 
     /// A result opened from the search goes to the top of the recent ones.
     func remember(_ result: SearchResult) {
-        recents.removeAll { $0.kind == result.kind && $0.target == result.target }
-        recents.insert(result, at: 0)
-        recents = Array(recents.prefix(8))
-        store(recents, "recents")
+        var list = recents
+        list.removeAll { $0.kind == result.kind && $0.target == result.target }
+        list.insert(result, at: 0)
+        searched[sport] = Array(list.prefix(8))
+        store(recents, AppModel.key("recents", sport))
     }
 
     func clearRecents() {
-        recents = []
-        store(recents, "recents")
+        searched[sport] = []
+        store(recents, AppModel.key("recents", sport))
     }
 
     private func stored(_ key: String) -> [SearchResult] {

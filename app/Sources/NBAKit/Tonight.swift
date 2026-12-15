@@ -26,11 +26,11 @@ public enum Tonight {
         return (12..<23).contains(calendar.component(.hour, from: game.date))
     }
 
-    /// "17-8" -> 0.68; nil before a team has played.
+    /// "17-8" -> 0.68, and "7-5-1" with a tie that counts for half a win; nil before a team has played.
     static func share(_ record: String) -> Double? {
         let parts = record.split(separator: "-").compactMap { Double($0) }
-        guard parts.count == 2, parts[0] + parts[1] > 0 else { return nil }
-        return parts[0] / (parts[0] + parts[1])
+        guard parts.count == 2 || parts.count == 3, parts.reduce(0, +) > 0 else { return nil }
+        return (parts[0] + (parts.count == 3 ? parts[2] / 2 : 0)) / parts.reduce(0, +)
     }
 
     /// "DEN -11.5" -> 11.5, "EVEN" -> 0; nil when there is no line.
