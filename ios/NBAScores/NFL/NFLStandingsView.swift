@@ -192,6 +192,7 @@ struct NFLPlayoffsView: View {
                 }
                 PlayoffTreeView(tree: tree, halves: standings.conferences.map(\.name)).environment(nfl as LeagueStore)
                 if tree.projected { hunt(standings).padding(.horizontal, Theme.margin) }
+                PlayoffRules.nfl(season: season)
             }
         } else {
             LoadingView(failed: nfl.failedPlayoffs.contains(season) && nfl.failedStandings.contains(season)) {

@@ -133,6 +133,10 @@ Added on 2026-12-15, in season, on the model of MLB, with what hockey has of its
 - **The day in brief**: the skaters with two points or more (a hat trick is said), the shutouts, the three goalies with the most saves, the games that went to overtime or a shootout, the one-goal games, the widest win from four goals, and every result.
 - **Not done**: the win probability (ESPN sends none for hockey), the penalties, the three stars, the shots by period, the figures two teams are compared on before a game. **Not seen**: a game being played, a game to come, a playoff series being played.
 
+### How teams qualify, under each tree
+
+Under the tree of every league's playoffs, in small, a few lines say how a team gets there and how the rounds are played: how many teams, who qualifies directly, who rests, whether teams are seeded again, and the length of the series (`Bracket/PlayoffRules.swift`). The lines follow the season on screen where the rules changed: the NBA's play-in since 2020-21, the NFL's seventh team a conference since 2020. The NBA Cup, which is not the playoffs, has none.
+
 ### Brackets (v1.5), FotMob-style
 
 - Rounds are horizontally paged columns: first round, conference semifinals, conference finals, Finals.

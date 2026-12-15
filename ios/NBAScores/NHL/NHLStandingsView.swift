@@ -147,6 +147,7 @@ struct NHLStandingsView: View {
                 }
                 PlayoffTreeView(tree: tree, halves: standings.conferences.map { $0.name.replacingOccurrences(of: "ern", with: "") })
                     .environment(nhl as LeagueStore)
+                PlayoffRules.nhl
             }
         } else {
             LoadingView(failed: nhl.failedPlayoffs.contains(season) || nhl.failedStandings.contains(season)) {

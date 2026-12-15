@@ -156,6 +156,7 @@ struct MLBStandingsView: View {
                 }
                 PlayoffTreeView(tree: tree, halves: standings.leagues.map(\.name)).environment(mlb as LeagueStore)
                 if tree.projected { hunt(standings).padding(.horizontal, Theme.margin) }
+                PlayoffRules.mlb
             }
         } else {
             LoadingView(failed: mlb.failedPlayoffs.contains(season) || mlb.failedStandings.contains(season)) {

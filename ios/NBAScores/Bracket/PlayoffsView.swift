@@ -24,6 +24,7 @@ struct PlayoffsView: View {
                 }
             }
             if playIn, bracket.phase != .playIn { self.playIn }
+            PlayoffRules.nba(season: Season.endYear(bracket.season))
         }
     }
 
