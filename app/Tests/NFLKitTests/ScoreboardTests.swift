@@ -1,6 +1,7 @@
 import Foundation
 import NBAKit
 import Testing
+@testable import LeagueKit
 @testable import NFLKit
 
 func fixture(_ name: String) throws -> JSON {

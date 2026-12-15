@@ -25,7 +25,11 @@ targets:
       - package: NBAKit
         product: NBAKit
       - package: NBAKit
+        product: LeagueKit
+      - package: NBAKit
         product: NFLKit
+      - package: NBAKit
+        product: MLBKit
     scheme:
       testTargets: [NBAScoresUITests]
     settings:

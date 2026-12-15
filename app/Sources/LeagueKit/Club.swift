@@ -2,7 +2,7 @@ import Foundation
 import NBAKit
 
 /// A game of a team's season, seen from that team.
-public struct NFLTeamGame: Identifiable, Hashable, Codable, Sendable {
+public struct ClubGame: Identifiable, Hashable, Codable, Sendable {
     public var id = ""
     public var week = 0
     /// "Week 14", "Wild Card"
@@ -27,7 +27,7 @@ public struct NFLTeamGame: Identifiable, Hashable, Codable, Sendable {
 }
 
 /// A player of a team's roster.
-public struct NFLRosterPlayer: Identifiable, Hashable, Codable, Sendable {
+public struct ClubPlayer: Identifiable, Hashable, Codable, Sendable {
     public var id = ""
     public var name = ""
     public var jersey = ""
@@ -44,14 +44,14 @@ public struct NFLRosterPlayer: Identifiable, Hashable, Codable, Sendable {
 }
 
 /// A part of a roster: the offence, the defence, the special teams, and those who can't play.
-public struct NFLRosterGroup: Identifiable, Hashable, Codable, Sendable {
+public struct ClubUnit: Identifiable, Hashable, Codable, Sendable {
     public var title = ""
-    public var players: [NFLRosterPlayer] = []
+    public var players: [ClubPlayer] = []
     public var id: String { title }
 }
 
 /// A team's page: who it is, its season game by game, and its players.
-public struct NFLTeamPage: Hashable, Codable, Sendable {
+public struct ClubPage: Hashable, Codable, Sendable {
     public var team = TeamRef()
     /// "10-3"
     public var record = ""
@@ -64,15 +64,15 @@ public struct NFLTeamPage: Hashable, Codable, Sendable {
     public var season = 0
     /// The week the team rests.
     public var bye: Int?
-    public var games: [NFLTeamGame] = []
-    public var roster: [NFLRosterGroup] = []
+    public var games: [ClubGame] = []
+    public var roster: [ClubUnit] = []
 
     public init() {}
 
-    /// What ESPN calls the parts of a roster, in the order they are shown.
-    static let parts: [(key: String, title: String)] = [
-        ("offense", "Offense"), ("defense", "Defense"), ("specialTeam", "Special teams"),
-        ("injuredReserveOrOut", "Injured reserve"), ("suspended", "Suspended"), ("practiceSquad", "Practice squad"),
+    /// What to call the parts of a roster that ESPN names in one word; the others keep ESPN's name.
+    static let parts = [
+        "offense": "Offense", "defense": "Defense", "specialTeam": "Special teams",
+        "injuredReserveOrOut": "Injured reserve", "suspended": "Suspended", "practiceSquad": "Practice squad",
     ]
 
     /// `schedules`: the regular season, then the playoffs when there are some.
@@ -91,25 +91,27 @@ public struct NFLTeamPage: Hashable, Codable, Sendable {
         }
         season = schedules.first?["season"]["year"].int ?? 0
         bye = schedules.first?["byeWeek"].int
-        games = schedules.flatMap { $0["events"].array }.map { NFLTeamPage.game($0, team: team.id) }
+        games = schedules.flatMap { $0["events"].array }.map { ClubPage.game($0, team: team.id) }
             .sorted { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) }
-        roster = NFLTeamPage.parts.compactMap { part in
-            guard let group = rosterJSON?["athletes"].array.first(where: { $0["position"].text == part.key }) else { return nil }
+        // The parts of the roster in ESPN's order: the units of a football team, the positions of a baseball one.
+        roster = (rosterJSON?["athletes"].array ?? []).compactMap { group in
+            let key = group["position"].text
+            let title = ClubPage.parts[key] ?? key.prefix(1).uppercased() + key.dropFirst()
             let players = group["items"].array.map { a in
-                NFLRosterPlayer(id: a["id"].text, name: a["displayName"].text, jersey: a["jersey"].text,
+                ClubPlayer(id: a["id"].text, name: a["displayName"].text, jersey: a["jersey"].text,
                                 pos: a["position"]["abbreviation"].text, age: a["age"].int,
                                 height: a["displayHeight"].text, weight: a["displayWeight"].text,
                                 experience: a["experience"]["years"].int, college: a["college"]["name"].text,
                                 headshot: URL(string: a["headshot"]["href"].text),
                                 injury: a["injuries"][0]["status"].text)
             }
-            return players.isEmpty ? nil : NFLRosterGroup(title: part.title, players: players)
+            return players.isEmpty ? nil : ClubUnit(title: title, players: players)
         }
     }
 
-    static func game(_ e: JSON, team id: String) -> NFLTeamGame {
+    static func game(_ e: JSON, team id: String) -> ClubGame {
         let comp = e["competitions"][0]
-        var game = NFLTeamGame(id: e["id"].text, week: e["week"]["number"].int ?? 0, weekText: e["week"]["text"].text,
+        var game = ClubGame(id: e["id"].text, week: e["week"]["number"].int ?? 0, weekText: e["week"]["text"].text,
                                seasonType: e["seasonType"]["type"].int ?? 2, date: Game.tipoff(e["date"].text),
                                timeValid: e["timeValid"].bool != false)
         game.state = comp["status"]["type"]["state"].string ?? "pre"
@@ -132,5 +134,5 @@ public struct NFLTeamPage: Hashable, Codable, Sendable {
     }
 
     /// The next game to be played, or the one being played.
-    public var next: NFLTeamGame? { games.first { $0.state != "post" } }
+    public var next: ClubGame? { games.first { $0.state != "post" } }
 }

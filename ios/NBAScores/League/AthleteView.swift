@@ -1,14 +1,14 @@
+import LeagueKit
 import NBAKit
-import NFLKit
 import SwiftUI
 
 /// A player: who he is, his season with his ranks in the league, his games one by one, and his career.
-struct NFLPlayerView: View {
+struct AthleteView: View {
     let id: String
-    @Environment(NFLModel.self) private var nfl
+    @Environment(LeagueStore.self) private var store
 
     var body: some View {
-        let player = nfl.players[id]
+        let player = store.players[id]
         ScrollView {
             VStack(spacing: 14) {
                 if let player {
@@ -20,7 +20,7 @@ struct NFLPlayerView: View {
                     if !player.awards.isEmpty { awards(player) }
                     ForEach(player.career) { career($0) }
                 } else {
-                    LoadingView(failed: nfl.failedPlayers.contains(id)) { await nfl.fetchPlayer(id, force: true) }
+                    LoadingView(failed: store.failedPlayers.contains(id)) { await store.fetchPlayer(id, force: true) }
                 }
             }
             .padding(.horizontal, Theme.margin)
@@ -36,12 +36,12 @@ struct NFLPlayerView: View {
                 }
             }
         }
-        .refreshable { await nfl.fetchPlayer(id, force: true) }
-        .task(id: id) { await nfl.fetchPlayer(id) }
+        .refreshable { await store.fetchPlayer(id, force: true) }
+        .task(id: id) { await store.fetchPlayer(id) }
     }
 
-    private func header(_ player: NFLPlayer) -> some View {
-        Band(colors: nfl.colors(team: player.teamID)) {
+    private func header(_ player: AthleteCard) -> some View {
+        Band(colors: store.colors(team: player.teamID)) {
             HStack(alignment: .bottom, spacing: 0) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(player.name)
@@ -52,9 +52,9 @@ struct NFLPlayerView: View {
                         .font(.subheadline.weight(.medium))
                         .opacity(0.85)
                     if !player.teamID.isEmpty, !player.team.isEmpty {
-                        PaneLink(value: Route.nfl(.team(player.teamID))) {
+                        PaneLink(value: store.route(team: player.teamID)) {
                             HStack(spacing: 6) {
-                                Logo(url: nfl.teams[player.teamID]?.logo, size: 20, dark: true)
+                                Logo(url: store.teams[player.teamID]?.logo, size: 20, dark: true)
                                 Text(player.team).font(.subheadline.weight(.semibold))
                                 Image(systemName: "chevron.right").font(.caption2.weight(.bold)).opacity(0.7)
                             }
@@ -73,7 +73,7 @@ struct NFLPlayerView: View {
         }
     }
 
-    private func status(_ player: NFLPlayer) -> some View {
+    private func status(_ player: AthleteCard) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "cross.case.fill").foregroundStyle(StatusPill.color(player.status))
             Text(player.status).font(.subheadline.weight(.semibold))
@@ -83,7 +83,7 @@ struct NFLPlayerView: View {
     }
 
     /// The figures of his season that count for his position, each with his rank in the league.
-    private func highlights(_ player: NFLPlayer) -> some View {
+    private func highlights(_ player: AthleteCard) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Caption(player.highlightsTitle.replacingOccurrences(of: " stats", with: ""))
             HStack(alignment: .top, spacing: 0) {
@@ -102,7 +102,7 @@ struct NFLPlayerView: View {
         .card()
     }
 
-    private func facts(_ player: NFLPlayer) -> some View {
+    private func facts(_ player: AthleteCard) -> some View {
         let rows: [(String, String)] = [
             ("Age", player.age.map(String.init) ?? ""),
             ("Height · Weight", [player.height, player.weight].filter { !$0.isEmpty }.joined(separator: " · ")),
@@ -121,9 +121,9 @@ struct NFLPlayerView: View {
     }
 
     /// His games of the season, the latest first: the opponent stays on the left, the figures scroll.
-    private func log(_ player: NFLPlayer) -> some View {
-        let rows: [StatRow<NFLLogGame>] = [.header("Week")] + player.log.map { game in
-            StatRow(id: game.id, item: game, cells: game.values.map { StatCell($0) }, route: .nfl(.game(game.id)))
+    private func log(_ player: AthleteCard) -> some View {
+        let rows: [StatRow<AthleteGame>] = [.header("Week")] + player.log.map { game in
+            StatRow(id: game.id, item: game, cells: game.values.map { StatCell($0) }, route: store.route(game: game.id))
         }
         return VStack(spacing: 10) {
             SectionTitle("Game log")
@@ -143,7 +143,7 @@ struct NFLPlayerView: View {
         }
     }
 
-    private func awards(_ player: NFLPlayer) -> some View {
+    private func awards(_ player: AthleteCard) -> some View {
         VStack(spacing: 10) {
             SectionTitle("Awards")
             VStack(spacing: 0) {
@@ -164,14 +164,14 @@ struct NFLPlayerView: View {
     }
 
     /// One table of his career, season by season, the latest first, with its total.
-    private func career(_ table: NFLCareerTable) -> some View {
-        var rows: [StatRow<NFLSeasonLine>] = [.header("Season")]
+    private func career(_ table: CareerTable) -> some View {
+        var rows: [StatRow<CareerLine>] = [.header("Season")]
         rows += table.seasons.reversed().map { line in
             StatRow(id: line.id, item: line, cells: line.values.map { StatCell($0) },
-                    route: line.teamID.isEmpty ? nil : .nfl(.team(line.teamID)))
+                    route: line.teamID.isEmpty ? nil : store.route(team: line.teamID))
         }
         if table.seasons.count > 1, !table.totals.isEmpty {
-            rows.append(StatRow(id: "total", item: NFLSeasonLine(season: 0, team: "Career"), cells: table.totals.map { StatCell($0) }, total: true))
+            rows.append(StatRow(id: "total", item: CareerLine(season: 0, team: "Career"), cells: table.totals.map { StatCell($0) }, total: true))
         }
         return VStack(spacing: 10) {
             SectionTitle("\(table.title) by season")

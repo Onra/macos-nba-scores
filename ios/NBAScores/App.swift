@@ -282,6 +282,7 @@ struct RouteView: View {
         case .teamCoach(let team): TeamCoachView(team: team)
         case .college(let key): CollegeView(key: key)
         case .nfl(let route): NFLRouteView(route: route)
+        case .mlb(let route): MLBRouteView(route: route)
         }
     }
 }

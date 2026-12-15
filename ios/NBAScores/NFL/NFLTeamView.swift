@@ -1,3 +1,4 @@
+import LeagueKit
 import NBAKit
 import NFLKit
 import SwiftUI
@@ -50,7 +51,7 @@ struct NFLTeamView: View {
         .task(id: id) { await nfl.fetchTeam(id) }
     }
 
-    private func header(_ page: NFLTeamPage) -> some View {
+    private func header(_ page: ClubPage) -> some View {
         Band(colors: TeamColors(page.team) ?? nfl.colors(team: id)) {
             HStack(spacing: 16) {
                 RemoteImage(page.team.logo, dark: true).frame(width: 76, height: 76)
@@ -74,7 +75,7 @@ struct NFLTeamView: View {
 
     /// "2nd in NFC North · 5th seed", from the standings when they are had: ESPN's own line names the
     /// conference only.
-    private func details(_ page: NFLTeamPage) -> String {
+    private func details(_ page: ClubPage) -> String {
         guard let standings = nfl.standings[nfl.season], let line = standings.line(team: id),
               let division = standings.divisions[id],
               let rank = standings.conferences.flatMap(\.divisions).first(where: { $0.name == division })?.teams.firstIndex(where: { $0.team.id == id })
@@ -87,7 +88,7 @@ struct NFLTeamView: View {
         return "\(number)\(suffix)"
     }
 
-    private func nextGame(_ game: NFLTeamGame) -> some View {
+    private func nextGame(_ game: ClubGame) -> some View {
         PaneLink(value: Route.nfl(.game(game.id))) {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -115,7 +116,7 @@ struct NFLTeamView: View {
 
     // MARK: Schedule
 
-    @ViewBuilder private func schedule(_ page: NFLTeamPage) -> some View {
+    @ViewBuilder private func schedule(_ page: ClubPage) -> some View {
         let regular = page.games.filter { $0.seasonType == 2 }
         let playoffs = page.games.filter { $0.seasonType == 3 }
         if !playoffs.isEmpty {
@@ -155,7 +156,7 @@ struct NFLTeamView: View {
 
     // MARK: Roster
 
-    @ViewBuilder private func roster(_ page: NFLTeamPage) -> some View {
+    @ViewBuilder private func roster(_ page: ClubPage) -> some View {
         if page.roster.isEmpty {
             Text("No roster yet").font(.subheadline).foregroundStyle(.secondary).padding(.top, 28)
         }
@@ -190,7 +191,7 @@ struct NFLTeamView: View {
         }
     }
 
-    private func facts(_ player: NFLRosterPlayer) -> String {
+    private func facts(_ player: ClubPlayer) -> String {
         let years = player.experience.map { $0 == 0 ? "Rookie" : $0 == 1 ? "2nd year" : "\(NFLTeamView.ordinal($0 + 1)) year" } ?? ""
         return [player.age.map { "\($0) y" } ?? "", years, player.college].filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -198,7 +199,7 @@ struct NFLTeamView: View {
 
 /// A game of a team's season: the week, the opponent, and the result or the hour.
 struct NFLTeamGameRow: View {
-    let game: NFLTeamGame
+    let game: ClubGame
     @Environment(AppModel.self) private var model
 
     var body: some View {

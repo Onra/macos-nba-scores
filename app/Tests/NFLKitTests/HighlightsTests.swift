@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import LeagueKit
 @testable import NFLKit
 
 private func page(_ name: String) throws -> String {
@@ -12,24 +13,24 @@ private func page(_ name: String) throws -> String {
         let query = Highlights.query(away: "Minnesota Vikings", home: "New England Patriots", season: 2026, week: 14, round: nil)
         #expect(query == "Minnesota Vikings vs New England Patriots Game Highlights 2026 NFL Season Week 14")
         #expect(Highlights.query(away: "A", home: "B", season: 2026, week: 1, round: "Wild Card").hasSuffix("2026 NFL Season Wild Card"))
-        #expect(Highlights.channelSearch(query)?.absoluteString
+        #expect(YouTube.channelSearch(query, channel: League.nfl.channel)?.absoluteString
             == "https://www.youtube.com/@NFL/search?query=Minnesota%20Vikings%20vs%20New%20England%20Patriots%20Game%20Highlights%202026%20NFL%20Season%20Week%2014&hl=en")
-        #expect(Highlights.search(query)?.absoluteString.hasPrefix("https://www.youtube.com/results?search_query=Minnesota%20Vikings") == true)
+        #expect(YouTube.search(query)?.absoluteString.hasPrefix("https://www.youtube.com/results?search_query=Minnesota%20Vikings") == true)
     }
 
     @Test func theVideosOfAPhonesPageAndOfAComputers() throws {
         for name in ["youtube-phone", "youtube-computer"] {
-            let videos = Highlights.videos(html: try page(name))
+            let videos = YouTube.videos(html: try page(name))
             #expect(videos.count == 8, "\(name)")
             #expect(videos.first == Video(id: "79_H9Smw_rM", title: "Minnesota Vikings vs New England Patriots Game Highlights | 2026 NFL Season Week 14"), "\(name)")
             // A title with a character the page escapes.
             #expect(videos.contains { $0.title == "Josh Allen Every Throw & Run | Week 14" }, "\(name)")
         }
-        #expect(Highlights.videos(html: "<html>nothing</html>").isEmpty)
+        #expect(YouTube.videos(html: "<html>nothing</html>").isEmpty)
     }
 
     @Test func theGamesOwnVideo() throws {
-        let videos = Highlights.videos(html: try page("youtube-phone"))
+        let videos = YouTube.videos(html: try page("youtube-phone"))
         let found = Highlights.pick(videos, away: "Vikings", home: "Patriots", season: 2026, week: 14, round: nil)
         #expect(found?.id == "79_H9Smw_rM")
         #expect(found?.url.absoluteString == "https://www.youtube.com/watch?v=79_H9Smw_rM")
@@ -40,7 +41,7 @@ private func page(_ name: String) throws -> String {
     }
 
     @Test func theWeekCounts() throws {
-        let videos = Highlights.videos(html: try page("youtube-phone"))
+        let videos = YouTube.videos(html: try page("youtube-phone"))
         // The same teams in another week, or another season: not this video.
         #expect(Highlights.pick(videos, away: "Vikings", home: "Patriots", season: 2026, week: 1, round: nil) == nil)
         #expect(Highlights.pick(videos, away: "Vikings", home: "Patriots", season: 2025, week: 14, round: nil) == nil)
@@ -51,7 +52,7 @@ private func page(_ name: String) throws -> String {
     }
 
     @Test func aJavaScriptStringBackToWhatItSays() {
-        #expect(Highlights.unescape(#"\x7b\x22a\x22:\x22b \\\x22c\\\x22\x22\x7d"#) == #"{"a":"b \"c\""}"#)
-        #expect(Highlights.unescape(#"it\x27s & more"#) == "it's & more")
+        #expect(YouTube.unescape(#"\x7b\x22a\x22:\x22b \\\x22c\\\x22\x22\x7d"#) == #"{"a":"b \"c\""}"#)
+        #expect(YouTube.unescape(#"it\x27s & more"#) == "it's & more")
     }
 }

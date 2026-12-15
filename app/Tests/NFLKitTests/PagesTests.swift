@@ -1,11 +1,12 @@
 import Foundation
 import NBAKit
 import Testing
+@testable import LeagueKit
 @testable import NFLKit
 
 @Suite struct NFLTeamPageTests {
-    private func page() throws -> NFLTeamPage {
-        NFLTeamPage(id: "16", info: try fixture("team"), roster: try fixture("team-roster"), schedules: [try fixture("team-schedule")])
+    private func page() throws -> ClubPage {
+        ClubPage(id: "16", info: try fixture("team"), roster: try fixture("team-roster"), schedules: [try fixture("team-schedule")])
     }
 
     @Test func whoTheTeamIs() throws {
@@ -48,8 +49,8 @@ import Testing
 }
 
 @Suite struct NFLPlayerTests {
-    private func player() throws -> NFLPlayer {
-        NFLPlayer(id: "4262921", bio: try fixture("athlete"), overview: try fixture("athlete-overview"),
+    private func player() throws -> AthleteCard {
+        AthleteCard(id: "4262921", bio: try fixture("athlete"), overview: try fixture("athlete-overview"),
                   stats: try fixture("athlete-stats"), gamelog: try fixture("athlete-gamelog"))
     }
 
@@ -63,13 +64,13 @@ import Testing
         #expect(player.draft == "2020: Rd 1, Pk 22 (MIN)")
         #expect(player.experience == "7th Season")
         #expect(player.status == "Active")
-        #expect(player.awards.first == NFLAward(name: "Offensive Player of the Year", seasons: ["2022"]))
+        #expect(player.awards.first == AthleteAward(name: "Offensive Player of the Year", seasons: ["2022"]))
     }
 
     @Test func hisSeason() throws {
         let player = try player()
         #expect(player.highlightsTitle == "2026 regular season stats")
-        #expect(player.highlights.first == NFLHighlight(label: "Receptions", value: "75", rank: "8th"))
+        #expect(player.highlights.first == AthleteHighlight(label: "Receptions", value: "75", rank: "8th"))
         #expect(player.highlights.count >= 3)
     }
 
@@ -99,9 +100,9 @@ import Testing
     }
 
     @Test func whatALineOfTotalsSays() {
-        #expect(NFLPlayer.meaningful(["106", "654", "991"]))
-        #expect(!NFLPlayer.meaningful(["106", "0-0", "0.0", "0"]))
-        #expect(!NFLPlayer.meaningful(["106", "-", "-"]))
+        #expect(AthleteCard.meaningful(["106", "654", "991"]))
+        #expect(!AthleteCard.meaningful(["106", "0-0", "0.0", "0"]))
+        #expect(!AthleteCard.meaningful(["106", "-", "-"]))
     }
 }
 
@@ -130,7 +131,7 @@ import Testing
 
 @Suite struct NFLSearchTests {
     @Test func onlyTheNFL() throws {
-        let results = NFLSearch.parse(try fixture("search"))
+        let results = LeagueSearch.parse(try fixture("search"), league: "nfl")
         #expect(results.first?.name == "Justin Jefferson")
         #expect(results.first?.target == "4262921")
         #expect(results.first?.subtitle == "Minnesota Vikings")
@@ -139,7 +140,7 @@ import Testing
     }
 
     @Test func aQueryNeedsTwoLetters() {
-        #expect(NFLSearch.url("j") == nil)
-        #expect(NFLSearch.url("justin jefferson")?.absoluteString.hasSuffix("query=justin%20jefferson") == true)
+        #expect(LeagueSearch.url("j") == nil)
+        #expect(LeagueSearch.url("justin jefferson")?.absoluteString.hasSuffix("query=justin%20jefferson") == true)
     }
 }

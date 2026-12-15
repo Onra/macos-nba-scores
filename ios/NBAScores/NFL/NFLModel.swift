@@ -1,3 +1,4 @@
+import LeagueKit
 import NBAKit
 import NFLKit
 import Observation
@@ -30,7 +31,7 @@ enum NFLRoute: Hashable {
 
 /// Everything the app shows of the NFL: the games by week, the standings, the pages.
 @MainActor @Observable
-final class NFLModel {
+final class NFLModel: LeagueStore {
     // Scores
     /// The weeks of the season: preseason, regular season, playoffs.
     private(set) var weeks: [NFLWeek] = []
@@ -49,19 +50,8 @@ final class NFLModel {
     // Pages
     private(set) var boxes: [String: NFLBox] = [:]
     private(set) var failedBoxes: Set<String> = []
-    /// The news of the league, for the top of this week's scores.
-    private(set) var headlines: [Article] = []
-    /// The articles that go with a game, by ESPN's id of the game.
-    private(set) var articles: [String: [Article]] = [:]
     private(set) var standings: [Int: NFLStandings] = [:]
     private(set) var failedStandings: Set<Int> = []
-    /// The 32 teams of today, by ESPN id.
-    private(set) var teams: [String: TeamRef] = [:]
-    private(set) var teamList: [TeamRef] = []
-    private(set) var teamPages: [String: NFLTeamPage] = [:]
-    private(set) var failedTeams: Set<String> = []
-    private(set) var players: [String: NFLPlayer] = [:]
-    private(set) var failedPlayers: Set<String> = []
     /// The playoffs of a season, round by round.
     private(set) var playoffs: [Int: [NFLRound]] = [:]
     private(set) var failedPlayoffs: Set<Int> = []
@@ -76,6 +66,10 @@ final class NFLModel {
     var leaderStat = NFLLeaderStat.passingYards
 
     private let library = NFLLibrary()
+
+    init() {
+        super.init(sport: .nfl, league: .nfl)
+    }
 
     // MARK: Scores
 
@@ -196,7 +190,7 @@ final class NFLModel {
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "probe") { Probe.write("recap of \(id): \(video?.absoluteString ?? "not found, search for \(query)")") }
         #endif
-        if let url = video ?? Highlights.search(query) { await UIApplication.shared.open(url) }
+        if let url = video ?? YouTube.search(query) { await UIApplication.shared.open(url) }
     }
 
     // MARK: Games
@@ -218,47 +212,15 @@ final class NFLModel {
         let sides = [box.away.team, box.home.team]
         var others: [Article] = []
         if let date = box.date, abs(date.timeIntervalSinceNow) < 5 * 86400 {
-            async let away = library.news(team: sides[0].id)
-            async let home = library.news(team: sides[1].id)
+            async let away = shared.news(team: sides[0].id)
+            async let home = shared.news(team: sides[1].id)
             others = await away + home
         }
         let nicknames = Dictionary(sides.map { ($0.id, $0.nick) }, uniquingKeysWith: { a, _ in a })
         articles[id] = News.forGame(own: box.article, others: others, tipoff: box.date, nicknames: nicknames)
     }
 
-    func fetchHeadlines() async {
-        let list = await library.headlines()
-        if !list.isEmpty { headlines = list }
-    }
-
     // MARK: Teams and standings
-
-    func fetchTeams() async {
-        let list = await library.teams()
-        if !list.isEmpty {
-            teamList = list
-            teams = Dictionary(list.map { ($0.id, $0) }) { first, _ in first }
-        }
-    }
-
-    func fetchTeam(_ id: String, force: Bool = false) async {
-        if let page = await library.team(id, force: force) {
-            teamPages[id] = page
-            failedTeams.remove(id)
-        } else if teamPages[id] == nil {
-            failedTeams.insert(id)
-        }
-    }
-
-    func fetchPlayer(_ id: String, force: Bool = false) async {
-        if !force, players[id] != nil { return }
-        if let player = await library.player(id, force: force) {
-            players[id] = player
-            failedPlayers.remove(id)
-        } else if players[id] == nil {
-            failedPlayers.insert(id)
-        }
-    }
 
     /// The best players of a season on a figure. The season being played is asked for by no number.
     func fetchLeaders(_ stat: NFLLeaderStat, season: Int, force: Bool = false) async {
@@ -284,13 +246,6 @@ final class NFLModel {
         }
     }
 
-    func search(_ text: String) async -> [SearchResult] {
-        await library.search(text)
-    }
-
-    func colors(team id: String) -> TeamColors {
-        TeamColors(teams[id]) ?? .neutral
-    }
 
     /// The standings of a season, by the year it starts.
     func fetchStandings(_ season: Int, force: Bool = false) async {

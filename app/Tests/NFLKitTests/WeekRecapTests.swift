@@ -1,6 +1,7 @@
 import Foundation
 import NBAKit
 import Testing
+@testable import LeagueKit
 @testable import NFLKit
 
 @Suite struct WeekRecapTests {

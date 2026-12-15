@@ -8,15 +8,22 @@ let package = Package(
     platforms: [.macOS("26.0"), .iOS("26.0")],
     products: [
         .library(name: "NBAKit", targets: ["NBAKit"]),
+        .library(name: "LeagueKit", targets: ["LeagueKit"]),
         .library(name: "NFLKit", targets: ["NFLKit"]),
+        .library(name: "MLBKit", targets: ["MLBKit"]),
     ],
     targets: [
         // Data: ESPN parsing and formatting, no UI.
         .target(name: "NBAKit"),
-        // The NFL, on what NBAKit has of ESPN: its lenient JSON, its fetches, its cache, its articles.
-        .target(name: "NFLKit", dependencies: ["NBAKit"]),
+        // What ESPN gives the same way for every league (a team, a player, the news, the search), on
+        // what NBAKit has of ESPN: its lenient JSON, its fetches, its cache, its articles.
+        .target(name: "LeagueKit", dependencies: ["NBAKit"]),
+        // The NFL and MLB: what each league has of its own.
+        .target(name: "NFLKit", dependencies: ["NBAKit", "LeagueKit"]),
+        .target(name: "MLBKit", dependencies: ["NBAKit", "LeagueKit"]),
         .executableTarget(name: "NBAScores", dependencies: ["NBAKit"]),
         .testTarget(name: "NBAScoresTests", dependencies: ["NBAKit"], resources: [.copy("Fixtures")]),
-        .testTarget(name: "NFLKitTests", dependencies: ["NFLKit"], resources: [.copy("Fixtures")]),
+        .testTarget(name: "NFLKitTests", dependencies: ["NFLKit", "LeagueKit"], resources: [.copy("Fixtures")]),
+        .testTarget(name: "MLBKitTests", dependencies: ["MLBKit", "LeagueKit"], resources: [.copy("Fixtures")]),
     ]
 )

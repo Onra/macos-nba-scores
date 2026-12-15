@@ -2,7 +2,7 @@ import Foundation
 import NBAKit
 
 /// A figure of a player's season, with his rank in the league: "929", "Rec. Yards", "11th".
-public struct NFLHighlight: Identifiable, Hashable, Codable, Sendable {
+public struct AthleteHighlight: Identifiable, Hashable, Codable, Sendable {
     public var label = ""
     public var value = ""
     public var rank = ""
@@ -10,7 +10,7 @@ public struct NFLHighlight: Identifiable, Hashable, Codable, Sendable {
 }
 
 /// A season of a player in one of his tables.
-public struct NFLSeasonLine: Identifiable, Hashable, Codable, Sendable {
+public struct CareerLine: Identifiable, Hashable, Codable, Sendable {
     public var season = 0
     /// The team's ESPN id, for its logo, and its abbreviation.
     public var teamID = ""
@@ -27,17 +27,17 @@ public struct NFLSeasonLine: Identifiable, Hashable, Codable, Sendable {
 }
 
 /// One table of a player's career: his passing, his rushing, his receiving…
-public struct NFLCareerTable: Identifiable, Hashable, Codable, Sendable {
+public struct CareerTable: Identifiable, Hashable, Codable, Sendable {
     public var name = ""
     public var title = ""
     public var labels: [String] = []
-    public var seasons: [NFLSeasonLine] = []
+    public var seasons: [CareerLine] = []
     public var totals: [String] = []
     public var id: String { name }
 }
 
 /// A game of a player's season.
-public struct NFLLogGame: Identifiable, Hashable, Codable, Sendable {
+public struct AthleteGame: Identifiable, Hashable, Codable, Sendable {
     public var id = ""
     public var week = 0
     public var date: Date?
@@ -51,7 +51,7 @@ public struct NFLLogGame: Identifiable, Hashable, Codable, Sendable {
     public var values: [String] = []
 }
 
-public struct NFLAward: Identifiable, Hashable, Codable, Sendable {
+public struct AthleteAward: Identifiable, Hashable, Codable, Sendable {
     public var name = ""
     /// "2022", or "2021, 2023"
     public var seasons: [String] = []
@@ -59,7 +59,7 @@ public struct NFLAward: Identifiable, Hashable, Codable, Sendable {
 }
 
 /// A player's card: who he is, his season, his games, his career.
-public struct NFLPlayer: Hashable, Codable, Sendable {
+public struct AthleteCard: Hashable, Codable, Sendable {
     public var id = ""
     public var name = ""
     public var jersey = ""
@@ -82,11 +82,11 @@ public struct NFLPlayer: Hashable, Codable, Sendable {
     public var active = true
     /// "2026 regular season stats"
     public var highlightsTitle = ""
-    public var highlights: [NFLHighlight] = []
-    public var career: [NFLCareerTable] = []
+    public var highlights: [AthleteHighlight] = []
+    public var career: [CareerTable] = []
     public var logLabels: [String] = []
-    public var log: [NFLLogGame] = []
-    public var awards: [NFLAward] = []
+    public var log: [AthleteGame] = []
+    public var awards: [AthleteAward] = []
 
     public init() {}
 
@@ -112,24 +112,24 @@ public struct NFLPlayer: Hashable, Codable, Sendable {
         status = a["injuries"][0]["status"].string ?? a["status"]["name"].text
         highlightsTitle = a["statsSummary"]["displayName"].text
         highlights = a["statsSummary"]["statistics"].array.map {
-            NFLHighlight(label: $0["shortDisplayName"].string ?? $0["displayName"].text, value: $0["displayValue"].text,
+            AthleteHighlight(label: $0["shortDisplayName"].string ?? $0["displayName"].text, value: $0["displayValue"].text,
                          rank: $0["rankDisplayValue"].text)
         }
         awards = (overview?["awards"].array ?? []).map {
-            NFLAward(name: $0["name"].text.replacingOccurrences(of: "NFL ", with: ""), seasons: $0["seasons"].array.map(\.text))
+            AthleteAward(name: $0["name"].text.replacingOccurrences(of: "NFL ", with: ""), seasons: $0["seasons"].array.map(\.text))
         }
 
         // The tables that say something of him: a receiver has thrown a pass or two, not kicked a field goal.
         let slugs = stats?["teams"].raw as? [String: Any] ?? [:]
-        career = Array((stats?["categories"].array ?? []).compactMap { category -> NFLCareerTable? in
+        career = Array((stats?["categories"].array ?? []).compactMap { category -> CareerTable? in
             let totals = category["totals"].array.map(\.text)
-            guard NFLPlayer.meaningful(totals) else { return nil }
+            guard AthleteCard.meaningful(totals) else { return nil }
             let seasons = category["statistics"].array.map { line in
                 let team = JSON(slugs[line["teamSlug"].text])
-                return NFLSeasonLine(season: line["season"]["year"].int ?? 0, teamID: line["teamId"].text,
+                return CareerLine(season: line["season"]["year"].int ?? 0, teamID: line["teamId"].text,
                                      team: team["abbreviation"].text, values: line["stats"].array.map(\.text))
             }
-            return NFLCareerTable(name: category["name"].text, title: category["displayName"].text,
+            return CareerTable(name: category["name"].text, title: category["displayName"].text,
                                   labels: category["labels"].array.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) },
                                   seasons: seasons, totals: totals)
         }.prefix(3))
@@ -139,7 +139,7 @@ public struct NFLPlayer: Hashable, Codable, Sendable {
         let regular = gamelog?["seasonTypes"].array.first { $0["displayName"].text.contains("Regular") } ?? gamelog?["seasonTypes"][0]
         log = (regular?["categories"][0]["events"].array ?? []).map { line in
             let e = events[line["eventId"].text]
-            return NFLLogGame(id: line["eventId"].text, week: e["week"].int ?? 0, date: Game.tipoff(e["gameDate"].text),
+            return AthleteGame(id: line["eventId"].text, week: e["week"].int ?? 0, date: Game.tipoff(e["gameDate"].text),
                               atHome: e["atVs"].text != "@", opp: e["opponent"]["abbreviation"].text,
                               oppLogo: URL(string: e["opponent"]["logo"].text), result: e["gameResult"].text,
                               score: e["score"].text, values: line["stats"].array.map(\.text))

@@ -70,6 +70,8 @@ enum Route: Hashable {
     case college(CollegeKey)
     /// A page of the NFL.
     case nfl(NFLRoute)
+    /// A page of Major League Baseball.
+    case mlb(MLBRoute)
 }
 
 /// A team's season, by the year it ends; 0 for the current one.
