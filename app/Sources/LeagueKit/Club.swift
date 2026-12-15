@@ -109,6 +109,11 @@ public struct ClubPage: Hashable, Codable, Sendable {
         }
     }
 
+    /// The games of one of ESPN's schedules of a team, seen from that team, in the order they are played.
+    public static func games(_ schedule: JSON, team id: String) -> [ClubGame] {
+        schedule["events"].array.map { game($0, team: id) }.sorted { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) }
+    }
+
     static func game(_ e: JSON, team id: String) -> ClubGame {
         let comp = e["competitions"][0]
         var game = ClubGame(id: e["id"].text, week: e["week"]["number"].int ?? 0, weekText: e["week"]["text"].text,

@@ -48,6 +48,9 @@ final class MLBModel: LeagueStore {
     private(set) var failedBoxes: Set<String> = []
     private(set) var standings: [Int: MLBStandings] = [:]
     private(set) var failedStandings: Set<Int> = []
+    /// The playoff games of a season's twelve seeds, by ESPN's id of the team: what its tree is made of.
+    private(set) var playoffGames: [Int: [String: [ClubGame]]] = [:]
+    private(set) var failedPlayoffs: Set<Int> = []
     private(set) var leaders: [MLBLeaderKey: [Leader]] = [:]
     private(set) var failedLeaders: Set<MLBLeaderKey> = []
 
@@ -229,6 +232,21 @@ final class MLBModel: LeagueStore {
             failedStandings.remove(season)
         } else if standings[season] == nil {
             failedStandings.insert(season)
+        }
+    }
+
+    /// The playoffs of a season: its standings, for the seeds, then the playoff games of the seeded teams.
+    func fetchPlayoffs(_ season: Int, force: Bool = false) async {
+        guard season > 0 else { return }
+        if standings[season] == nil || force { await fetchStandings(season, force: force) }
+        guard let table = standings[season] else { return }
+        if !force, playoffGames[season] != nil, season < statsSeason { return }
+        let over = season < self.season || season < statsSeason
+        if let games = await shared.playoffGames(teams: MLBBracket.teams(table), season: season, final: over && !force) {
+            playoffGames[season] = games
+            failedPlayoffs.remove(season)
+        } else if playoffGames[season] == nil {
+            failedPlayoffs.insert(season)
         }
     }
 

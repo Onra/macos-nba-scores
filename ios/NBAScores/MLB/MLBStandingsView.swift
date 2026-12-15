@@ -27,14 +27,12 @@ struct MLBStandingsView: View {
                     LoadingView(failed: !mlb.failedDays.isEmpty) { await mlb.fetchCurrent() }
                 } else if table == .players {
                     MLBLeadersView(season: season)
+                } else if table == .playoffs {
+                    playoffs(season)
                 } else {
                     Group {
                         if let standings = mlb.standings[season] {
-                            switch table {
-                            case .division: divisions(standings)
-                            case .wildCard: wildCards(standings)
-                            default: picture(standings)
-                            }
+                            if table == .division { divisions(standings) } else { wildCards(standings) }
                             legend(standings)
                         } else {
                             LoadingView(failed: mlb.failedStandings.contains(season)) { await mlb.fetchStandings(season, force: true) }
@@ -60,6 +58,8 @@ struct MLBStandingsView: View {
         guard season > 0 else { return }
         if table == .players {
             await mlb.fetchLeaders(mlb.leaderStat, season: season, force: force)
+        } else if table == .playoffs {
+            await mlb.fetchPlayoffs(season, force: force)
         } else {
             await mlb.fetchStandings(season, force: force)
         }
@@ -136,64 +136,61 @@ struct MLBStandingsView: View {
 
     // MARK: Playoffs
 
-    /// The playoffs as the standings seed them: in each league the two best division winners wait, the
-    /// third hosts the last wild card and the first wild card hosts the second, in a series of three.
-    @ViewBuilder private func picture(_ standings: MLBStandings) -> some View {
-        Text(season < mlb.statsSeason || mlb.statsSeason < mlb.season ? "As the regular season ended" : "If the season ended today")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 4)
-        ForEach(standings.leagues) { league in
-            let seeds = league.leaders + league.wildCard.prefix(MLBLeague.wildCards).map(\.standing)
-            if seeds.count == MLBLeague.playoffSpots {
-                VStack(alignment: .leading, spacing: 0) {
-                    Caption("\(league.name) · Wild card series").padding(.bottom, 6)
-                    seedRow(1, seeds[0], note: "Waits in the division series")
-                    Divider()
-                    seedRow(2, seeds[1], note: "Waits in the division series")
-                    Divider()
-                    ForEach([(2, 5), (3, 4)], id: \.0) { pair in
-                        HStack(spacing: 6) {
-                            seedRow(pair.1 + 1, seeds[pair.1], note: nil)
-                            Text("@").font(.footnote).foregroundStyle(.tertiary)
-                            seedRow(pair.0 + 1, seeds[pair.0], note: nil)
-                        }
-                        if pair.0 != 3 { Divider() }
-                    }
+    /// The playoffs as a tree: the wild card series, which the two best division winners of each league
+    /// skip, the division series, the championship series and the World Series. Until a game of them is
+    /// scheduled, the tree is what the standings give, with under it who still chases a place.
+    @ViewBuilder private func playoffs(_ season: Int) -> some View {
+        if season < MLBBracket.firstSeason {
+            ContentUnavailableView("No tree before \(String(MLBBracket.firstSeason))", systemImage: "trophy",
+                                   description: Text("The playoffs had fewer teams and other rounds then."))
+                .padding(.top, 30)
+        } else if let standings = mlb.standings[season], let games = mlb.playoffGames[season] {
+            let tree = MLBBracket.tree(standings: standings, games: games)
+            VStack(spacing: 14) {
+                if tree.projected {
+                    Text("If the season ended today")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Theme.margin + 4)
                 }
-                .card()
-                let chasing = league.wildCard.dropFirst(MLBLeague.wildCards).filter { $0.standing.clincher != "e" }
-                if !chasing.isEmpty {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Caption("\(league.name) · In the hunt").padding(.bottom, 6)
-                        ForEach(Array(chasing)) { entry in
-                            seedRow(nil, entry.standing, note: "\(entry.behind) back")
-                            if entry.id != chasing.last?.id { Divider() }
-                        }
-                    }
-                    .card()
-                }
+                PlayoffTreeView(tree: tree, halves: standings.leagues.map(\.name)).environment(mlb as LeagueStore)
+                if tree.projected { hunt(standings).padding(.horizontal, Theme.margin) }
             }
+        } else {
+            LoadingView(failed: mlb.failedPlayoffs.contains(season) || mlb.failedStandings.contains(season)) {
+                await mlb.fetchPlayoffs(season, force: true)
+            }
+            .padding(.horizontal, Theme.margin)
         }
     }
 
-    private func seedRow(_ seed: Int?, _ line: MLBStanding, note: String?) -> some View {
-        PaneLink(value: Route.mlb(.team(line.team.id))) {
-            HStack(spacing: 8) {
-                if let seed {
-                    Text("\(seed)").font(.footnote).monospacedDigit().foregroundStyle(.secondary).frame(width: 14, alignment: .trailing)
+    /// The teams outside the six of each league that can still get in.
+    @ViewBuilder private func hunt(_ standings: MLBStandings) -> some View {
+        ForEach(standings.leagues) { league in
+            let chasing = league.wildCard.dropFirst(MLBLeague.wildCards).filter { $0.standing.clincher != "e" }
+            if !chasing.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    Caption("\(league.name) · In the hunt").padding(.bottom, 6)
+                    ForEach(Array(chasing)) { entry in
+                        PaneLink(value: Route.mlb(.team(entry.standing.team.id))) {
+                            HStack(spacing: 8) {
+                                Logo(url: entry.standing.team.logo, size: 26)
+                                Text(entry.standing.team.shortName ?? entry.standing.team.name).font(.subheadline.weight(.medium)).lineLimit(1)
+                                Text(entry.standing.record).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                                Spacer(minLength: 0)
+                                Text("\(entry.behind) back").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 9)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        if entry.id != chasing.last?.id { Divider() }
+                    }
                 }
-                Logo(url: line.team.logo, size: 26)
-                Text(note == nil ? line.team.abbr : line.team.shortName ?? line.team.name).font(.subheadline.weight(.medium)).lineLimit(1)
-                Text(line.record).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                if let note { Text(note).font(.caption).monospacedDigit().foregroundStyle(.secondary).lineLimit(1) }
+                .card()
             }
-            .padding(.vertical, 9)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
     }
 
     /// What the letters beside a team say, when one is there to explain.

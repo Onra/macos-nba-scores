@@ -1,3 +1,4 @@
+import LeagueKit
 import NBAKit
 import NFLKit
 import SwiftUI
@@ -40,7 +41,7 @@ struct NFLStandingsView: View {
                         }
                         .padding(.horizontal, Theme.margin)
                     case .playoffs:
-                        NFLPlayoffsView(season: season).padding(.horizontal, Theme.margin)
+                        NFLPlayoffsView(season: season)
                     case .players:
                         NFLLeadersView(season: season)
                     }
@@ -171,90 +172,62 @@ struct NFLStandingsView: View {
     }
 }
 
-/// The playoffs of a season: round by round once they are played, and before that the picture of the
-/// race: who would be in today, who would meet whom, and who still chases a place.
+/// The playoffs of a season as a tree: the wild card round, where the best team of each conference rests,
+/// the divisional round, the championships and the Super Bowl. Until a game of them has its teams, the
+/// tree is what the standings give today, with under it who still chases a place.
 struct NFLPlayoffsView: View {
     let season: Int
     @Environment(NFLModel.self) private var nfl
 
     var body: some View {
-        // ESPN lists the games of the playoffs months ahead, between teams to be known: a round shows
-        // once one of its teams is.
-        let rounds = (nfl.playoffs[season] ?? []).filter { round in
-            round.games.contains { $0.game.away.team.abbr != "TBD" || $0.game.home.team.abbr != "TBD" }
-        }
-        if !rounds.isEmpty {
-            VStack(spacing: 10) {
-                // The latest round first while the playoffs are played, as that is what is looked for.
-                ForEach(rounds.reversed()) { round in
-                    SectionTitle(round.label).padding(.top, 8)
-                    ForEach(round.games) { NFLGameCard(game: $0) }
+        if let standings = nfl.standings[season], nfl.playoffs[season] != nil || nfl.failedPlayoffs.contains(season) {
+            let tree = NFLBracket.tree(rounds: nfl.playoffs[season] ?? [], standings: standings)
+            VStack(spacing: 14) {
+                if tree.projected {
+                    Text("If the season ended today")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Theme.margin + 4)
                 }
+                PlayoffTreeView(tree: tree, halves: standings.conferences.map(\.name)).environment(nfl as LeagueStore)
+                if tree.projected { hunt(standings).padding(.horizontal, Theme.margin) }
             }
-        } else if let standings = nfl.standings[season], nfl.playoffs[season] != nil || nfl.failedPlayoffs.contains(season) {
-            picture(standings)
         } else {
             LoadingView(failed: nfl.failedPlayoffs.contains(season) && nfl.failedStandings.contains(season)) {
                 await nfl.fetchStandings(season, force: true)
                 await nfl.fetchPlayoffs(season, force: true)
             }
+            .padding(.horizontal, Theme.margin)
         }
     }
 
-    @ViewBuilder private func picture(_ standings: NFLStandings) -> some View {
-        VStack(spacing: 14) {
-            Text("If the season ended today")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 4)
-            ForEach(standings.conferences) { conference in
-                let seeds = conference.seeds
-                if seeds.count >= NFLConference.playoffSpots {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Caption("\(conference.name) · Wild card round").padding(.bottom, 6)
-                        seedRow(seeds[0], note: "Week of rest")
-                        Divider()
-                        ForEach([(1, 6), (2, 5), (3, 4)], id: \.0) { pair in
-                            HStack(spacing: 6) {
-                                seedRow(seeds[pair.1], note: nil)
-                                Text("@").font(.footnote).foregroundStyle(.tertiary)
-                                seedRow(seeds[pair.0], note: nil)
+    /// The teams outside the seven of each conference that can still get in.
+    @ViewBuilder private func hunt(_ standings: NFLStandings) -> some View {
+        ForEach(standings.conferences) { conference in
+            let chasing = conference.seeds.dropFirst(NFLConference.playoffSpots).filter { $0.clincher != "e" }
+            if !chasing.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    Caption("\(conference.name) · In the hunt").padding(.bottom, 6)
+                    ForEach(Array(chasing)) { line in
+                        PaneLink(value: Route.nfl(.team(line.team.id))) {
+                            HStack(spacing: 8) {
+                                Text("\(line.seed)").font(.footnote).monospacedDigit().foregroundStyle(.secondary).frame(width: 18, alignment: .trailing)
+                                Logo(url: line.team.logo, size: 26)
+                                Text(line.team.shortName ?? line.team.name).font(.subheadline.weight(.medium)).lineLimit(1)
+                                Spacer(minLength: 0)
+                                Text(line.record).font(.footnote).monospacedDigit().foregroundStyle(.secondary)
                             }
-                            if pair.0 != 3 { Divider() }
+                            .padding(.vertical, 9)
+                            .contentShape(.rect)
                         }
-                    }
-                    .card()
-                    let chasing = seeds.dropFirst(NFLConference.playoffSpots).filter { $0.clincher != "e" }
-                    if !chasing.isEmpty {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Caption("\(conference.name) · In the hunt").padding(.bottom, 6)
-                            ForEach(Array(chasing)) { line in
-                                seedRow(line, note: line.record)
-                                if line.id != chasing.last?.id { Divider() }
-                            }
-                        }
-                        .card()
+                        .buttonStyle(.plain)
+                        if line.id != chasing.last?.id { Divider() }
                     }
                 }
+                .card()
             }
         }
-    }
-
-    private func seedRow(_ line: NFLStanding, note: String?) -> some View {
-        PaneLink(value: Route.nfl(.team(line.team.id))) {
-            HStack(spacing: 8) {
-                Text("\(line.seed)").font(.footnote).monospacedDigit().foregroundStyle(.secondary).frame(width: 18, alignment: .trailing)
-                Logo(url: line.team.logo, size: 26)
-                Text(note == nil ? line.team.abbr : line.team.shortName ?? line.team.name).font(.subheadline.weight(.medium)).lineLimit(1)
-                if note == nil { Text(line.record).font(.caption).monospacedDigit().foregroundStyle(.secondary) }
-                Spacer(minLength: 0)
-                if let note { Text(note).font(.footnote).monospacedDigit().foregroundStyle(.secondary) }
-            }
-            .padding(.vertical, 9)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 }
 

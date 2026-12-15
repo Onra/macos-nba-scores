@@ -78,6 +78,29 @@ public struct LeagueLibrary: Sendable {
         return page
     }
 
+    /// The playoff games of some teams in a season, by ESPN's id of the team. A season that is over
+    /// (`final`) is kept for good; one being played, for five minutes.
+    public func playoffGames(teams ids: [String], season: Int, final: Bool) async -> [String: [ClubGame]]? {
+        let key = key("playoff-games-\(season)")
+        let cached = cache.load([String: [ClubGame]].self, key)
+        if let cached, final && !cached.value.isEmpty || cached.age < 300 { return cached.value }
+        let found = await withTaskGroup(of: (String, [ClubGame]?).self) { group -> [String: [ClubGame]] in
+            for id in ids {
+                group.addTask {
+                    let url = URL(string: "\(league.site)/teams/\(id)/schedule?seasontype=3&season=\(season)")!
+                    return (id, await web.optionalJSON(url, timeout: 10).map { ClubPage.games($0, team: id) })
+                }
+            }
+            var found: [String: [ClubGame]] = [:]
+            for await (id, games) in group { if let games { found[id] = games } }
+            return found
+        }
+        // Some of the schedules missing: what was kept is better than a tree with holes.
+        guard found.count == ids.count else { return cached?.value }
+        cache.save(found, key)
+        return found
+    }
+
     // MARK: Players
 
     /// A player's card, kept for 15 minutes.
