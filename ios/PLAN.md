@@ -77,10 +77,10 @@ The iPhone Duo folds like a book. A probe in the app (`./probe.sh`) says what th
 
 ### Several sports in one app
 
-Decided on 2026-12-15: the app follows the American leagues: the NBA, the NFL and MLB, the NHL later.
+Decided on 2026-12-15: the app follows the four American leagues: the NBA, the NFL, MLB and the NHL.
 
 - **Each sport is an app of its own inside this one**: the same three tabs (Scores, Standings, Search), which are the sport's on screen, with its own pages, its own favourites and recent searches (ESPN numbers the teams of each league from 1), and its own colour: the orange of a basketball for the NBA, a blue for the NFL. A sport finds its pages again where they were left.
-- **The first screen asks which sports are followed**, one or more among the four; the NHL is shown as "Soon" and can't be picked. The app can't be entered without a sport.
+- **The first screen asks which sports are followed**, one or more among the four. The app can't be entered without a sport.
 - **The sport is changed from a round button at the top of each tab**, beside the no-spoiler switch on the scores and beside the season on the standings: it shows the symbol of the sport on screen and opens a menu of the sports followed, with "Edit sports" under them, which opens the first screen again. Picking a sport turns the whole app to it, on the tab it is on (from the NBA's standings to the NFL's). The Scores tab shows the sport's symbol too. On the search the button is in the bar, which the keyboard's search field covers while it is typed in.
 - **Tried and dropped**, in this order. A hold on the Scores tab, from which the sports rose: SwiftUI gives no hold on a tab, so it was had with a gesture on the window that found the tab in the system's bar by its accessibility name; it worked in the simulators under the UI tests, which turn accessibility on, and not on the user's iPhone, and it was invisible to who did not know it. Then a bar of the sports above the tabs (the system's accessory of a tab bar): it worked, and the user found it too big on the screen.
 - **No-spoiler mode is one switch for every sport.**
@@ -120,6 +120,19 @@ Added on 2026-12-15, in the off-season, on the NFL's model, with what baseball h
 - **The playoffs as a tree**, the same component: the wild card series, which the two best division winners of each league skip (a card each, with "Bye"), the division series, the championship series and the World Series, the American League on top. Baseball does not seed again: 1 meets the winner of 4 and 5, 2 the winner of 3 and 6. A tie is a series: its figures are the wins, its line "MIL wins 4-1" or "TB leads 2-1" with the day of the next game, and it opens its latest game, or its next. ESPN refuses a range of days for baseball, so the series are read from the playoff schedules of the twelve seeded teams (twelve requests, kept for good once the season is over), each series being a team's games against one opponent. Checked against the 2026 playoffs. The tree starts in 2022, when the playoffs took this shape; before that the page says so.
 - **Not done**: a page of a series with its games; the figures two teams are compared on before a game, which ESPN does not send with it. **Not seen**, the season being over: a game being played, a game to come with its starters, a doubleheader.
 
+### NHL
+
+Added on 2026-12-15, in season, on the model of MLB, with what hockey has of its own.
+
+- **Scores go by the day**, with ESPN's East Coast days, which it lists as it lists the NBA's game days. The leagues whose scores go by the day (MLB, the NHL) share their store (`DailyStore`) and their scores screen (`DayScoresView`). In summer, when ESPN's "today" is the first day of the next season, the scores open on the last day that had games, as baseball's do in winter; that was written and not seen, the season being on.
+- **A game's card** has, once it is over, the goalies it is put down to with their saves. "Final/OT" and "Final/SO" say how far it went. Marks: "Early face-off" and "Top teams".
+- **A game's page**, in two parts. Recap: the goals period by period (an "OT" and an "SO" column when it went there), each goal with its scorer, its assists, the score then and "PP" or "SH" when a team was a man up or down, the goalies of the decision, the figures of the two teams (shots, power play as goals out of chances, faceoffs, hits, blocked shots, penalty minutes), the articles, the arena. Box score: each team's forwards, defense and goalies.
+- **Standings**, four tables, in points (two a win, one a loss in overtime or in a shootout). Division: the four divisions. Wild Card: each conference as the playoffs take it, the first three of each division then the others by points with a line under the second. Playoffs: the tree. Players: eight rankings, five for the skaters and three for the goalies; the goals-against average is left out, as ESPN's table ranks every skater at zero on it.
+- **The playoffs as a tree**: two rounds inside each division (its winner against a wild card, its second against its third), the conference finals and the Stanley Cup final, every series the best of seven. The better of a conference's two division winners takes the second wild card; once the playoffs are played, a winner's wild card is the team it played first. Read from the playoff schedules of the sixteen teams, as baseball's. Checked against the 2026 playoffs.
+- **A team's page**, **a player's card**, **the search** and **the recap** as baseball's; the league's highlights are titled "Devils vs. Bruins | NHL Highlights | Dec 12, 2026".
+- **The day in brief**: the skaters with two points or more (a hat trick is said), the shutouts, the three goalies with the most saves, the games that went to overtime or a shootout, the one-goal games, the widest win from four goals, and every result.
+- **Not done**: the win probability (ESPN sends none for hockey), the penalties, the three stars, the shots by period, the figures two teams are compared on before a game. **Not seen**: a game being played, a game to come, a playoff series being played.
+
 ### Brackets (v1.5), FotMob-style
 
 - Rounds are horizontally paged columns: first round, conference semifinals, conference finals, Finals.
@@ -133,7 +146,7 @@ Added on 2026-12-15, in the off-season, on the NFL's model, with what baseball h
 | --- | --- |
 | **v1** | Scores of the day and navigation through the season, box score with win probability, full player card (bio, imperial and metric sizes, season/playoffs/career stats with arrows, salaries including future options, titles, awards, career, injury with estimated return date, Retired / Free agent), team page (record, coach, roster with injuries, games of the season), search, regular-season standings, favourites |
 | **v1.5** | NBA Cup and playoffs with the brackets, past seasons included; coach pages; colleges with the map of the United States; award voting. Until then, titles and awards on a player card are not tappable. |
-| **Sports** | Several sports in one app: the choice of the sports, the menu that goes from one to another, and the NFL (scores by week, games, standings, playoff picture, teams, players, rankings, search). MLB the same way (scores by day, games inning by inning, standings with the wild card race, teams, players, rankings, the day in brief). The NHL later. |
+| **Sports** | Several sports in one app: the choice of the sports, the menu that goes from one to another, and the NFL (scores by week, games, standings, playoff picture, teams, players, rankings, search). MLB the same way (scores by day, games inning by inning, standings with the wild card race, teams, players, rankings, the day in brief) and the NHL (goals, skaters and goalies, standings in points with the wild cards). |
 | **v2** | Home Screen or Lock Screen widget, Live Activity / Dynamic Island to follow a game (probably needs the paid account) |
 | **Not planned** | Push notifications (they would need a server), iPad, landscape |
 
@@ -145,16 +158,16 @@ macos-nba-scores/
 │   ├── Package.swift         # + .iOS("26.0"), + "NBAKit" library product
 │   ├── Sources/NBAKit/       # shared, Foundation only
 │   ├── Sources/LeagueKit/    # what ESPN gives the same way for every league: a team, a player, the search, YouTube's pages
-│   └── Sources/NFLKit/, MLBKit/   # what each league has of its own; with LeagueKit, the iOS app's only
+│   └── Sources/NFLKit/, MLBKit/, NHLKit/   # what each league has of its own; with LeagueKit, the iOS app's only
 └── ios/
     ├── PLAN.md
-    ├── project.yml           # XcodeGen: iOS app target + dependency on the local package ../app (NBAKit, LeagueKit, NFLKit, MLBKit)
+    ├── project.yml           # XcodeGen: iOS app target + dependency on the local package ../app (NBAKit, LeagueKit, NFLKit, MLBKit, NHLKit)
     └── NBAScores/
         ├── App.swift         # TabView Scores / Standings / Search, of the sport on screen
         ├── AppModel.swift    # what the sports share (sport, pages, favourites, no-spoiler mode) and the NBA's data
         ├── Sport/            # the sports, their choice, the menu that goes from one to another
         ├── League/           # LeagueStore, which a league's model stands on, and the player's card of every league
-        ├── NFL/ MLB/         # each league's model and screens
+        ├── NFL/ MLB/ NHL/    # each league's model and screens
         ├── Scores/ Game/ Player/ Team/ Search/ Standings/ …   # the NBA's screens, and what both sports use
         └── Assets.xcassets   # AppIcon (light, dark, tinted)
 ```
@@ -186,6 +199,8 @@ How v1.5 came out:
 On 2026-12-15 the app became several sports in one, on the `multi-sport` branch: the first screen, the menu of the sports at the top of each tab, and the NFL as described above, each screen checked in the iPhone 17 simulator, the change of sport on the folded iPhone Duo's too. `NFLKit` has 47 tests on fixtures of week 14 of the 2026 season. Not seen, for want of one that morning: an NFL game being played (the ball, the down and distance, the drive on top), a playoff round, and the two panes of the open iPhone Duo with the NFL.
 
 MLB joined the same day, on the `mlb` branch, after what the leagues share was moved to `LeagueKit` and `LeagueStore`: each of its screens was checked in the iPhone 17 simulator on the 2026 season, and `MLBKit` has 26 tests on fixtures of 15 September 2026.
+
+The NHL joined the same day, on the `nhl` branch: each of its screens was checked in the iPhone 17 simulator on the season being played, its tree on the 2026 playoffs, and `NHLKit` has 15 tests.
 
 Not checked yet, for want of one at the time: a live game (the red clock, the dot of the players on the court, the refresh every 30 seconds), a playoff series being played, and the app without a network.
 

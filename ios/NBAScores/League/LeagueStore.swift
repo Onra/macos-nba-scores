@@ -80,6 +80,7 @@ class LeagueStore {
 
     func route(team id: String) -> Route {
         switch sport {
+        case .nhl: .nhl(.team(id))
         case .mlb: .mlb(.team(id))
         default: .nfl(.team(id))
         }
@@ -87,6 +88,7 @@ class LeagueStore {
 
     func route(player id: String) -> Route {
         switch sport {
+        case .nhl: .nhl(.player(id))
         case .mlb: .mlb(.player(id))
         default: .nfl(.player(id))
         }
@@ -94,6 +96,7 @@ class LeagueStore {
 
     func route(game id: String) -> Route {
         switch sport {
+        case .nhl: .nhl(.game(id))
         case .mlb: .mlb(.game(id))
         default: .nfl(.game(id))
         }

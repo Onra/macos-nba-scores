@@ -119,6 +119,7 @@ struct Matchup {
         switch sport {
         case .nfl: .nfl(.team(id))
         case .mlb: .mlb(.team(id))
+        case .nhl: .nhl(.team(id))
         default: .team(id, 0)
         }
     }

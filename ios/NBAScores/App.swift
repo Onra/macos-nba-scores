@@ -10,7 +10,7 @@ struct NBAScoresApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView().environment(model).environment(model.nfl).environment(model.mlb)
+            RootView().environment(model).environment(model.nfl).environment(model.mlb).environment(model.nhl)
         }
     }
 }
@@ -37,6 +37,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(NFLModel.self) private var nfl
     @Environment(MLBModel.self) private var mlb
+    @Environment(NHLModel.self) private var nhl
     @Environment(\.scenePhase) private var phase
 
     /// Wide enough for two panes as wide as a phone each: the open iPhone Duo held as a book.
@@ -52,6 +53,7 @@ struct RootView: View {
     private func suggestion(_ tab: AppTab) -> Route? {
         if model.sport == .nfl { return nfl.suggestion(tab, favorites: model.favorites) }
         if model.sport == .mlb { return mlb.suggestion(tab, favorites: model.favorites) }
+        if model.sport == .nhl { return nhl.suggestion(tab, favorites: model.favorites) }
         return switch tab {
         case .scores: model.suggestedGame.map { .game($0) }
         case .standings: model.suggestedTeam.map { .team($0, 0) }
@@ -106,6 +108,7 @@ struct RootView: View {
                     switch sport {
                     case .nfl: NFLScoresView()
                     case .mlb: MLBScoresView()
+                    case .nhl: NHLScoresView()
                     default: ScoresView()
                     }
                 }
@@ -117,6 +120,7 @@ struct RootView: View {
                     switch sport {
                     case .nfl: NFLStandingsView()
                     case .mlb: MLBStandingsView()
+                    case .nhl: NHLStandingsView()
                     default: StandingsView()
                     }
                 }
@@ -172,6 +176,11 @@ struct RootView: View {
                 while !Task.isCancelled {
                     await mlb.refresh()
                     try? await Task.sleep(for: .seconds(mlb.liveCount > 0 ? 30 : 300))
+                }
+            case .nhl:
+                while !Task.isCancelled {
+                    await nhl.refresh()
+                    try? await Task.sleep(for: .seconds(nhl.liveCount > 0 ? 30 : 300))
                 }
             default:
                 await model.fetchTeams()
@@ -232,6 +241,25 @@ extension RootView {
                 case "team": model.stacks[.scores] = [.mlb(.team(parts[1]))]
                 case "player": model.stacks[.scores] = [.mlb(.player(parts[1]))]
                 case "day": model.stacks[.scores] = [.mlb(.day(parts[1]))]
+                default: break
+                }
+            }
+            return
+        }
+        // Hockey the same way.
+        if model.sport == .nhl {
+            if let day = defaults.string(forKey: "day") {
+                while nhl.days.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                nhl.go(to: day)
+            }
+            if let target = defaults.string(forKey: "open") {
+                let parts = target.split(separator: ":").map(String.init)
+                guard parts.count >= 2 else { return }
+                switch parts[0] {
+                case "game": model.stacks[.scores] = [.nhl(.game(parts[1]))]
+                case "team": model.stacks[.scores] = [.nhl(.team(parts[1]))]
+                case "player": model.stacks[.scores] = [.nhl(.player(parts[1]))]
+                case "day": model.stacks[.scores] = [.nhl(.day(parts[1]))]
                 default: break
                 }
             }
@@ -311,6 +339,7 @@ struct RouteView: View {
         case .college(let key): CollegeView(key: key)
         case .nfl(let route): NFLRouteView(route: route)
         case .mlb(let route): MLBRouteView(route: route)
+        case .nhl(let route): NHLRouteView(route: route)
         }
     }
 }

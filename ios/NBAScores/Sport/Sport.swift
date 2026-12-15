@@ -31,7 +31,7 @@ enum Sport: String, CaseIterable, Identifiable, Codable {
     }
 
     /// Whether the app has the sport yet. The others are announced where the sports are picked.
-    var ready: Bool { self != .nhl }
+    var ready: Bool { true }
 
     /// The colour of what can be tapped while the sport is on screen: the orange of a basketball, the
     /// blue of the NFL's shield, lighter in dark mode where a navy would not be read.
@@ -39,7 +39,8 @@ enum Sport: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .nba: Color("AccentColor")
         case .nfl: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.36, green: 0.62, blue: 1, alpha: 1) : UIColor(red: 0.05, green: 0.32, blue: 0.75, alpha: 1) })
-        case .nhl: .cyan
+        // A violet, apart from the three others: hockey's own colours are black and silver.
+        case .nhl: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.66, green: 0.58, blue: 1, alpha: 1) : UIColor(red: 0.38, green: 0.30, blue: 0.84, alpha: 1) })
         // The green of the grass: baseball's red and navy are the NFL's blue and the red of what is live.
         case .mlb: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.30, green: 0.78, blue: 0.48, alpha: 1) : UIColor(red: 0.10, green: 0.50, blue: 0.28, alpha: 1) })
         }

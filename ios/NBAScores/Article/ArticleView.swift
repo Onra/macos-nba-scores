@@ -103,7 +103,7 @@ struct ArticleView: View {
         }
         if url.host()?.hasSuffix("espn.com") == true {
             // The other leagues' links are written the same way, under the league's name.
-            for (name, store) in [("nfl", model.nfl as LeagueStore), ("mlb", model.mlb as LeagueStore)] where path.hasPrefix("/\(name)/") {
+            for (name, store) in [("nfl", model.nfl as LeagueStore), ("mlb", model.mlb as LeagueStore), ("nhl", model.nhl as LeagueStore)] where path.hasPrefix("/\(name)/") {
                 if let id = path.firstMatch(of: /\/player\/(?:[a-z]+\/)?_\/id\/(\d+)/).map({ String($0.1) }) {
                     model.push(store.route(player: id))
                     return

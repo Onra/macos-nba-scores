@@ -72,6 +72,8 @@ enum Route: Hashable {
     case nfl(NFLRoute)
     /// A page of Major League Baseball.
     case mlb(MLBRoute)
+    /// A page of the NHL.
+    case nhl(NHLRoute)
 }
 
 /// A team's season, by the year it ends; 0 for the current one.
@@ -244,12 +246,14 @@ final class AppModel {
     /// and the NBA's, which came first.
     let nfl = NFLModel()
     let mlb = MLBModel()
+    let nhl = NHLModel()
 
     /// The model of a league that ESPN alone feeds; none for the NBA, whose data is here.
     func store(for sport: Sport) -> LeagueStore? {
         switch sport {
         case .nfl: nfl
         case .mlb: mlb
+        case .nhl: nhl
         default: nil
         }
     }
