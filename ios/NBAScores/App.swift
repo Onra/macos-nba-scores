@@ -7,11 +7,10 @@ import UIKit
 struct NBAScoresApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
-    @State private var nfl = NFLModel()
 
     var body: some Scene {
         WindowGroup {
-            RootView().environment(model).environment(nfl)
+            RootView().environment(model).environment(model.nfl)
         }
     }
 }
@@ -122,10 +121,7 @@ struct RootView: View {
             Tab(value: AppTab.search, role: .search) {
                 TabPanes(stack: stack(.search), twoPanes: twoPanes, suggestion: suggestion(.search),
                          prompt: (sport == .nfl ? "Search a player or a team" : "Search a player, a team or a coach", "magnifyingglass")) {
-                    switch sport {
-                    case .nfl: NFLSearchView()
-                    default: SearchView()
-                    }
+                    SearchView()
                 }
                 .id(sport)
             }

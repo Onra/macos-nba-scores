@@ -3,6 +3,21 @@ import NFLKit
 import Observation
 import SwiftUI
 
+/// The tables of an NFL season.
+enum NFLTable: String, CaseIterable, Hashable {
+    case division = "Division"
+    case conference = "Conference"
+    case playoffs = "Playoffs"
+    /// The players of the league, ranked on a figure.
+    case players = "Players"
+}
+
+/// A ranking of the players: the figure, and the season by the year it starts.
+struct NFLLeaderKey: Hashable {
+    let stat: NFLLeaderStat
+    let season: Int
+}
+
 /// A page of the NFL pushed on a tab's stack.
 enum NFLRoute: Hashable {
     case game(String)
@@ -39,6 +54,23 @@ final class NFLModel {
     private(set) var failedStandings: Set<Int> = []
     /// The 32 teams of today, by ESPN id.
     private(set) var teams: [String: TeamRef] = [:]
+    private(set) var teamList: [TeamRef] = []
+    private(set) var teamPages: [String: NFLTeamPage] = [:]
+    private(set) var failedTeams: Set<String> = []
+    private(set) var players: [String: NFLPlayer] = [:]
+    private(set) var failedPlayers: Set<String> = []
+    /// The playoffs of a season, round by round.
+    private(set) var playoffs: [Int: [NFLRound]] = [:]
+    private(set) var failedPlayoffs: Set<Int> = []
+    private(set) var leaders: [NFLLeaderKey: [Leader]] = [:]
+    private(set) var failedLeaders: Set<NFLLeaderKey> = []
+
+    /// The table of the standings picked, once one is; until then, the one that fits the phase of the season.
+    var standingsTable: NFLTable?
+    /// The season of the standings picked in the menu, once one is; until then, the one being played.
+    var standingsSeason: Int?
+    /// The figure the players are ranked on.
+    var leaderStat = NFLLeaderStat.passingYards
 
     private let library = NFLLibrary()
 
@@ -150,7 +182,57 @@ final class NFLModel {
 
     func fetchTeams() async {
         let list = await library.teams()
-        if !list.isEmpty { teams = Dictionary(list.map { ($0.id, $0) }) { first, _ in first } }
+        if !list.isEmpty {
+            teamList = list
+            teams = Dictionary(list.map { ($0.id, $0) }) { first, _ in first }
+        }
+    }
+
+    func fetchTeam(_ id: String, force: Bool = false) async {
+        if let page = await library.team(id, force: force) {
+            teamPages[id] = page
+            failedTeams.remove(id)
+        } else if teamPages[id] == nil {
+            failedTeams.insert(id)
+        }
+    }
+
+    func fetchPlayer(_ id: String, force: Bool = false) async {
+        if !force, players[id] != nil { return }
+        if let player = await library.player(id, force: force) {
+            players[id] = player
+            failedPlayers.remove(id)
+        } else if players[id] == nil {
+            failedPlayers.insert(id)
+        }
+    }
+
+    /// The best players of a season on a figure. The season being played is asked for by no number.
+    func fetchLeaders(_ stat: NFLLeaderStat, season: Int, force: Bool = false) async {
+        let key = NFLLeaderKey(stat: stat, season: season)
+        if !force, leaders[key] != nil { return }
+        if let list = await library.leaders(stat, season: season >= self.season ? 0 : season) {
+            leaders[key] = list
+            failedLeaders.remove(key)
+        } else if leaders[key] == nil {
+            failedLeaders.insert(key)
+        }
+    }
+
+    /// The playoffs of a season. Those of a past season are asked for once.
+    func fetchPlayoffs(_ season: Int, force: Bool = false) async {
+        guard season > 0 else { return }
+        if !force, let known = playoffs[season], season < self.season || known.contains(where: { !$0.games.isEmpty && $0.games.allFinal }) && known.last?.games.allFinal == true { return }
+        if let rounds = await library.playoffs(season: season) {
+            playoffs[season] = rounds
+            failedPlayoffs.remove(season)
+        } else if playoffs[season] == nil {
+            failedPlayoffs.insert(season)
+        }
+    }
+
+    func search(_ text: String) async -> [SearchResult] {
+        await library.search(text)
     }
 
     func colors(team id: String) -> TeamColors {

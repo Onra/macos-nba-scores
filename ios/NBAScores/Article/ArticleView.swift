@@ -101,6 +101,21 @@ struct ArticleView: View {
                 return
             }
         }
+        if url.host()?.hasSuffix("espn.com") == true {
+            if let id = path.firstMatch(of: /\/nfl\/player\/(?:[a-z]+\/)?_\/id\/(\d+)/).map({ String($0.1) }) {
+                model.push(.nfl(.player(id)))
+                return
+            }
+            if let abbr = path.firstMatch(of: /\/nfl\/team\/(?:[a-z]+\/)?_\/name\/([a-z]+)/).map({ String($0.1) }),
+               let team = model.nfl.teamList.first(where: { $0.abbr.lowercased() == abbr }) {
+                model.push(.nfl(.team(team.id)))
+                return
+            }
+            if let id = path.firstMatch(of: /\/nfl\/game\/_\/gameId\/(\d+)/).map({ String($0.1) }) {
+                model.push(.nfl(.game(id)))
+                return
+            }
+        }
         model.web = WebPage(url: url)
     }
 

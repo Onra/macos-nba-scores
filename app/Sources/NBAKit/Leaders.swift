@@ -80,6 +80,30 @@ public struct Leader: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum Leaders {
+    /// The players of one of ESPN's tables of athletes, in its order, each with the figure `name` of the
+    /// group `group`: what every league's ranking is read from.
+    public static func parse(_ json: JSON, group: String, name: String) -> [Leader] {
+        func index(_ group: String, _ name: String) -> Int? {
+            json["categories"].array.first { $0["name"].text.lowercased() == group.lowercased() }?["names"].array.firstIndex { $0.text == name }
+        }
+        guard let at = index(group, name) else { return [] }
+        let games = index("general", "gamesPlayed")
+        return json["athletes"].array.enumerated().compactMap { position, row in
+            let a = row["athlete"]
+            func figures(_ group: String) -> JSON {
+                row["categories"].array.first { $0["name"].text.lowercased() == group.lowercased() } ?? JSON(nil)
+            }
+            let value = figures(group)["totals"][at].text
+            guard a["id"].exists, !value.isEmpty, value != "-" else { return nil }
+            // ESPN gives the rank, which two players may share; without it, the place in the table.
+            let rank = figures(group)["ranks"][at].int ?? position + 1
+            return Leader(rank: rank, athlete: a["id"].text, name: a["displayName"].text,
+                          pos: a["position"]["abbreviation"].text, team: a["teamShortName"].text, teamID: a["teamId"].text,
+                          logo: URL(string: a["teamLogos"][0]["href"].text), headshot: URL(string: a["headshot"]["href"].text),
+                          value: value, games: games.map { figures("general")["totals"][$0].text } ?? "")
+        }
+    }
+
     /// ESPN's table of the players who have played enough to be ranked, sorted on a figure, the best first.
     /// `season`: the year it ends; 0 for the current one.
     public static func url(_ stat: LeaderStat, season: Int = 0, limit: Int = 25) -> URL {
@@ -92,25 +116,6 @@ public enum Leaders {
 
     /// The players of ESPN's table, in its order, each with the figure asked for.
     public static func parse(_ json: JSON, stat: LeaderStat) -> [Leader] {
-        let column = stat.column
-        func index(_ group: String, _ name: String) -> Int? {
-            json["categories"].array.first { $0["name"].text == group }?["names"].array.firstIndex { $0.text == name }
-        }
-        guard let at = index(column.group, column.name) else { return [] }
-        let games = index("general", "gamesPlayed")
-        return json["athletes"].array.enumerated().compactMap { position, row in
-            let a = row["athlete"]
-            func figures(_ group: String) -> JSON {
-                row["categories"].array.first { $0["name"].text == group } ?? JSON(nil)
-            }
-            let value = figures(column.group)["totals"][at].text
-            guard a["id"].exists, !value.isEmpty else { return nil }
-            // ESPN gives the rank, which two players may share; without it, the place in the table.
-            let rank = figures(column.group)["ranks"][at].int ?? position + 1
-            return Leader(rank: rank, athlete: a["id"].text, name: a["displayName"].text,
-                          pos: a["position"]["abbreviation"].text, team: a["teamShortName"].text, teamID: a["teamId"].text,
-                          logo: URL(string: a["teamLogos"][0]["href"].text), headshot: URL(string: a["headshot"]["href"].text),
-                          value: value, games: games.map { figures("general")["totals"][$0].text } ?? "")
-        }
+        parse(json, group: stat.column.group, name: stat.column.name)
     }
 }

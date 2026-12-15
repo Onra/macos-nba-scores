@@ -140,3 +140,26 @@ public enum Kickoff {
         return reasons
     }
 }
+
+/// A round of the playoffs and its games.
+public struct NFLRound: Identifiable, Hashable, Sendable {
+    /// "Wild Card", "Divisional Round", "Conference Championships", "Super Bowl"
+    public var label = ""
+    public var games: [NFLGame] = []
+    public var id: String { label }
+
+    /// The rounds of a postseason, from the scoreboards of its weeks by number. The week of the Pro Bowl,
+    /// which is not a round, is left out.
+    static func rounds(_ boards: [Int: NFLScoreboard]) -> [NFLRound] {
+        let fallback = [1: "Wild Card", 2: "Divisional Round", 3: "Conference Championships"]
+        return boards.keys.sorted().compactMap { number in
+            guard let board = boards[number] else { return nil }
+            let named = board.weeks.first { $0.type == 3 && $0.number == number }?.label
+            let games = board.games.filter { !$0.game.note.contains("Pro Bowl") && !["AFC", "NFC"].contains($0.game.home.team.abbr) }
+            guard let label = named ?? fallback[number] ?? (games.isEmpty ? nil : "Super Bowl"), !label.contains("Pro Bowl") else { return nil }
+            // A week past the Super Bowl of a calendar that has no such week.
+            if games.isEmpty, named == nil { return nil }
+            return NFLRound(label: label, games: games)
+        }
+    }
+}

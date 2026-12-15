@@ -37,7 +37,7 @@ struct LeadersView: View {
             Group {
                 if let leaders = model.leaders[key] {
                     VStack(spacing: 8) {
-                        Rows(leaders) { LeaderRow(leader: $0, stat: stat) }
+                        Rows(leaders) { LeaderRow(leader: $0, unit: stat.unit, route: .player($0.athlete)) }
                             .modifier(InsetCard())
                         Text("Players who have played enough to be ranked, by ESPN's count.")
                             .font(.caption)
@@ -61,11 +61,14 @@ struct LeadersView: View {
 /// One player of a ranking: his rank, who he is, and the figure. He opens his card.
 struct LeaderRow: View {
     let leader: Leader
-    let stat: LeaderStat
+    /// What stands under the figure: "PPG", "YDS".
+    let unit: String
+    /// The player's card, in his sport.
+    let route: Route
     @Environment(\.pane) private var pane
 
     var body: some View {
-        PaneLink(value: Route.player(leader.athlete)) {
+        PaneLink(value: route) {
             HStack(spacing: 10) {
                 Text("\(leader.rank)")
                     .font(.footnote.weight(.semibold))
@@ -86,13 +89,13 @@ struct LeaderRow: View {
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(leader.value).font(.title3.weight(.bold)).monospacedDigit()
-                    Text(stat.unit).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(unit).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                 }
             }
             .padding(.vertical, 7)
             .contentShape(.rect)
             // In the first of two panes, the player the second one shows is marked.
-            .listRowMark(pane?.selected == .player(leader.athlete))
+            .listRowMark(pane?.selected == route)
         }
         .buttonStyle(.plain)
     }

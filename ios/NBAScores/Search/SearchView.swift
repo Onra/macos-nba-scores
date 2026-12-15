@@ -23,11 +23,11 @@ struct SearchView: View {
         .background(Theme.page)
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Players, teams and coaches")
+        .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: model.sport == .nfl ? "Players and teams" : "Players, teams and coaches")
         .searchFocused($focused)
         .autocorrectionDisabled()
         .onChange(of: model.searchFocus, initial: true) { focused = true }
-        .task { await model.fetchPlayerIndex() }
+        .task(id: model.sport) { await model.fetchPlayerIndex() }
     }
 
     // MARK: Before a word is typed
@@ -53,7 +53,7 @@ struct SearchView: View {
                                 PaneLink(value: model.route(team)) {
                                     VStack(spacing: 6) {
                                         Logo(url: team.image, size: 44)
-                                        Text(model.teams[team.target]?.shortName ?? team.name)
+                                        Text(model.teamRef(team.target)?.shortName ?? team.name)
                                             .font(.caption.weight(.medium))
                                             .lineLimit(1)
                                     }
@@ -131,7 +131,7 @@ struct SearchView: View {
                         Headshot(url: item.image, size: 40)
                     case .coach:
                         // The search has no photo of a coach: his team's logo stands in.
-                        Logo(url: model.teams[item.target]?.logo, size: 30)
+                        Logo(url: model.teamRef(item.target)?.logo, size: 30)
                             .frame(width: 40, height: 40)
                             .background(.primary.opacity(0.06), in: .circle)
                     }

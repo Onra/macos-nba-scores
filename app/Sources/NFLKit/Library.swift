@@ -57,6 +57,25 @@ public struct NFLLibrary: Sendable {
         return articles
     }
 
+    /// The playoffs of a season, round by round: the wild cards, the divisional round, the conference
+    /// championships, the Super Bowl. A round not played yet comes with no game, or with games whose
+    /// teams are still to be known.
+    public func playoffs(season: Int) async -> [NFLRound]? {
+        let boards = await withTaskGroup(of: (Int, NFLScoreboard?).self) { group -> [Int: NFLScoreboard] in
+            for number in 1...5 {
+                group.addTask {
+                    let week = NFLWeek(season: season, type: 3, number: number)
+                    return (number, await scoreboard(week: week))
+                }
+            }
+            var boards: [Int: NFLScoreboard] = [:]
+            for await (number, board) in group { boards[number] = board }
+            return boards
+        }
+        guard !boards.isEmpty else { return nil }
+        return NFLRound.rounds(boards)
+    }
+
     // MARK: Teams
 
     /// The 32 teams of today, kept for 30 days.
@@ -70,6 +89,66 @@ public struct NFLLibrary: Sendable {
             }
         }
         return cache.load([TeamRef].self, "nfl/teams")?.value ?? []
+    }
+
+    /// A team's page, kept for 5 minutes; what was kept is the answer when ESPN can't be reached.
+    public func team(_ id: String, force: Bool = false) async -> NFLTeamPage? {
+        let key = "nfl/team-\(id)"
+        let cached = cache.load(NFLTeamPage.self, key)
+        if !force, let cached, cached.age < 300 { return cached.value }
+        let base = "\(NFLAPI.site)/teams/\(id)"
+        async let info = web.optionalJSON(URL(string: base)!)
+        async let roster = web.optionalJSON(URL(string: "\(base)/roster")!)
+        async let regular = web.optionalJSON(URL(string: "\(base)/schedule?seasontype=2")!)
+        async let playoffs = web.optionalJSON(URL(string: "\(base)/schedule?seasontype=3")!)
+        guard let info = await info, let regular = await regular else {
+            _ = await (roster, playoffs)
+            return cached?.value
+        }
+        let page = NFLTeamPage(id: id, info: info, roster: await roster, schedules: [regular] + [await playoffs].compactMap { $0 })
+        cache.save(page, key)
+        return page
+    }
+
+    // MARK: Players
+
+    /// A player's card, kept for 15 minutes.
+    public func player(_ id: String, force: Bool = false) async -> NFLPlayer? {
+        let key = "nfl/player-\(id)"
+        let cached = cache.load(NFLPlayer.self, key)
+        if !force, let cached, cached.age < 900 { return cached.value }
+        let base = "\(NFLAPI.web)/athletes/\(id)"
+        async let bio = web.optionalJSON(URL(string: base)!)
+        async let overview = web.optionalJSON(URL(string: "\(base)/overview")!)
+        async let stats = web.optionalJSON(URL(string: "\(base)/stats")!)
+        async let gamelog = web.optionalJSON(URL(string: "\(base)/gamelog")!)
+        guard let bio = await bio, bio["athlete"]["id"].exists else {
+            _ = await (overview, stats, gamelog)
+            return cached?.value
+        }
+        let player = NFLPlayer(id: id, bio: bio, overview: await overview, stats: await stats, gamelog: await gamelog)
+        cache.save(player, key)
+        return player
+    }
+
+    /// The best players of a season on a figure (the year it starts; 0 for the one being played): kept
+    /// for an hour for the season being played, for good for a past one.
+    public func leaders(_ stat: NFLLeaderStat, season: Int = 0) async -> [Leader]? {
+        let key = "nfl/leaders-\(stat.rawValue)-\(season)"
+        let cached = cache.load([Leader].self, key)
+        if let cached, season > 0 || cached.age < 3600 { return cached.value }
+        guard let json = await web.optionalJSON(stat.url(season: season), timeout: 10) else { return cached?.value }
+        let leaders = stat.parse(json)
+        if !leaders.isEmpty { cache.save(leaders, key) }
+        return leaders.isEmpty ? cached?.value : leaders
+    }
+
+    // MARK: Search
+
+    /// NFL teams and players. Empty under two characters.
+    public func search(_ query: String) async -> [SearchResult] {
+        guard let url = NFLSearch.url(query), let json = await web.optionalJSON(url, timeout: 8) else { return [] }
+        return NFLSearch.parse(json)
     }
 
     // MARK: Standings

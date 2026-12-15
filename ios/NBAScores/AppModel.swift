@@ -238,6 +238,10 @@ final class AppModel {
     /// The NBA app did not open a link: no use asking NBA.com again before the app is next launched.
     private var noNBAApp = false
 
+    /// The NFL's own data: this model keeps what the sports share (where the user is, what he keeps)
+    /// and the NBA's, which came first.
+    let nfl = NFLModel()
+
     private let espn = ESPN()
     private let library = Library()
     private let defaults = UserDefaults.standard
@@ -603,6 +607,11 @@ final class AppModel {
         teams = Dictionary(teamList.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     }
 
+    /// A team of the sport on screen, by ESPN's id.
+    func teamRef(_ id: String) -> TeamRef? {
+        sport == .nfl ? nfl.teams[id] : teams[id]
+    }
+
     func colors(team id: String) -> TeamColors {
         TeamColors(teams[id]) ?? .neutral
     }
@@ -614,7 +623,8 @@ final class AppModel {
     private func runSearch() {
         searchTask?.cancel()
         let text = query.trimmingCharacters(in: .whitespaces)
-        let local = Search.local(text, teams: teamList, players: playerIndex)
+        let sport = sport
+        let local = sport == .nfl ? Search.local(text, teams: nfl.teamList, players: []) : Search.local(text, teams: teamList, players: playerIndex)
         guard text.count >= 2 else {
             results = []
             searching = false
@@ -625,8 +635,8 @@ final class AppModel {
         searchTask = Task {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
-            let remote = await library.search(text)
-            guard !Task.isCancelled else { return }
+            let remote = sport == .nfl ? await nfl.search(text) : await library.search(text)
+            guard !Task.isCancelled, sport == self.sport else { return }
             results = Search.join(local: local, remote: remote)
             searching = false
         }
@@ -634,13 +644,19 @@ final class AppModel {
 
     /// Today's players, for the search: once a day.
     func fetchPlayerIndex() async {
+        // The NFL's search has no list of players to look in before ESPN answers: its teams are enough.
+        if sport == .nfl {
+            if nfl.teamList.isEmpty { await nfl.fetchTeams() }
+            return
+        }
         guard playerIndex.isEmpty else { return }
         await fetchTeams()
         playerIndex = await library.playerIndex()
     }
 
     func route(_ result: SearchResult) -> Route {
-        switch result.kind {
+        if sport == .nfl { return result.kind == .team ? .nfl(.team(result.target)) : .nfl(.player(result.target)) }
+        return switch result.kind {
         case .team: .team(result.target, 0)
         case .player: .player(result.target)
         case .coach: .teamCoach(result.target)
