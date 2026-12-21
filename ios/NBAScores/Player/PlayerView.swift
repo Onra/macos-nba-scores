@@ -1,7 +1,8 @@
 import NBAKit
 import SwiftUI
 
-/// A player's card: who he is, his season against his career, his salary, his titles and awards,
+/// A player's card: who he is, his season against his career, where he stands for the awards, his salary
+/// and what his contracts add up to, his titles and awards,
 /// and his career season by season.
 struct PlayerView: View {
     let id: String
@@ -172,6 +173,7 @@ struct PlayerView: View {
         if !rows.isEmpty {
             VStack(spacing: 10) {
                 SectionTitle("Salary")
+                if let earnings = card.earnings() { EarningsCard(earnings: earnings) }
                 Rows(rows) { salary in
                     HStack(spacing: 8) {
                         Text(salary.season).monospacedDigit()
@@ -188,18 +190,22 @@ struct PlayerView: View {
         }
     }
 
-    /// A title opens the bracket of its season, an award its voting, when there is one.
+    /// Where he stands for this season's awards, then what he has won: a title opens the bracket of its
+    /// season, an award its voting, when there is one.
     @ViewBuilder private func honors(_ card: PlayerCard) -> some View {
-        if !card.titles.isEmpty || !card.awards.isEmpty {
+        if !card.titles.isEmpty || !card.awards.isEmpty || card.eligibility != nil {
             let honors = card.titles.map { Honor(award: $0, title: true) } + card.awards.map { Honor(award: $0, title: false) }
             VStack(spacing: 10) {
                 SectionTitle(card.titles.isEmpty ? "Awards" : "Titles and awards")
-                Rows(honors) { honor in
-                    HonorRow(label: honor.award.label, seasons: honor.award.seasons, title: honor.title) { season in
-                        route(honor, season: season)
+                if let eligibility = card.eligibility { EligibilityCard(eligibility: eligibility) }
+                if !honors.isEmpty {
+                    Rows(honors) { honor in
+                        HonorRow(label: honor.award.label, seasons: honor.award.seasons, title: honor.title) { season in
+                            route(honor, season: season)
+                        }
                     }
+                    .modifier(InsetCard())
                 }
-                .modifier(InsetCard())
             }
         }
     }

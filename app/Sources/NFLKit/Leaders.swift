@@ -1,4 +1,5 @@
 import Foundation
+import LeagueKit
 import NBAKit
 
 /// A figure the players of the league are ranked on.
@@ -60,9 +61,9 @@ public enum NFLLeaderStat: String, CaseIterable, Sendable, Codable {
 
     /// ESPN's table of the players ranked on the figure, the best first.
     /// `season`: the year it starts; 0 for the one being played.
-    public func url(season: Int = 0, limit: Int = 25) -> URL {
+    public func url(season: Int = 0, limit: Int = 25, league: League = .nfl) -> URL {
         let column = column
-        var address = "\(NFLAPI.web)/statistics/byathlete?isqualified=true&page=1&limit=\(limit)"
+        var address = "\(league.web)/statistics/byathlete?isqualified=true&page=1&limit=\(limit)"
             + "&category=\(column.category.replacingOccurrences(of: ":", with: "%3A"))&sort=\(column.group).\(column.name)%3Adesc"
         if season > 0 { address += "&season=\(season)&seasontype=2" }
         return URL(string: address)!

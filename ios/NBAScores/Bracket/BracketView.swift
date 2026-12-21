@@ -266,7 +266,7 @@ private struct BracketCard: View {
     private func line(_ line: BracketLine) -> some View {
         HStack(spacing: 6) {
             if line.seed > 0 {
-                Text("\(line.seed)").font(.caption2).foregroundStyle(.tertiary).frame(width: 12, alignment: .trailing)
+                Text("\(line.seed)").font(.caption2).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1).minimumScaleFactor(0.7).frame(width: 12, alignment: .trailing)
             }
             Logo(url: line.logo, size: 20).opacity(line.dimmed ? 0.7 : 1)
             Text(line.name).lineLimit(1).minimumScaleFactor(0.8)

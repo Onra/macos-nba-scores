@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The page of an NFL route.
+/// The page of an NFL route, or of college football's, whose model stands for the NFL's here.
 struct NFLRouteView: View {
     let route: NFLRoute
     @Environment(NFLModel.self) private var nfl

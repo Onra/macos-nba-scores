@@ -19,6 +19,8 @@ public struct Side: Hashable, Sendable {
     public var score: Int?
     public var record = ""
     public var winner = false
+    /// A college team's rank in the poll, or its seed in a tournament, when it is among the first 25.
+    public var rank: Int?
     /// Points by period.
     public var lines: [String] = []
     /// Before a game, the team's best scorer of the season and his average: "V. Wembanyama", "32.2".
@@ -40,6 +42,8 @@ public struct Side: Hashable, Sendable {
         let records = c["records"].exists ? c["records"] : c["record"]
         record = records.array.first { $0["type"].text == "total" }?["summary"].text ?? ""
         winner = c["winner"].bool == true
+        // ESPN writes 99 for a team no poll ranks; the game summary says "rank".
+        rank = (c["curatedRank"]["current"].int ?? c["rank"].int).flatMap { (1...25).contains($0) ? $0 : nil }
         lines = c["linescores"].array.map { $0["displayValue"].string ?? $0["value"].text }
         // Before tip-off the scoreboard has the season's leaders; after it, those of the game, named otherwise.
         if let best = c["leaders"].array.first(where: { $0["name"].text == "pointsPerGame" })?["leaders"][0] {
@@ -189,8 +193,11 @@ public struct Scoreboard: Sendable {
 
     public init(_ json: JSON) {
         day = GameDay.key(fromISO: json["day"]["date"].text)
-        seasonYear = json["season"]["year"].int ?? 0
-        seasonType = json["season"]["type"].int ?? 0
+        // Asked for a group of college teams, ESPN gives the hour of the day's first game instead.
+        if day.isEmpty, let first = Game.parseDate(json["eventsDate"]["date"].text) { day = GameDay.eastern(first) }
+        // A college league's answer has its season with the league, not at its root.
+        seasonYear = json["season"]["year"].int ?? json["leagues"][0]["season"]["year"].int ?? 0
+        seasonType = json["season"]["type"].int ?? json["leagues"][0]["season"]["type"]["type"].int ?? 0
         days = json["leagues"][0]["calendar"].array
             .map { GameDay.key(fromISO: $0.string ?? $0["startDate"].string ?? $0["value"].text) }
             .filter(GameDay.isKey)

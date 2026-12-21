@@ -160,11 +160,13 @@ struct NHLGameCard: View {
             if !game.game.network.isEmpty, game.game.state != .post {
                 Text(game.game.network).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
+            FrenchChannel(game: game.game, sport: .nhl)
             if game.game.state == .pre, !game.game.odds.isEmpty {
                 Text(game.game.odds).font(.caption2).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
             }
         }
         .minimumScaleFactor(0.8)
+        .frenchGuide(for: game.game)
     }
 
     /// Under the teams, once the game is over: the goalie who won it and the one who lost it.

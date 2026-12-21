@@ -40,6 +40,18 @@ public struct Salary: Codable, Hashable, Sendable {
     /// A season to come, from Basketball-Reference.
     public var future = false
     public var yearsRemaining: Int?
+
+    public init(year: Int = 0, season: String = "", team: String = "", teamID: String = "", amount: Int = 0,
+                option: String = "", future: Bool = false, yearsRemaining: Int? = nil) {
+        self.year = year
+        self.season = season
+        self.team = team
+        self.teamID = teamID
+        self.amount = amount
+        self.option = option
+        self.future = future
+        self.yearsRemaining = yearsRemaining
+    }
 }
 
 /// One line of the salary section.
@@ -49,6 +61,14 @@ public struct SalaryRow: Hashable, Sendable, Identifiable {
     public var amount = ""
     public var note = ""
     public var current = false
+
+    public init(season: String = "", team: String = "", amount: String = "", note: String = "", current: Bool = false) {
+        self.season = season
+        self.team = team
+        self.amount = amount
+        self.note = note
+        self.current = current
+    }
 
     public var id: String { season }
 }
@@ -92,6 +112,11 @@ public struct PlayerCard: Codable, Sendable, Identifiable {
     public var titles: [Award] = []
     /// Newest first: the seasons to come, then this one and the past.
     public var salaries: [Salary] = []
+    /// Where he stands for the awards of the season being played.
+    public var eligibility: AwardEligibility?
+    /// What the card holds: a card kept from before it held as much is built again.
+    public static let version = 2
+    public var version: Int?
 
     public init() {}
 

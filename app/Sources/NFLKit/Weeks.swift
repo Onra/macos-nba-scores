@@ -45,6 +45,8 @@ public struct NFLWeek: Identifiable, Hashable, Codable, Sendable {
             if label.contains("Conference") { return "CONF" }
             if label.contains("Super") { return "SB" }
             if label.contains("Pro Bowl") { return "PB" }
+            // College football's whole postseason is one week: its bowls, and its playoff among them.
+            if label.contains("Bowl") { return "BOWL" }
             return "\(number)"
         }
     }
@@ -71,7 +73,9 @@ public struct NFLWeek: Identifiable, Hashable, Codable, Sendable {
         for part in league["calendar"].array {
             guard let type = part["value"].int, (1...3).contains(type) else { continue }
             for entry in part["entries"].array {
-                guard let number = entry["value"].int, let start = Game.tipoff(entry["startDate"].text),
+                // College football lists its playoff a second time, as a week numbered 999 inside the
+                // weeks of the bowls, whose games the bowls' answer already has.
+                guard let number = entry["value"].int, number < 900, let start = Game.tipoff(entry["startDate"].text),
                       let end = Game.tipoff(entry["endDate"].text) else { continue }
                 let week = NFLWeek(season: season, type: type, number: number, label: entry["label"].text, start: start, end: end)
                 if !weeks.contains(where: { $0.id == week.id }) { weeks.append(week) }

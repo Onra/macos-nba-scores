@@ -118,6 +118,8 @@ struct Matchup {
     func route(team id: String) -> Route {
         switch sport {
         case .nfl: .nfl(.team(id))
+        case .cfb: .cfb(.team(id))
+        case .cbb: .cbb(.team(id))
         case .mlb: .mlb(.team(id))
         case .nhl: .nhl(.team(id))
         default: .team(id, 0)
@@ -166,6 +168,17 @@ struct Matchup {
         guard state == .post, let a = away.score, let h = home.score, a != h else { return false }
         return (side == away ? a : h) < max(a, h)
     }
+
+    /// What the French guide needs of the game: its two teams, when it starts, and whether it is over.
+    var game: Game {
+        var game = Game()
+        game.away = away
+        game.home = home
+        game.state = state
+        game.date = date ?? .distantPast
+        game.timeValid = date != nil
+        return game
+    }
 }
 
 /// The two teams face to face, the score between them. A team opens its page.
@@ -176,6 +189,7 @@ struct MatchupHeader: View {
     /// The result is kept from the reader.
     var hidden = false
     @Environment(AppModel.self) private var model
+    @Environment(FrenchTVStore.self) private var tv
 
     var body: some View {
         VStack(spacing: 12) {
@@ -214,7 +228,10 @@ struct MatchupHeader: View {
                 if !hidden { score(matchup.home) }
                 team(matchup.home)
             }
-            let facts = [matchup.venue, matchup.state == .post ? "" : matchup.network, matchup.odds].filter { !$0.isEmpty }
+            // The American network, then the French channels that show the game live.
+            let french = tv.channels(for: matchup.game, sport: matchup.sport)
+            let facts = [matchup.venue, matchup.state == .post ? "" : matchup.network,
+                         french.isEmpty ? "" : "\(french.joined(separator: ", ")) in France", matchup.odds].filter { !$0.isEmpty }
             if !facts.isEmpty {
                 Text(facts.joined(separator: " · "))
                     .font(.caption)
@@ -256,13 +273,15 @@ struct MatchupHeader: View {
         .padding(.top, 8)
         .padding(.bottom, 4)
         .frame(maxWidth: .infinity)
+        .frenchGuide(for: matchup.game)
     }
 
     private func team(_ side: Side) -> some View {
         PaneLink(value: matchup.route(team: side.team.id)) {
             VStack(spacing: 5) {
                 Logo(side.team, size: 52)
-                Text(side.team.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                // A college team's rank in the poll stands before its name.
+                Text((side.rank.map { "#\($0) " } ?? "") + side.team.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
                 // The record would say who won.
                 Text(hidden ? " " : side.record).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
@@ -356,12 +375,16 @@ struct LineScore: View {
 struct TeamBoxCard: View {
     let team: TeamBox
     var live = false
+    /// The columns, as ESPN labels them: the NBA's unless others are given.
+    var columns = BoxScore.columns
+    /// A player's card, in his league.
+    var route: (String) -> Route = { .player($0) }
 
     static let widths: [CGFloat] = [40, 36, 36, 36, 34, 34, 32, 52, 50, 50, 42]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            StatTable(columns: BoxScore.columns, widths: TeamBoxCard.widths, rows: rows) { player in
+            StatTable(columns: columns, widths: TeamBoxCard.widths, rows: rows) { player in
                 HStack(spacing: 5) {
                     // While the game is live, a red dot marks the five on the court.
                     if live {
@@ -376,7 +399,7 @@ struct TeamBoxCard: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Caption("Did not play").padding(.top, 14).padding(.bottom, 6)
                     ForEach(team.dnp) { player in
-                        PaneLink(value: Route.player(player.athlete)) {
+                        PaneLink(value: route(player.athlete)) {
                             HStack(spacing: 8) {
                                 Text(player.name).font(.subheadline)
                                 Text(player.reason).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -409,14 +432,14 @@ struct TeamBoxCard: View {
     private var rows: [StatRow<PlayerLine>] {
         func row(_ player: PlayerLine) -> StatRow<PlayerLine> {
             StatRow(id: player.id, item: player,
-                    cells: BoxScore.columns.map { StatCell(player.stats[$0] ?? "", bold: $0 == "PTS" && player.top) },
-                    route: player.athlete.isEmpty ? nil : .player(player.athlete))
+                    cells: columns.map { StatCell(player.stats[$0] ?? "", bold: $0 == "PTS" && player.top) },
+                    route: player.athlete.isEmpty ? nil : route(player.athlete))
         }
         var rows: [StatRow<PlayerLine>] = [.header("Starters")] + team.starters.map(row)
         if !team.bench.isEmpty { rows += [.header("Bench")] + team.bench.map(row) }
         var total = PlayerLine()
         total.name = "Total"
-        rows.append(StatRow(id: "total", item: total, cells: BoxScore.columns.map { StatCell(team.totals[$0] ?? "") }, total: true))
+        rows.append(StatRow(id: "total", item: total, cells: columns.map { StatCell(team.totals[$0] ?? "") }, total: true))
         return rows
     }
 }

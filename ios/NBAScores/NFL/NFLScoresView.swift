@@ -18,6 +18,7 @@ struct NFLScoresView: View {
                     .frame(maxHeight: .infinity)
             } else {
                 WeekStrip()
+                if let board = nfl.college { CollegeFilterMenu(board: board) }
                 pager
             }
         }
@@ -30,7 +31,7 @@ struct NFLScoresView: View {
         HStack(alignment: .firstTextBaseline) {
             Button { pickingWeek = true } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(nfl.week(nfl.viewWeek)?.title ?? "NFL")
+                    Text(nfl.week(nfl.viewWeek)?.title ?? nfl.sport.name)
                         .font(.largeTitle.weight(.bold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -135,6 +136,8 @@ private struct WeekCell: View {
             Text(week.short)
                 .font(.system(size: week.short.count > 2 ? 12 : 17, weight: selected ? .bold : .medium))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(selected ? AnyShapeStyle(.white) : week.type == 2 ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .frame(width: 36, height: 36)
                 .background(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .circle)
@@ -186,7 +189,7 @@ private struct WeekPicker: View {
                     ForEach([1, 2, 3], id: \.self) { type in
                         let weeks = nfl.weeks.filter { $0.type == type }
                         if !weeks.isEmpty {
-                            Section(type == 1 ? "Preseason" : type == 2 ? "Regular season" : "Playoffs") {
+                            Section(type == 1 ? "Preseason" : type == 2 ? "Regular season" : nfl.college == nil ? "Playoffs" : "Postseason") {
                                 ForEach(weeks) { week in
                                     Button { pick(week.id) } label: {
                                         HStack {
@@ -230,7 +233,8 @@ private struct WeekPicker: View {
     }
 }
 
-/// One week: its games day by day, then the teams that rest.
+/// One week: its games day by day, then the teams that rest. A college league lists the games its
+/// filter keeps, the favourite teams' first.
 private struct WeekPage: View {
     let week: NFLWeek
     @Environment(AppModel.self) private var model
@@ -253,20 +257,22 @@ private struct WeekPage: View {
             if week.id == nfl.currentWeek, !nfl.headlines.isEmpty, !model.noSpoilers {
                 HeadlineStrip(articles: nfl.headlines).padding(.top, 2).padding(.bottom, 4)
             }
-            if let games = nfl.games[week.id] {
+            if let games = nfl.listed(week.id) {
                 if games.isEmpty {
                     ContentUnavailableView("No games", systemImage: "moon.zzz",
-                                           description: Text("Nothing is scheduled for \(week.label) yet."))
+                                           description: Text(nfl.games[week.id]?.isEmpty == false
+                                               ? "No game of \(week.label) among the ones shown. Pick other games above."
+                                               : "Nothing is scheduled for \(week.label) yet."))
                         .padding(.top, 60)
                 } else {
+                    let mine = nfl.college == nil ? [] : games.filter { model.isFavorite(team: $0.game.away.team.id) || model.isFavorite(team: $0.game.home.team.id) }
                     LazyVStack(spacing: 10) {
-                        ForEach(games.byDay(), id: \.day) { day in
-                            Text(NFLDates.day.string(from: day.day))
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 4)
-                                .padding(.top, 6)
+                        if !mine.isEmpty {
+                            dayTitle("Your teams")
+                            ForEach(mine) { NFLGameCard(game: $0) }
+                        }
+                        ForEach(days(games.filter { !mine.contains($0) }), id: \.day) { day in
+                            dayTitle(NFLDates.day.string(from: day.day))
                             ForEach(day.games) { NFLGameCard(game: $0) }
                         }
                         if let byes = nfl.byes[week.id], !byes.isEmpty { ByeRow(teams: byes) }
@@ -282,18 +288,37 @@ private struct WeekPage: View {
         .refreshable { await nfl.load(week.id, force: true) }
         .task(id: week.id) { await nfl.load(week.id) }
     }
+
+    private func dayTitle(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+            .padding(.top, 6)
+    }
+
+    /// The games day by day. The colleges' postseason is one week of six: the days to come first, from
+    /// today, then the days played, the latest first.
+    private func days(_ games: [NFLGame]) -> [(day: Date, games: [NFLGame])] {
+        let days = games.byDay()
+        guard nfl.college != nil, week.type == 3 else { return days }
+        let today = Calendar.current.startOfDay(for: Date())
+        return days.filter { $0.day >= today } + days.filter { $0.day < today }.reversed()
+    }
 }
 
 /// The teams that do not play in a week: each has one week of rest in the season.
 private struct ByeRow: View {
     let teams: [TeamRef]
+    @Environment(NFLModel.self) private var nfl
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Caption("On bye")
             Flow(spacing: 14) {
                 ForEach(teams, id: \.id) { team in
-                    PaneLink(value: Route.nfl(.team(team.id))) {
+                    PaneLink(value: nfl.route(.team(team.id))) {
                         HStack(spacing: 6) {
                             Logo(url: team.logo, size: 24)
                             Text(team.shortName ?? team.name).font(.subheadline)
@@ -322,7 +347,7 @@ struct NFLGameCard: View {
     private var hidden: Bool { model.spoils(game.game) }
 
     var body: some View {
-        PaneLink(value: Route.nfl(.game(game.id))) {
+        PaneLink(value: nfl.route(.game(game.id))) {
             VStack(alignment: .leading, spacing: 8) {
                 marks
                 HStack(spacing: 12) {
@@ -347,7 +372,7 @@ struct NFLGameCard: View {
         .buttonStyle(.plain)
         .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
         .overlay {
-            if pane?.selected == .nfl(.game(game.id)) {
+            if pane?.selected == nfl.route(.game(game.id)) {
                 RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(.tint, lineWidth: 2)
             }
         }
@@ -398,10 +423,12 @@ struct NFLGameCard: View {
             if !game.game.network.isEmpty, game.game.state != .post {
                 Text(game.game.network).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
+            FrenchChannel(game: game.game, sport: nfl.sport)
             if game.game.state == .pre, !game.game.odds.isEmpty {
                 Text(game.game.odds).font(.caption2).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
             }
         }
         .minimumScaleFactor(0.8)
+        .frenchGuide(for: game.game)
     }
 }

@@ -10,9 +10,9 @@ struct NFLWeekLink: View {
     @Environment(\.pane) private var pane
 
     var body: some View {
-        let games = nfl.games[week] ?? []
+        let games = nfl.recapGames(week) ?? []
         let finished = games.count { $0.game.state == .post }
-        PaneLink(value: Route.nfl(.week(week))) {
+        PaneLink(value: nfl.route(.week(week))) {
             HStack(spacing: 12) {
                 Image(systemName: "sparkles")
                     .font(.title3)
@@ -35,7 +35,7 @@ struct NFLWeekLink: View {
             .padding(10)
             .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
             .overlay {
-                if pane?.selected == .nfl(.week(week)) {
+                if pane?.selected == nfl.route(.week(week)) {
                     RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(.tint, lineWidth: 2)
                 }
             }
@@ -148,7 +148,7 @@ struct NFLWeekView: View {
     }
 
     private func result(_ game: NFLGame, margin: Bool = false) -> some View {
-        ResultRow(game: game.game, margin: margin, route: .nfl(.game(game.id)))
+        ResultRow(game: game.game, margin: margin, route: nfl.route(.game(game.id)))
     }
 
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
@@ -174,12 +174,13 @@ struct NFLWeekView: View {
 /// A player's line of the week. He opens his card.
 struct NFLFeatRow: View {
     let feat: NFLFeat
+    @Environment(NFLModel.self) private var nfl
     var rank: Int?
     /// What the line is here for, when the list does not say: "Most tackles".
     var caption = ""
 
     var body: some View {
-        PaneLink(value: Route.nfl(.player(feat.athlete))) {
+        PaneLink(value: nfl.route(.player(feat.athlete))) {
             HStack(spacing: 10) {
                 if let rank {
                     Text("\(rank)").font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)

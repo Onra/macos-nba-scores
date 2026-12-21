@@ -166,11 +166,13 @@ struct MLBGameCard: View {
             if !game.game.network.isEmpty, game.game.state != .post {
                 Text(game.game.network).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
+            FrenchChannel(game: game.game, sport: .mlb)
             if game.game.state == .pre, !game.game.odds.isEmpty {
                 Text(game.game.odds).font(.caption2).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
             }
         }
         .minimumScaleFactor(0.8)
+        .frenchGuide(for: game.game)
     }
 
     /// Under the teams: the bases and the count while the game is played, the starters before it, the

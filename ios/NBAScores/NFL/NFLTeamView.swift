@@ -89,7 +89,7 @@ struct NFLTeamView: View {
     }
 
     private func nextGame(_ game: ClubGame) -> some View {
-        PaneLink(value: Route.nfl(.game(game.id))) {
+        PaneLink(value: nfl.route(.game(game.id))) {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Caption(game.state == "in" ? "Being played" : "Next game")
@@ -120,7 +120,7 @@ struct NFLTeamView: View {
         let regular = page.games.filter { $0.seasonType == 2 }
         let playoffs = page.games.filter { $0.seasonType == 3 }
         if !playoffs.isEmpty {
-            SectionTitle("Playoffs")
+            SectionTitle(nfl.college == nil ? "Playoffs" : "Postseason")
             VStack(spacing: 0) {
                 ForEach(playoffs) { game in
                     NFLTeamGameRow(game: game)
@@ -164,7 +164,7 @@ struct NFLTeamView: View {
             SectionTitle(group.title).padding(.top, 4)
             VStack(spacing: 0) {
                 ForEach(group.players) { player in
-                    PaneLink(value: Route.nfl(.player(player.id))) {
+                    PaneLink(value: nfl.route(.player(player.id))) {
                         HStack(spacing: 10) {
                             Headshot(url: player.headshot, size: 38)
                             VStack(alignment: .leading, spacing: 2) {
@@ -200,10 +200,11 @@ struct NFLTeamView: View {
 /// A game of a team's season: the week, the opponent, and the result or the hour.
 struct NFLTeamGameRow: View {
     let game: ClubGame
+    @Environment(NFLModel.self) private var nfl
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        PaneLink(value: Route.nfl(.game(game.id))) {
+        PaneLink(value: nfl.route(.game(game.id))) {
             HStack(spacing: 8) {
                 Text(game.seasonType == 2 ? "\(game.week)" : "")
                     .font(.footnote)

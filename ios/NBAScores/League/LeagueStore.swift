@@ -21,6 +21,8 @@ class LeagueStore {
     private(set) var headlines: [Article] = []
     /// The articles that go with a game, by ESPN's id of the game.
     var articles: [String: [Article]] = [:]
+    /// The teams the user keeps, by ESPN's id: a college league always lists their games.
+    var favoriteTeams: Set<String> = []
     /// The game whose recap is being looked for, by ESPN's id: its button turns meanwhile.
     var openingRecap: String?
 
@@ -28,6 +30,9 @@ class LeagueStore {
         self.sport = sport
         shared = LeagueLibrary(league)
     }
+
+    /// What a college league has of its own: its polls, its conferences, which games its scores list.
+    var college: CollegeBoard? { nil }
 
     /// The season a team's games are asked for, by ESPN's number; 0 for the one ESPN takes for the
     /// current one. Baseball in winter asks for the season that ended, not for the one to come.
@@ -82,6 +87,8 @@ class LeagueStore {
         switch sport {
         case .nhl: .nhl(.team(id))
         case .mlb: .mlb(.team(id))
+        case .cfb: .cfb(.team(id))
+        case .cbb: .cbb(.team(id))
         default: .nfl(.team(id))
         }
     }
@@ -90,6 +97,8 @@ class LeagueStore {
         switch sport {
         case .nhl: .nhl(.player(id))
         case .mlb: .mlb(.player(id))
+        case .cfb: .cfb(.player(id))
+        case .cbb: .cbb(.player(id))
         default: .nfl(.player(id))
         }
     }
@@ -98,6 +107,8 @@ class LeagueStore {
         switch sport {
         case .nhl: .nhl(.game(id))
         case .mlb: .mlb(.game(id))
+        case .cfb: .cfb(.game(id))
+        case .cbb: .cbb(.game(id))
         default: .nfl(.game(id))
         }
     }

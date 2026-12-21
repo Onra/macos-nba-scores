@@ -94,7 +94,10 @@ public struct ClubPage: Hashable, Codable, Sendable {
         games = schedules.flatMap { $0["events"].array }.map { ClubPage.game($0, team: team.id) }
             .sorted { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) }
         // The parts of the roster in ESPN's order: the units of a football team, the positions of a baseball one.
-        roster = (rosterJSON?["athletes"].array ?? []).compactMap { group in
+        // A basketball team's is one list of players, with no parts.
+        let listed = rosterJSON?["athletes"].array ?? []
+        let groups = listed.first?["items"].exists == false && !listed.isEmpty ? [JSON(["position": "players", "items": listed.compactMap(\.raw)] as [String: Any])] : listed
+        roster = groups.compactMap { group in
             let key = group["position"].text
             let title = ClubPage.parts[key] ?? key.prefix(1).uppercased() + key.dropFirst()
             let players = group["items"].array.map { a in

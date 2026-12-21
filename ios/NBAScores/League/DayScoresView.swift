@@ -18,6 +18,7 @@ struct DayScoresView<Page: View>: View {
                     .frame(maxHeight: .infinity)
             } else {
                 strip
+                if let board = store.college { CollegeFilterMenu(board: board) }
                 pager
             }
         }

@@ -132,7 +132,7 @@ public struct Library: Sendable {
     public func player(_ id: String, force: Bool = false) async -> PlayerCard? {
         let key = "players/\(id)"
         let cached = cache.load(PlayerCard.self, key)
-        if !force, let cached, cached.age < 6 * 3600 { return cached.value }
+        if !force, let cached, cached.age < 6 * 3600, cached.value.version == PlayerCard.version { return cached.value }
 
         async let bio = web.optionalJSON(URL(string: Library.athletes + id)!)
         async let overview = web.optionalJSON(URL(string: Library.athletes + id + "/overview")!)
@@ -140,8 +140,9 @@ public struct Library: Sendable {
         async let contracts = contracts(id, known: cached?.value.salaries.filter { !$0.future } ?? [])
         async let teams = teams()
         async let table = contractsTable()
+        async let gamelog = web.optionalJSON(URL(string: Library.athletes + id + "/gamelog")!)
         guard let bio = await bio else {
-            _ = await (overview, stats, contracts, teams, table)
+            _ = await (overview, stats, contracts, teams, table, gamelog)
             return cached?.value
         }
         let directory = await teams
@@ -149,6 +150,11 @@ public struct Library: Sendable {
         var card = PlayerCard(id: id, bio: bio, overview: await overview, stats: await stats, teams: abbrs)
         card.setSalaries(await contracts, table: await table, teams: abbrs)
         card.titles = await titles(id, career: card.career, teams: directory)
+        let log = await gamelog
+        if !card.retired, card.status != "Free Agent", !card.teamID.isEmpty, let page = await team(card.teamID) {
+            card.eligibility = AwardEligibility(gamelog: log, team: page)
+        }
+        card.version = PlayerCard.version
         cache.save(card, key)
         return card
     }

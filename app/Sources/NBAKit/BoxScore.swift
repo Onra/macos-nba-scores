@@ -85,7 +85,9 @@ public struct BoxScore: Identifiable, Sendable {
     /// ESPN's own article about the game: a preview before it, a recap after.
     public var article: Article?
 
-    public init(_ json: JSON) {
+    /// `regulation`: the periods of a game that does not go to overtime: four quarters, or the two
+    /// halves of a college game.
+    public init(_ json: JSON, regulation: Int = 4) {
         let comp = json["header"]["competitions"][0]
         let type = comp["status"]["type"]
         id = json["header"]["id"].text
@@ -104,8 +106,8 @@ public struct BoxScore: Identifiable, Sendable {
             if c["homeAway"].text == "home" { home = Side(c) } else { away = Side(c) }
         }
         let sides = [away, home].compactMap { $0 }
-        let count = max(sides.map(\.lines.count).max() ?? 0, 4)
-        periods = (0..<count).map { $0 < 4 ? "\($0 + 1)" : $0 == 4 ? "OT" : "OT\($0 - 3)" }
+        let count = max(sides.map(\.lines.count).max() ?? 0, regulation)
+        periods = (0..<count).map { $0 < regulation ? "\($0 + 1)" : $0 == regulation ? "OT" : "OT\($0 - regulation + 1)" }
 
         let box = json["boxscore"]
         teams = sides.map { side in
@@ -156,7 +158,7 @@ public struct BoxScore: Identifiable, Sendable {
             team.summary = bits.joined(separator: " · ")
             return team
         }
-        (winProbability, periodStarts) = BoxScore.winProbability(json)
+        (winProbability, periodStarts) = BoxScore.winProbability(json, firstClock: regulation == 2 ? "20:00" : "12:00")
         article = News.espn(json["article"])
         if state == .pre, sides.count == 2 {
             let preview = GamePreview(json, away: sides[0], home: sides[1])

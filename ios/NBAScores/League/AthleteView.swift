@@ -18,6 +18,7 @@ struct AthleteView: View {
                     facts(player)
                     if !player.log.isEmpty { log(player) }
                     if !player.awards.isEmpty { awards(player) }
+                    salary(player)
                     ForEach(player.career) { career($0) }
                 } else {
                     LoadingView(failed: store.failedPlayers.contains(id)) { await store.fetchPlayer(id, force: true) }
@@ -164,6 +165,30 @@ struct AthleteView: View {
                 }
             }
             .modifier(InsetCard())
+        }
+    }
+
+    /// What his contracts add up to, then season by season, where ESPN has them: the NFL.
+    @ViewBuilder private func salary(_ player: AthleteCard) -> some View {
+        let rows = player.salaryRows()
+        if !rows.isEmpty {
+            VStack(spacing: 10) {
+                SectionTitle("Salary")
+                if let earnings = player.earnings() {
+                    EarningsCard(earnings: earnings, note: "A season to come is not all guaranteed: a team can release the player.")
+                }
+                Rows(rows) { salary in
+                    HStack(spacing: 8) {
+                        Text(salary.season).monospacedDigit()
+                        Text(salary.team).font(.caption).foregroundStyle(.secondary)
+                        Spacer(minLength: 4)
+                        Text(salary.amount).monospacedDigit()
+                    }
+                    .font(.subheadline.weight(salary.current ? .bold : .regular))
+                    .padding(.vertical, 9)
+                }
+                .modifier(InsetCard())
+            }
         }
     }
 

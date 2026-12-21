@@ -7,10 +7,13 @@ import UIKit
 struct NBAScoresApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
+    @State private var frenchTV = FrenchTVStore()
 
     var body: some Scene {
         WindowGroup {
             RootView().environment(model).environment(model.nfl).environment(model.mlb).environment(model.nhl)
+                .environment(model.cbb)
+                .environment(frenchTV)
         }
     }
 }
@@ -52,6 +55,8 @@ struct RootView: View {
     /// The page the second pane of a tab shows until one is picked there.
     private func suggestion(_ tab: AppTab) -> Route? {
         if model.sport == .nfl { return nfl.suggestion(tab, favorites: model.favorites) }
+        if model.sport == .cfb { return model.cfb.suggestion(tab, favorites: model.favorites) }
+        if model.sport == .cbb { return model.cbb.suggestion(tab, favorites: model.favorites) }
         if model.sport == .mlb { return mlb.suggestion(tab, favorites: model.favorites) }
         if model.sport == .nhl { return nhl.suggestion(tab, favorites: model.favorites) }
         return switch tab {
@@ -107,6 +112,9 @@ struct RootView: View {
                          prompt: ("Pick a game", sport.symbol)) {
                     switch sport {
                     case .nfl: NFLScoresView()
+                    // College football has the NFL's scores, on its own model.
+                    case .cfb: NFLScoresView().environment(model.cfb as NFLModel)
+                    case .cbb: CollegeHoopsScoresView()
                     case .mlb: MLBScoresView()
                     case .nhl: NHLScoresView()
                     default: ScoresView()
@@ -119,6 +127,8 @@ struct RootView: View {
                          prompt: ("Pick a team", "list.number")) {
                     switch sport {
                     case .nfl: NFLStandingsView()
+                    case .cfb: CollegeFootballStandingsView().environment(model.cfb as NFLModel)
+                    case .cbb: CollegeHoopsStandingsView()
                     case .mlb: MLBStandingsView()
                     case .nhl: NHLStandingsView()
                     default: StandingsView()
@@ -172,6 +182,17 @@ struct RootView: View {
                     await nfl.refresh()
                     try? await Task.sleep(for: .seconds(nfl.liveCount > 0 ? 30 : 300))
                 }
+            case .cfb:
+                while !Task.isCancelled {
+                    await model.cfb.refresh()
+                    try? await Task.sleep(for: .seconds(model.cfb.liveCount > 0 ? 30 : 300))
+                }
+            case .cbb:
+                // A day of Division I is a hundred games in one answer: once a minute is enough.
+                while !Task.isCancelled {
+                    await model.cbb.refresh()
+                    try? await Task.sleep(for: .seconds(model.cbb.liveCount > 0 ? 60 : 300))
+                }
             case .mlb:
                 while !Task.isCancelled {
                     await mlb.refresh()
@@ -211,7 +232,12 @@ extension RootView {
             model.tab = name == "standings" ? .standings : name == "search" ? .search : .scores
         }
         // The NFL has its own: `-week 2026-2-14`, `-open game:401873109` (or `team:…`, `player:…`).
-        if model.sport == .nfl {
+        // College football too, and `-table playoff` (or `rankings`, `conference`, `players`).
+        if model.sport == .nfl || model.sport == .cfb {
+            let nfl: NFLModel = model.sport == .cfb ? model.cfb : nfl
+            if let name = defaults.string(forKey: "table") {
+                model.cfb.table = CollegeFootballTable.allCases.first { $0.rawValue.lowercased() == name }
+            }
             if let week = defaults.string(forKey: "week") {
                 while nfl.weeks.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
                 nfl.go(to: week)
@@ -220,9 +246,33 @@ extension RootView {
                 let parts = target.split(separator: ":").map(String.init)
                 guard parts.count >= 2 else { return }
                 switch parts[0] {
-                case "game": model.stacks[.scores] = [.nfl(.game(parts[1]))]
-                case "team": model.stacks[.scores] = [.nfl(.team(parts[1]))]
-                case "player": model.stacks[.scores] = [.nfl(.player(parts[1]))]
+                case "game": model.stacks[.scores] = [nfl.route(.game(parts[1]))]
+                case "team": model.stacks[.scores] = [nfl.route(.team(parts[1]))]
+                case "player": model.stacks[.scores] = [nfl.route(.player(parts[1]))]
+                case "week": model.stacks[.scores] = [nfl.route(.week(parts[1]))]
+                default: break
+                }
+            }
+            return
+        }
+        // College basketball: `-day 20261219`, `-open game:…` (or `team:…`, `player:…`), `-table bracket`.
+        if model.sport == .cbb {
+            let cbb = model.cbb
+            if let name = defaults.string(forKey: "table") {
+                cbb.table = CollegeHoopsTable.allCases.first { $0.rawValue.lowercased() == name }
+            }
+            if let region = defaults.string(forKey: "region") { cbb.region = region }
+            if let day = defaults.string(forKey: "day") {
+                while cbb.days.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                cbb.go(to: day)
+            }
+            if let target = defaults.string(forKey: "open") {
+                let parts = target.split(separator: ":").map(String.init)
+                guard parts.count >= 2 else { return }
+                switch parts[0] {
+                case "game": model.stacks[.scores] = [.cbb(.game(parts[1]))]
+                case "team": model.stacks[.scores] = [.cbb(.team(parts[1]))]
+                case "player": model.stacks[.scores] = [.cbb(.player(parts[1]))]
                 default: break
                 }
             }
@@ -331,6 +381,7 @@ extension View {
 /// The page of a route.
 struct RouteView: View {
     let route: Route
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         switch route {
@@ -347,6 +398,8 @@ struct RouteView: View {
         case .teamCoach(let team): TeamCoachView(team: team)
         case .college(let key): CollegeView(key: key)
         case .nfl(let route): NFLRouteView(route: route)
+        case .cfb(let route): NFLRouteView(route: route).environment(model.cfb as NFLModel)
+        case .cbb(let route): CollegeHoopsRouteView(route: route)
         case .mlb(let route): MLBRouteView(route: route)
         case .nhl(let route): NHLRouteView(route: route)
         }

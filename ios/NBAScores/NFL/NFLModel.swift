@@ -29,9 +29,10 @@ enum NFLRoute: Hashable {
     case week(String)
 }
 
-/// Everything the app shows of the NFL: the games by week, the standings, the pages.
+/// Everything the app shows of the NFL: the games by week, the standings, the pages. College football
+/// stands on it (`CollegeFootballModel`): the same weeks, games, teams and players, asked of its league.
 @MainActor @Observable
-final class NFLModel: LeagueStore {
+class NFLModel: LeagueStore {
     // Scores
     /// The weeks of the season: preseason, regular season, playoffs.
     private(set) var weeks: [NFLWeek] = []
@@ -65,11 +66,21 @@ final class NFLModel: LeagueStore {
     /// The figure the players are ranked on.
     var leaderStat = NFLLeaderStat.passingYards
 
-    private let library = NFLLibrary()
+    let library: NFLLibrary
 
-    init() {
-        super.init(sport: .nfl, league: .nfl)
+    override init(sport: Sport = .nfl, league: League = .nfl) {
+        library = NFLLibrary(league: league)
+        super.init(sport: sport, league: league)
     }
+
+    /// The games of a week the scores list: all of them, for the NFL.
+    func listed(_ week: String) -> [NFLGame]? { games[week] }
+
+    /// The games of a week its summary tells of.
+    func recapGames(_ week: String) -> [NFLGame]? { listed(week) }
+
+    /// A page of this league.
+    func route(_ route: NFLRoute) -> Route { .nfl(route) }
 
     // MARK: Scores
 
@@ -153,14 +164,14 @@ final class NFLModel: LeagueStore {
 
     /// What stood out in the games of a week, from the summaries had so far.
     func recap(_ week: String) -> WeekRecap? {
-        games[week].map { WeekRecap(games: $0, boxes: boxes) }
+recapGames(week).map { WeekRecap(games: $0, boxes: boxes) }
     }
 
     /// The games of a week and the summary of each one that is over: a finished game's never changes,
     /// so each is asked for once.
     func fetchRecap(_ week: String) async {
         await load(week)
-        let finished = (games[week] ?? []).filter { $0.game.state == .post && boxes[$0.id]?.state != .post }
+        let finished = (recapGames(week) ?? []).filter { $0.game.state == .post && boxes[$0.id]?.state != .post }
         await withTaskGroup(of: Void.self) { group in
             for game in finished {
                 group.addTask { await self.fetchBox(game.id) }
@@ -261,12 +272,12 @@ final class NFLModel: LeagueStore {
     func suggestion(_ tab: AppTab, favorites: [SearchResult]) -> Route? {
         switch tab {
         case .scores:
-            guard let list = games[viewWeek] else { return nil }
-            return (list.first { $0.game.state == .live } ?? list.first).map { .nfl(.game($0.id)) }
+            guard let list = listed(viewWeek) else { return nil }
+            return (list.first { $0.game.state == .live } ?? list.first).map { route(.game($0.id)) }
         case .standings:
             let team = favorites.first { $0.kind == .team }?.target
                 ?? standings[season]?.conferences.first?.seeds.first?.team.id
-            return team.map { .nfl(.team($0)) }
+            return team.map { route(.team($0)) }
         case .search:
             return nil
         }

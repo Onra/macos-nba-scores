@@ -74,6 +74,9 @@ enum Route: Hashable {
     case mlb(MLBRoute)
     /// A page of the NHL.
     case nhl(NHLRoute)
+    /// A page of college football: the NFL's pages, on the colleges' data.
+    case cfb(NFLRoute)
+    case cbb(CollegeHoopsRoute)
 }
 
 /// A team's season, by the year it ends; 0 for the current one.
@@ -247,6 +250,8 @@ final class AppModel {
     let nfl = NFLModel()
     let mlb = MLBModel()
     let nhl = NHLModel()
+    let cfb = CollegeFootballModel()
+    let cbb = CollegeHoopsModel()
 
     /// The model of a league that ESPN alone feeds; none for the NBA, whose data is here.
     func store(for sport: Sport) -> LeagueStore? {
@@ -254,6 +259,8 @@ final class AppModel {
         case .nfl: nfl
         case .mlb: mlb
         case .nhl: nhl
+        case .cfb: cfb
+        case .cbb: cbb
         default: nil
         }
     }
@@ -269,6 +276,7 @@ final class AppModel {
         for sport in Sport.allCases {
             kept[sport] = stored(AppModel.key("favorites", sport))
             searched[sport] = stored(AppModel.key("recents", sport))
+            tellFavorites(sport)
         }
         noSpoilers = defaults.bool(forKey: "noSpoilers")
         sports = (defaults.string(forKey: "sports") ?? "").split(separator: ",").compactMap { Sport(rawValue: String($0)) }.filter(\.ready)
@@ -700,6 +708,12 @@ final class AppModel {
             kept[sport, default: []].append(item)
         }
         store(favorites, AppModel.key("favorites", sport))
+        tellFavorites(sport)
+    }
+
+    /// A league's own model knows the teams kept: a college league lists their games whatever it shows.
+    private func tellFavorites(_ sport: Sport) {
+        store(for: sport)?.favoriteTeams = Set((kept[sport] ?? []).filter { $0.kind == .team }.map(\.target))
     }
 
     /// A result opened from the search goes to the top of the recent ones.

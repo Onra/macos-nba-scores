@@ -4,7 +4,9 @@ import SwiftUI
 
 extension Matchup {
     /// The top of an NFL game's page, from its summary, or from the scores until that is loaded.
-    init?(nfl box: NFLBox?, game: NFLGame?) {
+    /// `sport`: the NFL, or college football. `names`: the short names of the colleges, by ESPN's id,
+    /// for a game the scores do not have.
+    init?(nfl box: NFLBox?, game: NFLGame?, sport: Sport = .nfl, names: [String: String] = [:]) {
         if let box, !box.away.team.id.isEmpty {
             away = box.away
             home = box.home
@@ -15,9 +17,15 @@ extension Matchup {
             venue = box.venue
             network = box.network.isEmpty ? game?.game.network ?? "" : box.network
             note = game?.primeTime ?? (box.note.isEmpty ? game?.game.note ?? "" : box.note)
-            // The summary names the teams in full: the nickname is what fits.
-            away.team.name = away.team.nick.isEmpty ? away.team.name : away.team.nick
-            home.team.name = home.team.nick.isEmpty ? home.team.name : home.team.nick
+            // The summary names the teams in full: the nickname is what fits. A college goes by its
+            // name, which the scores have: every other one is the Bulldogs or the Wildcats.
+            if sport.college {
+                away.team.name = game?.game.away.team.name ?? names[away.team.id] ?? away.team.name
+                home.team.name = game?.game.home.team.name ?? names[home.team.id] ?? home.team.name
+            } else {
+                away.team.name = away.team.nick.isEmpty ? away.team.name : away.team.nick
+                home.team.name = home.team.nick.isEmpty ? home.team.name : home.team.nick
+            }
         } else if let game {
             away = game.game.away
             home = game.game.home
@@ -34,7 +42,7 @@ extension Matchup {
         if let game, game.game.state == .pre {
             odds = [game.game.odds, game.game.overUnder].filter { !$0.isEmpty }.joined(separator: " · ")
         }
-        sport = .nfl
+        self.sport = sport
         // The NFL's days are the phone's, as in the list of a week's games.
         if let tipoff {
             let sameYear = Calendar.current.component(.year, from: tipoff) == Calendar.current.component(.year, from: Date())
@@ -70,7 +78,7 @@ struct NFLGameView: View {
     var body: some View {
         let box = nfl.boxes[id]
         let game = nfl.game(id)
-        let matchup = Matchup(nfl: box, game: game)
+        let matchup = Matchup(nfl: box, game: game, sport: nfl.sport, names: nfl.college == nil ? [:] : nfl.teams.compactMapValues(\.shortName))
         // In no-spoiler mode the page says who plays and no more, until the result is asked for.
         let hidden = matchup.map { model.spoils(id, date: $0.tipoff, state: $0.state) } ?? model.noSpoilers
         ScrollView {
@@ -132,7 +140,7 @@ struct NFLGameView: View {
     @ViewBuilder private func before(_ box: NFLBox) -> some View {
         articles(box)
         if let preview = box.preview {
-            PreviewView(id: id, preview: preview, teams: teams(box), sport: .nfl)
+            PreviewView(id: id, preview: preview, teams: teams(box), sport: nfl.sport)
         }
         GameFacts(box: box)
     }
@@ -291,6 +299,7 @@ private struct TeamStatsCard: View {
 /// One table of a team's players: the names stay on the left, the figures scroll sideways.
 private struct PlayerGroupCard: View {
     let group: StatGroup
+    @Environment(NFLModel.self) private var nfl
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -318,7 +327,7 @@ private struct PlayerGroupCard: View {
         var rows: [StatRow<PlayerStatLine>] = [.header(group.title)]
         rows += group.players.map { player in
             StatRow(id: player.id, item: player, cells: player.values.map { StatCell($0) },
-                    route: player.athlete.isEmpty ? nil : .nfl(.player(player.athlete)))
+                    route: player.athlete.isEmpty ? nil : nfl.route(.player(player.athlete)))
         }
         if group.players.count > 1, !group.totals.isEmpty {
             rows.append(StatRow(id: "total", item: PlayerStatLine(name: "Team"), cells: group.totals.map { StatCell($0) }, total: true))

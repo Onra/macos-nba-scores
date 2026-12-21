@@ -8,16 +8,25 @@ public struct League: Hashable, Sendable {
     public let slug: String
     /// The league's handle on YouTube: "NFL".
     public let channel: String
+    /// ESPN's number of the group of teams the app follows in a college league, whose teams are too many
+    /// to be listed whole: the FBS in football (80), Division I in basketball (50). Nil for a league.
+    public let group: Int?
 
-    public init(sport: String, slug: String, channel: String) {
+    public init(sport: String, slug: String, channel: String, group: Int? = nil) {
         self.sport = sport
         self.slug = slug
         self.channel = channel
+        self.group = group
     }
 
     public static let nfl = League(sport: "football", slug: "nfl", channel: "NFL")
     public static let mlb = League(sport: "baseball", slug: "mlb", channel: "MLB")
     public static let nhl = League(sport: "hockey", slug: "nhl", channel: "NHL")
+    public static let collegeFootball = League(sport: "football", slug: "college-football", channel: "", group: 80)
+    public static let collegeBasketball = League(sport: "basketball", slug: "mens-college-basketball", channel: "", group: 50)
+
+    /// A college league: its teams are ranked by polls and play in conferences.
+    public var college: Bool { group != nil }
 
     public var site: String { "https://site.api.espn.com/apis/site/v2/sports/\(sport)/\(slug)" }
     public var web: String { "https://site.web.api.espn.com/apis/common/v3/sports/\(sport)/\(slug)" }
@@ -48,7 +57,8 @@ public struct LeagueLibrary: Sendable {
     /// The teams of today, kept for 30 days.
     public func teams() async -> [TeamRef] {
         if let teams = cache.fresh([TeamRef].self, key("teams"), maxAge: 30 * LeagueLibrary.day) { return teams }
-        if let json = await web.optionalJSON(URL(string: "\(league.site)/teams")!) {
+        // ESPN lists 50 teams unless asked for more, and a college league has hundreds.
+        if let json = await web.optionalJSON(URL(string: "\(league.site)/teams\(league.college ? "?limit=1000" : "")")!, timeout: 15) {
             let teams = Teams.parse(json)
             if !teams.isEmpty {
                 cache.save(teams, key("teams"))
@@ -114,13 +124,55 @@ public struct LeagueLibrary: Sendable {
         async let overview = web.optionalJSON(URL(string: "\(base)/overview")!)
         async let stats = web.optionalJSON(URL(string: "\(base)/stats")!)
         async let gamelog = web.optionalJSON(URL(string: "\(base)/gamelog")!)
+        async let contracts = contracts(id, known: cached?.value.salaries ?? [])
         guard let bio = await bio, bio["athlete"]["id"].exists else {
-            _ = await (overview, stats, gamelog)
+            _ = await (overview, stats, gamelog, contracts)
             return cached?.value
         }
-        let player = AthleteCard(id: id, bio: bio, overview: await overview, stats: await stats, gamelog: await gamelog)
+        var player = AthleteCard(id: id, bio: bio, overview: await overview, stats: await stats, gamelog: await gamelog)
+        player.salaries = await contracts
         cache.save(player, key)
         return player
+    }
+
+    /// The pay of each season under contract, the seasons to come too. ESPN has it for the NFL only (and
+    /// for the NBA, which has its own card). A season gone by never changes: it comes from `known`.
+    func contracts(_ id: String, known: [Salary]) async -> [Salary]? {
+        guard league.slug == "nfl" else { return nil }
+        let base = "https://sports.core.api.espn.com/v2/sports/\(league.sport)/leagues/\(league.slug)/athletes/\(id)"
+        async let directory = teams()
+        guard let index = await web.optionalJSON(URL(string: "\(base)/contracts?limit=50")!) else {
+            _ = await directory
+            return known.isEmpty ? nil : known
+        }
+        let refs: [(year: Int, url: URL)] = index["items"].array.compactMap { item in
+            let ref = item["$ref"].text.replacingOccurrences(of: "http://", with: "https://")
+            guard let year = ref.firstMatch(of: /\/contracts\/(\d+)/).flatMap({ Int($0.1) }), let url = URL(string: ref) else { return nil }
+            return (year, url)
+        }
+        let current = PayClock.nfl().season
+        let old = Dictionary(known.map { ($0.year, $0) }, uniquingKeysWith: { a, _ in a })
+        let abbrs = Dictionary((await directory).map { ($0.id, $0.abbr) }, uniquingKeysWith: { a, _ in a })
+        let web = web
+        return await withTaskGroup(of: Salary?.self) { group in
+            for ref in refs {
+                group.addTask {
+                    if ref.year < current, let salary = old[ref.year] { return salary }
+                    guard let contract = await web.optionalJSON(ref.url) else { return old[ref.year] }
+                    let team = contract["team"]["$ref"].text.firstMatch(of: /\/teams\/(\d+)/).map { String($0.1) } ?? ""
+                    return Salary(year: ref.year, season: String(ref.year), team: abbrs[team] ?? "", teamID: team,
+                                  amount: contract["salary"].int ?? 0, future: ref.year > current)
+                }
+            }
+            var salaries: [Salary] = []
+            for await salary in group { if let salary { salaries.append(salary) } }
+            salaries.sort { $0.year < $1.year }
+            // ESPN names no team for the far seasons of a contract: the team that signed it.
+            for i in salaries.indices.dropFirst() where salaries[i].team.isEmpty && salaries[i].future {
+                salaries[i].team = salaries[i - 1].team
+            }
+            return salaries.reversed()
+        }
     }
 
     /// A ranking of the players, from one of ESPN's tables of athletes: kept for an hour for the season

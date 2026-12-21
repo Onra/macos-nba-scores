@@ -105,10 +105,10 @@ public enum Leaders {
     }
 
     /// ESPN's table of the players who have played enough to be ranked, sorted on a figure, the best first.
-    /// `season`: the year it ends; 0 for the current one.
-    public static func url(_ stat: LeaderStat, season: Int = 0, limit: Int = 25) -> URL {
+    /// `season`: the year it ends; 0 for the current one. `league`: ESPN's name of the basketball league.
+    public static func url(_ stat: LeaderStat, season: Int = 0, limit: Int = 25, league: String = "nba") -> URL {
         let column = stat.column
-        var address = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete"
+        var address = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/\(league)/statistics/byathlete"
             + "?isqualified=true&page=1&limit=\(limit)&sort=\(column.group).\(column.name)%3Adesc"
         if season > 0 { address += "&season=\(season)&seasontype=2" }
         return URL(string: address)!

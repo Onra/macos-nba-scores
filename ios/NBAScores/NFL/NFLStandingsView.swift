@@ -98,7 +98,7 @@ struct NFLStandingsView: View {
                                     StatCell(line.pct), StatCell("\(line.pointsFor)"), StatCell("\(line.pointsAgainst)"),
                                     StatCell(NFLStandingsView.signed(line.diff)), StatCell(line.home), StatCell(line.road),
                                     StatCell(line.division), StatCell(line.conference), StatCell(line.streak)],
-                            route: .nfl(.team(line.team.id)))
+                            route: nfl.route(.team(line.team.id)))
                 }
                 table(NFLStandingsView.divisionColumns, NFLStandingsView.divisionWidths, rows, seeded: false)
             }
@@ -114,7 +114,7 @@ struct NFLStandingsView: View {
                 StatRow(id: line.id, item: line,
                         cells: [StatCell(line.record, bold: true), StatCell(line.pct), StatCell(NFLStandingsView.signed(line.diff)),
                                 StatCell(line.division), StatCell(line.conference), StatCell(line.streak)],
-                        route: .nfl(.team(line.team.id)),
+                        route: nfl.route(.team(line.team.id)),
                         cut: line.seed == NFLConference.playoffSpots ? .green : line.seed == 4 ? Color.secondary.opacity(0.5) : nil)
             }
             table(NFLStandingsView.conferenceColumns, NFLStandingsView.conferenceWidths, rows, seeded: true)
@@ -211,7 +211,7 @@ struct NFLPlayoffsView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Caption("\(conference.name) · In the hunt").padding(.bottom, 6)
                     ForEach(Array(chasing)) { line in
-                        PaneLink(value: Route.nfl(.team(line.team.id))) {
+                        PaneLink(value: nfl.route(.team(line.team.id))) {
                             HStack(spacing: 8) {
                                 Text("\(line.seed)").font(.footnote).monospacedDigit().foregroundStyle(.secondary).frame(width: 18, alignment: .trailing)
                                 Logo(url: line.team.logo, size: 26)
@@ -268,7 +268,7 @@ struct NFLLeadersView: View {
             Group {
                 if let leaders = nfl.leaders[key] {
                     Rows(leaders) { leader in
-                        LeaderRow(leader: leader, unit: stat.unit, route: .nfl(.player(leader.athlete)))
+                        LeaderRow(leader: leader, unit: stat.unit, route: nfl.route(.player(leader.athlete)))
                     }
                     .modifier(InsetCard())
                 } else {

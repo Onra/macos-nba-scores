@@ -2,28 +2,31 @@ import Foundation
 import LeagueKit
 import NBAKit
 
-/// What the app asks ESPN about the NFL alone: its weeks, its games, its standings, its playoffs. What
-/// every league is asked the same way (teams, players, news, search) is `shared`.
+/// What the app asks ESPN about football alone: its weeks, its games, its standings, its playoffs. What
+/// every league is asked the same way (teams, players, news, search) is `shared`. The NFL's, or college
+/// football's when that league is given.
 public struct NFLLibrary: Sendable {
     public let shared: LeagueLibrary
     var web: Web { shared.web }
     var cache: DiskCache { shared.cache }
 
-    public init(web: Web = Web(), cache: DiskCache = DiskCache()) {
-        shared = LeagueLibrary(.nfl, web: web, cache: cache)
+    var league: League { shared.league }
+
+    public init(league: League = .nfl, web: Web = Web(), cache: DiskCache = DiskCache()) {
+        shared = LeagueLibrary(league, web: web, cache: cache)
     }
 
     // MARK: Scores
 
     /// The games of a week; of the week being played when none is given.
     public func scoreboard(week: NFLWeek? = nil) async -> NFLScoreboard? {
-        guard let json = await web.optionalJSON(NFLAPI.scoreboardURL(week: week), timeout: 10) else { return nil }
+        guard let json = await web.optionalJSON(NFLAPI.scoreboardURL(week: week, league: league), timeout: 15) else { return nil }
         return NFLScoreboard(json)
     }
 
     /// A game in full: asked for each time, as it changes while the game is played.
     public func box(game: String) async -> NFLBox? {
-        guard let json = await web.optionalJSON(NFLAPI.summaryURL(game: game), timeout: 10) else { return nil }
+        guard let json = await web.optionalJSON(NFLAPI.summaryURL(game: game, league: league), timeout: 10) else { return nil }
         let box = NFLBox(json)
         return box.id.isEmpty ? nil : box
     }
@@ -58,7 +61,7 @@ public struct NFLLibrary: Sendable {
 
     /// The best players of a season on a figure (the year it starts; 0 for the one being played).
     public func leaders(_ stat: NFLLeaderStat, season: Int = 0) async -> [Leader]? {
-        await shared.leaders("\(stat.rawValue)-\(season)", url: stat.url(season: season), current: season == 0) { stat.parse($0) }
+        await shared.leaders("\(stat.rawValue)-\(season)", url: stat.url(season: season, league: league), current: season == 0) { stat.parse($0) }
     }
 
     // MARK: Standings

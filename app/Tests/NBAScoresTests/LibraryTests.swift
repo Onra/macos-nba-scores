@@ -176,6 +176,70 @@ func sga() throws -> PlayerCard {
         card.setSalaries([Salary(year: 2027, season: "2026-27", teamID: "25", amount: 0)], table: nil, teams: [:])
         #expect(card.salaryRows.map(\.amount) == ["n/a"])
     }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
+    }
+
+    @Test func earnedAndToCome() {
+        let years = [
+            Earnings.Year(year: 2025, label: "2024-25", amount: 10_000_000),
+            Earnings.Year(year: 2026, label: "2025-26", amount: 20_000_000),
+            Earnings.Year(year: 2027, label: "2026-27", amount: 40_000_000),
+            Earnings.Year(year: 2028, label: "2027-28", amount: 50_000_000, option: true),
+            Earnings.Year(year: 2029, label: "2028-29", amount: 0),
+        ]
+        let sum = Earnings.sum(years, current: 2027, played: 0.25)
+        #expect(sum?.earned == 40_000_000)
+        #expect(sum?.toCome == 80_000_000)
+        #expect(sum?.total == 120_000_000)
+        #expect(sum?.from == "2024-25")
+        #expect(sum?.through == "2027-28")
+        #expect(sum?.options == true)
+        // A retired player: all of it is earned.
+        #expect(Earnings.sum(Array(years.prefix(2)), current: 2027, played: 0.25)?.toCome == 0)
+        #expect(Earnings.sum([], current: 2027, played: 0) == nil)
+    }
+
+    @Test func payClocks() {
+        #expect(PayClock.nba(now: date(2026, 12, 21)).season == 2027)
+        #expect(PayClock.nba(now: date(2026, 8, 1)) == (2027, 0))
+        #expect(PayClock.nba(now: date(2027, 5, 20)) == (2027, 1))
+        let nba = PayClock.nba(now: date(2026, 12, 21)).played
+        #expect(nba > 0.3 && nba < 0.4)
+        #expect(PayClock.nfl(now: date(2026, 12, 21)).season == 2026)
+        #expect(PayClock.nfl(now: date(2027, 2, 1)) == (2026, 1))
+        #expect(PayClock.nfl(now: date(2027, 4, 1)) == (2027, 0))
+    }
+
+    @Test func awardEligibility() {
+        // Two games of 15 to 19 minutes count, the third does not, and neither does a game of 9.
+        let some = AwardEligibility(minutes: [34, 20, 19, 15, 17, 9], left: 60)
+        #expect(some.counted == 4)
+        #expect(some.short == 2)
+        #expect(some.reach == 64)
+        #expect(some.status == .out)
+        #expect(AwardEligibility(counted: 5, left: 60).status == .open)
+        #expect(AwardEligibility(counted: 20, left: 55).spare == 10)
+        #expect(AwardEligibility(counted: 20, left: 55).missed == 7)
+        #expect(AwardEligibility(counted: 65, left: 3).status == .eligible)
+    }
+
+    @Test func minutesOfTheSeason() throws {
+        let log = JSON(try JSONSerialization.jsonObject(with: Data("""
+        {"labels": ["MIN", "PTS"], "seasonTypes": [
+          {"displayName": "2026-27 Regular Season", "categories": [
+            {"events": [{"eventId": "1", "stats": ["37", "42"]}, {"eventId": "2", "stats": ["18", "9"]}]},
+            {"events": [{"eventId": "3", "stats": ["31", "20"]}]}]},
+          {"displayName": "2026-27 Preseason", "categories": [{"events": [{"eventId": "4", "stats": ["19", "15"]}]}]},
+          {"displayName": "2025-26 Regular Season", "categories": [{"events": [{"eventId": "5", "stats": ["30", "15"]}]}]}]}
+        """.utf8)))
+        #expect(AwardEligibility.minutes(gamelog: log, season: "2026-27").sorted() == [18, 31, 37])
+        #expect(AwardEligibility.minutes(gamelog: log, season: "2026-27", without: ["3"]).sorted() == [18, 37])
+        #expect(AwardEligibility.minutes(gamelog: nil, season: "2026-27").isEmpty)
+    }
 }
 
 @Suite struct TitlesTests {

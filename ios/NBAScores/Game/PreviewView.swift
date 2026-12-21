@@ -23,7 +23,7 @@ struct PreviewView: View {
     }
     private var comparisons: [(title: String, label: String, lowerIsBetter: Bool)] {
         switch sport {
-        case .nfl: NFLBox.comparisons
+        case .nfl, .cfb: NFLBox.comparisons
         // Baseball's figures of a season are not sent with a game to come.
         case .mlb, .nhl: []
         default: GamePreview.comparisons

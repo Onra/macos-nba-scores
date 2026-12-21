@@ -2,7 +2,8 @@ import NBAKit
 import SwiftUI
 
 /// A game of the day: the two teams on the left, and on the right its status with what goes with it
-/// (the TV network and the betting line before tip-off, the recap once it is over).
+/// (the TV network, the French channel that shows it live and the betting line before tip-off, the recap
+/// once it is over).
 struct GameCard: View {
     let game: Game
     @Environment(AppModel.self) private var model
@@ -95,12 +96,14 @@ struct GameCard: View {
                 if !game.network.isEmpty, game.state != .post {
                     Text(game.network).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
+                FrenchChannel(game: game, sport: .nba)
                 if game.state == .pre, !game.odds.isEmpty {
                     Text(game.odds).font(.caption2).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
                 }
             }
         }
         .minimumScaleFactor(0.8)
+        .frenchGuide(for: game)
     }
 }
 
@@ -205,6 +208,10 @@ struct TeamRow: View {
 
     private func name(lost: Bool) -> some View {
         HStack(spacing: 5) {
+            // A college team's rank in the poll, or its seed.
+            if let rank = side.rank {
+                Text("\(rank)").font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
+            }
             Text(side.team.name)
                 .font(.body.weight(game.state == .post && !lost && !hidden ? .semibold : .regular))
                 .lineLimit(1)

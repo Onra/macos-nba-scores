@@ -87,6 +87,8 @@ public struct AthleteCard: Hashable, Codable, Sendable {
     public var logLabels: [String] = []
     public var log: [AthleteGame] = []
     public var awards: [AthleteAward] = []
+    /// The pay of each season under contract, newest first, where ESPN has it: the NFL.
+    public var salaries: [Salary]?
 
     public init() {}
 
@@ -152,6 +154,21 @@ public struct AthleteCard: Hashable, Codable, Sendable {
         totals.dropFirst().contains { value in
             let digits = value.filter { $0.isNumber }
             return !digits.isEmpty && digits.contains { $0 != "0" }
+        }
+    }
+
+    /// The sum of his contracts, for a league whose seasons are named by the year they start.
+    public func earnings(now: Date = Date()) -> Earnings? {
+        let clock = PayClock.nfl(now: now)
+        return Earnings.sum((salaries ?? []).map { Earnings.Year(year: $0.year, label: $0.season, amount: $0.amount) },
+                            current: clock.season, played: clock.played)
+    }
+
+    /// Newest first: the seasons to come, this season in bold, then the past.
+    public func salaryRows(now: Date = Date()) -> [SalaryRow] {
+        let current = PayClock.nfl(now: now).season
+        return (salaries ?? []).filter { $0.amount > 0 }.map {
+            SalaryRow(season: $0.season, team: $0.team, amount: Format.money($0.amount), current: $0.year == current)
         }
     }
 
