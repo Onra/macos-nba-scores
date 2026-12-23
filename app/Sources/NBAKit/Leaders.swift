@@ -79,6 +79,11 @@ public struct Leader: Codable, Hashable, Sendable, Identifiable {
     public var id: String { athlete.isEmpty ? name : athlete }
 }
 
+extension Leader {
+    /// For the kits of the other leagues, which fill the rest themselves.
+    public init(athlete: String, name: String) { self.init(rank: 0, athlete: athlete, name: name) }
+}
+
 public enum Leaders {
     /// The players of one of ESPN's tables of athletes, in its order, each with the figure `name` of the
     /// group `group`: what every league's ranking is read from.

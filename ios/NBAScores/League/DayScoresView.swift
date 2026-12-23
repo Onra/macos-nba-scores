@@ -74,7 +74,7 @@ struct DayScoresView<Page: View>: View {
                     ForEach(store.days, id: \.self) { day in
                         Button { withAnimation(.snappy) { store.go(to: day) } } label: {
                             DayCell(day: day, selected: day == store.viewDay, today: day == DailyStore.today,
-                                    playing: store.gameDays.contains(day))
+                                    playing: store.gameDays.contains(day), month: store.sparse)
                         }
                         .buttonStyle(.plain)
                         .id(day)

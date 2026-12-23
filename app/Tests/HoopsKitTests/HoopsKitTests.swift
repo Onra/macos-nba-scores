@@ -1,7 +1,7 @@
 import Foundation
 @testable import NBAKit
 import Testing
-@testable import CollegeKit
+@testable import HoopsKit
 @testable import LeagueKit
 
 func fixture(_ name: String) throws -> JSON {
@@ -153,5 +153,59 @@ func fixture(_ name: String) throws -> JSON {
         let tournament = MarchMadness(games: [])
         #expect(tournament.isEmpty)
         #expect(tournament.champion == nil)
+    }
+}
+
+/// The WNBA, from ESPN's standings of its 2026 season.
+@Suite struct WNBATests {
+    @Test func whatIsAsked() {
+        #expect(HoopsLibrary.scoreboardURL(league: .wnba).absoluteString == "https://site.api.espn.com/apis/site/v2/sports/basketball/wnba/scoreboard")
+        #expect(HoopsLibrary.scoreboardURL(day: "20260601", league: .wnba).absoluteString.hasSuffix("/wnba/scoreboard?dates=20260601"))
+        #expect(HoopsLibrary.scoreboardURL(league: .collegeBasketball) == HoopsLibrary.scoreboardURL())
+        #expect(HoopsLibrary(league: .wnba).regulation == 4)
+        #expect(HoopsLibrary().regulation == 2)
+    }
+
+    @Test func theLeagueAsOneTable() throws {
+        let standings = WNBAStandings(try fixture("wnba-standings"))
+        #expect(standings.season == 2026)
+        #expect(standings.conferences.map(\.name) == ["Eastern", "Western"])
+        #expect(standings.league.count == 15)
+        #expect(standings.league.prefix(8).map(\.team.abbr) == ["MIN", "GS", "LV", "ATL", "WSH", "IND", "DAL", "NY"])
+        #expect(standings.league.map(\.seed) == Array(1...15))
+        #expect(standings.league[0].record == "33-11")
+        #expect(standings.league[0].clincher == "*")
+        #expect(standings.conferences[0].teams.first?.team.abbr == "ATL")
+    }
+
+    @Test func theTree() throws {
+        let standings = WNBAStandings(try fixture("wnba-standings"))
+        let ids = Dictionary(standings.league.map { ($0.team.abbr, $0.team) }, uniquingKeysWith: { a, _ in a })
+        #expect(WNBABracket.teams(standings).count == 8)
+        // Before a game: what the standings give.
+        let projected = WNBABracket.tree(standings: standings, games: [:])
+        #expect(projected.projected)
+        #expect(projected.rounds.map(\.slots.count) == [4, 2, 1])
+        #expect(projected.rounds[0].slots.map { "\($0.top?.abbr ?? "")-\($0.bottom?.abbr ?? "")" } == ["MIN-NY", "ATL-WSH", "GS-DAL", "LV-IND"])
+        // The eighth seed takes the first: two wins are enough in the first round.
+        func game(_ id: String, _ opp: String, won: Bool) -> ClubGame {
+            var game = ClubGame()
+            game.id = id
+            game.opp = ids[opp]!
+            game.state = "post"
+            (game.us, game.them, game.won) = (won ? "80" : "70", won ? "70" : "80", won)
+            return game
+        }
+        let games = [ids["MIN"]!.id: [game("1", "NY", won: false), game("2", "NY", won: false)],
+                     ids["ATL"]!.id: [game("3", "WSH", won: true), game("4", "WSH", won: true), game("5", "NY", won: true)],
+                     ids["NY"]!.id: [game("1", "MIN", won: true), game("2", "MIN", won: true), game("5", "ATL", won: false)]]
+        let tree = WNBABracket.tree(standings: standings, games: games)
+        #expect(!tree.projected)
+        #expect(tree.rounds[0].slots[0].winner?.abbr == "NY")
+        #expect(tree.rounds[0].slots[0].detail == "NY wins 2-0")
+        #expect(tree.rounds[1].slots[0].top?.abbr == "NY")
+        #expect(tree.rounds[1].slots[0].bottom?.abbr == "ATL")
+        #expect(tree.rounds[1].slots[0].detail == "ATL leads 1-0")
+        #expect(tree.champion == nil)
     }
 }

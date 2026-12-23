@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Which sports the app follows: the first thing it asks, and what the choice of the sport opens again.
+/// Which sports the app follows: the first thing it asks, then a page of the settings, where a sport is
+/// followed or not as soon as it is tapped.
 struct SportsPicker: View {
     /// The app's first screen: nothing is followed yet, and it can't be left without a sport.
     var first = false
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var picked: Set<Sport> = []
 
     var body: some View {
@@ -13,8 +13,9 @@ struct SportsPicker: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(first ? "Welcome" : "Your sports")
-                            .font(.largeTitle.weight(.bold))
+                        if first {
+                            Text("Welcome").font(.largeTitle.weight(.bold))
+                        }
                         Text("Which sports do you follow? Pick one or more: each has its own scores, standings and search.")
                             .font(.body)
                             .foregroundStyle(.secondary)
@@ -23,8 +24,14 @@ struct SportsPicker: View {
                         ForEach(Sport.allCases) { sport in
                             SportCard(sport: sport, on: picked.contains(sport)) {
                                 withAnimation(.snappy(duration: 0.2)) {
-                                    if picked.contains(sport) { picked.remove(sport) } else { picked.insert(sport) }
+                                    if !picked.contains(sport) {
+                                        picked.insert(sport)
+                                    } else if first || picked.count > 1 {
+                                        // In the settings one sport at least stays followed.
+                                        picked.remove(sport)
+                                    }
                                 }
+                                if !first { model.follow(picked) }
                             }
                         }
                     }
@@ -36,23 +43,26 @@ struct SportsPicker: View {
                     }
                 }
                 .padding(.horizontal, 22)
-                .padding(.top, first ? 56 : 28)
+                .padding(.top, first ? 56 : 12)
                 .padding(.bottom, 24)
             }
-            Button {
-                model.follow(picked)
-                if !first { dismiss() }
-            } label: {
-                Text(first ? "Continue" : "Done")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+            if first {
+                Button {
+                    model.follow(picked)
+                } label: {
+                    Text("Continue")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.glassProminent)
+                .disabled(picked.isEmpty)
+                .padding(.horizontal, 22)
+                .padding(.bottom, 12)
             }
-            .buttonStyle(.glassProminent)
-            .disabled(picked.isEmpty)
-            .padding(.horizontal, 22)
-            .padding(.bottom, 12)
         }
+        .navigationTitle(first ? "" : "Sports")
+        .navigationBarTitleDisplayMode(.inline)
         .background(Theme.page)
         .sensoryFeedback(.selection, trigger: picked)
         .onAppear { picked = Set(model.sports) }

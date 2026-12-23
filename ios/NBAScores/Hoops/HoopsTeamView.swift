@@ -2,9 +2,10 @@ import LeagueKit
 import NBAKit
 import SwiftUI
 
-/// A college basketball team: its record and its place in its conference, its games (those to come,
-/// then those played, the latest first) and its players. The store in the environment is its league's.
-struct CollegeTeamView: View {
+/// A basketball team outside the NBA, a college's or the WNBA's: its record and its place in its
+/// conference, its games (those to come, then those played, the latest first) and its players. The store
+/// in the environment is its league's.
+struct HoopsTeamView: View {
     let id: String
     @Environment(AppModel.self) private var model
     @Environment(LeagueStore.self) private var store
@@ -52,20 +53,24 @@ struct CollegeTeamView: View {
         .task(id: id) {
             await store.fetchTeam(id)
             await store.college?.fetchPolls()
+            if let wnba = store as? WNBAModel, wnba.standings == nil { await wnba.fetchStandings() }
         }
     }
 
     private func header(_ page: ClubPage) -> some View {
         // "#4 in the AP Top 25 · 1st in Big Ten"
         let rank = store.college?.poll.flatMap { poll in poll.ranks.first { $0.team.id == id }.map { "#\($0.rank) in the \(poll.title)" } }
+        // ESPN says nothing of a team's record once its season is over: the WNBA's standings do.
+        let line = (store as? WNBAModel)?.standings?.league.first { $0.team.id == id }
+        let place = line.map { "\(NHLTeamView.ordinal($0.seed)) in the WNBA, \(String(page.season))" } ?? ""
         return Band(colors: TeamColors(page.team) ?? store.colors(team: id)) {
             HStack(spacing: 16) {
                 RemoteImage(page.team.logo, dark: true).frame(width: 76, height: 76)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(page.record.isEmpty ? String(page.season) : page.record)
+                    Text(!page.record.isEmpty ? page.record : line?.record ?? String(page.season))
                         .font(.largeTitle.weight(.bold))
                         .monospacedDigit()
-                    Text([rank ?? "", page.standing].filter { !$0.isEmpty }.joined(separator: " · "))
+                    Text([rank ?? "", page.standing.isEmpty ? place : page.standing].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.footnote.weight(.medium))
                         .monospacedDigit()
                         .opacity(0.88)
@@ -172,7 +177,7 @@ struct CollegeTeamView: View {
                                     Text(player.name).font(.subheadline.weight(.medium)).lineLimit(1)
                                     if !player.jersey.isEmpty { Text("#\(player.jersey)").font(.caption).monospacedDigit().foregroundStyle(.tertiary) }
                                 }
-                                Text([player.height, player.weight, CollegeTeamView.year(player.experience)].filter { !$0.isEmpty }.joined(separator: " · "))
+                                Text([player.height, player.weight, store.sport.college ? HoopsTeamView.year(player.experience) : HoopsTeamView.seasons(player.experience)].filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
                             Spacer(minLength: 4)
@@ -186,6 +191,16 @@ struct CollegeTeamView: View {
                 }
             }
             .modifier(InsetCard())
+        }
+    }
+
+    /// The seasons a player has behind her in a league: "Rookie", "5 seasons".
+    static func seasons(_ played: Int?) -> String {
+        switch played {
+        case 0: "Rookie"
+        case 1: "1 season"
+        case let more? where more > 1: "\(more) seasons"
+        default: ""
         }
     }
 

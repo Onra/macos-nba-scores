@@ -499,6 +499,23 @@ func sga() throws -> PlayerCard {
         #expect(cache.fresh([String].self, "a/b", maxAge: 0) == nil)
         try? FileManager.default.removeItem(at: cache.directory)
     }
+
+    @Test func whatItWeighsAndClearing() {
+        let cache = DiskCache(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        #expect(cache.sizes().isEmpty)
+        cache.save(["x"], "teams")
+        cache.save(Array(repeating: "x", count: 5000), "nfl/teams")
+        cache.save(["y"], "nfl/players/1")
+        let sizes = cache.sizes()
+        #expect(Set(sizes.keys) == ["teams.json", "nfl"])
+        #expect(sizes["nfl", default: 0] > sizes["teams.json", default: 0])
+        cache.remove(["nfl"])
+        #expect(Set(cache.sizes().keys) == ["teams.json"])
+        #expect(cache.load([String].self, "teams")?.value == ["x"])
+        cache.remove()
+        #expect(cache.sizes().isEmpty)
+        try? FileManager.default.removeItem(at: cache.directory)
+    }
 }
 
 @Suite struct LocalSearchTests {

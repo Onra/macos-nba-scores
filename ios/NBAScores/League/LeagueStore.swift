@@ -89,6 +89,8 @@ class LeagueStore {
         case .mlb: .mlb(.team(id))
         case .cfb: .cfb(.team(id))
         case .cbb: .cbb(.team(id))
+        case .wnba: .wnba(.team(id))
+        case .ucl: .ucl(.team(id))
         default: .nfl(.team(id))
         }
     }
@@ -99,6 +101,8 @@ class LeagueStore {
         case .mlb: .mlb(.player(id))
         case .cfb: .cfb(.player(id))
         case .cbb: .cbb(.player(id))
+        case .wnba: .wnba(.player(id))
+        case .ucl: .ucl(.player(id))
         default: .nfl(.player(id))
         }
     }
@@ -109,6 +113,8 @@ class LeagueStore {
         case .mlb: .mlb(.game(id))
         case .cfb: .cfb(.game(id))
         case .cbb: .cbb(.game(id))
+        case .wnba: .wnba(.game(id))
+        case .ucl: .ucl(.match(id))
         default: .nfl(.game(id))
         }
     }

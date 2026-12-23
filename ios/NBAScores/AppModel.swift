@@ -76,7 +76,11 @@ enum Route: Hashable {
     case nhl(NHLRoute)
     /// A page of college football: the NFL's pages, on the colleges' data.
     case cfb(NFLRoute)
-    case cbb(CollegeHoopsRoute)
+    case cbb(HoopsRoute)
+    /// A page of the WNBA: the colleges' pages of basketball, on the league's data.
+    case wnba(HoopsRoute)
+    /// A page of the Champions League.
+    case ucl(SoccerRoute)
 }
 
 /// A team's season, by the year it ends; 0 for the current one.
@@ -153,8 +157,8 @@ final class AppModel {
     private(set) var sports: [Sport] = []
     /// The sport on screen: the whole app is this sport's until another is picked.
     private(set) var sport = Sport.nba
-    /// The sports are being picked again.
-    var pickingSports = false
+    /// The settings are open.
+    var showingSettings = false
 
     // What the user keeps, sport by sport: ESPN numbers the teams of each league from 1.
     private var kept: [Sport: [SearchResult]] = [:]
@@ -252,6 +256,8 @@ final class AppModel {
     let nhl = NHLModel()
     let cfb = CollegeFootballModel()
     let cbb = CollegeHoopsModel()
+    let wnba = WNBAModel()
+    let ucl = SoccerModel()
 
     /// The model of a league that ESPN alone feeds; none for the NBA, whose data is here.
     func store(for sport: Sport) -> LeagueStore? {
@@ -261,6 +267,8 @@ final class AppModel {
         case .nhl: nhl
         case .cfb: cfb
         case .cbb: cbb
+        case .wnba: wnba
+        case .ucl: ucl
         default: nil
         }
     }

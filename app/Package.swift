@@ -12,7 +12,8 @@ let package = Package(
         .library(name: "NFLKit", targets: ["NFLKit"]),
         .library(name: "MLBKit", targets: ["MLBKit"]),
         .library(name: "NHLKit", targets: ["NHLKit"]),
-        .library(name: "CollegeKit", targets: ["CollegeKit"]),
+        .library(name: "HoopsKit", targets: ["HoopsKit"]),
+        .library(name: "SoccerKit", targets: ["SoccerKit"]),
     ],
     targets: [
         // Data: ESPN parsing and formatting, no UI.
@@ -26,12 +27,15 @@ let package = Package(
         .target(name: "NHLKit", dependencies: ["NBAKit", "LeagueKit"]),
         // College basketball. College football is the NFL's kit asked of another league; the polls and
         // the conferences both have are in LeagueKit.
-        .target(name: "CollegeKit", dependencies: ["NBAKit", "LeagueKit"]),
+        .target(name: "HoopsKit", dependencies: ["NBAKit", "LeagueKit"]),
+        // Football as the rest of the world plays it: the Champions League.
+        .target(name: "SoccerKit", dependencies: ["NBAKit", "LeagueKit"]),
         .executableTarget(name: "NBAScores", dependencies: ["NBAKit"]),
         .testTarget(name: "NBAScoresTests", dependencies: ["NBAKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "NFLKitTests", dependencies: ["NFLKit", "LeagueKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "MLBKitTests", dependencies: ["MLBKit", "LeagueKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "NHLKitTests", dependencies: ["NHLKit", "LeagueKit"], resources: [.copy("Fixtures")]),
-        .testTarget(name: "CollegeKitTests", dependencies: ["CollegeKit", "LeagueKit"], resources: [.copy("Fixtures")]),
+        .testTarget(name: "HoopsKitTests", dependencies: ["HoopsKit", "LeagueKit"], resources: [.copy("Fixtures")]),
+        .testTarget(name: "SoccerKitTests", dependencies: ["SoccerKit", "LeagueKit"], resources: [.copy("Fixtures")]),
     ]
 )

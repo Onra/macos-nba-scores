@@ -1,82 +1,151 @@
 // Draws the app icon into the asset catalog: `swift Support/icon.swift` from the ios folder.
-// A star on navy above red and white stripes that rise to the right: the American leagues, whatever the
-// sport. iOS wants three versions: the usual one, one for the dark Home Screen, and a grey one that it
-// tints itself.
+// A scoreboard's clock with one second left, "0:01", in amber lamps on a dark panel: the money time,
+// whatever the sport. Under it a row of lamps in the colours of the sports. iOS wants three versions:
+// the usual one, one for the dark Home Screen, and a grey one that it tints itself.
 import AppKit
 
 let side: CGFloat = 1024
 let folder = URL(fileURLWithPath: "NBAScores/Assets.xcassets/AppIcon.appiconset")
 
-func rgb(_ hex: Int) -> NSColor {
+func rgb(_ hex: Int, _ alpha: CGFloat = 1) -> NSColor {
     NSColor(deviceRed: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255,
-            blue: CGFloat(hex & 0xff) / 255, alpha: 1)
+            blue: CGFloat(hex & 0xff) / 255, alpha: alpha)
 }
 
-/// A five-pointed star, one point up.
-func star(center: CGPoint, radius: CGFloat, inner: CGFloat = 0.42) -> NSBezierPath {
+/// The seven bars of a digit, from the top one clockwise, the middle one last: which are lit for each.
+let lit: [Character: [Bool]] = [
+    "0": [true, true, true, true, true, true, false],
+    "1": [false, true, true, false, false, false, false],
+]
+
+/// One bar of a digit, pointed at both ends, from a to b.
+func bar(_ a: CGPoint, _ b: CGPoint, thickness t: CGFloat) -> NSBezierPath {
+    let gap: CGFloat = 7
     let path = NSBezierPath()
-    for i in 0..<10 {
-        let r = i % 2 == 0 ? radius : radius * inner
-        let angle = CGFloat.pi / 2 + CGFloat(i) * .pi / 5
-        let point = CGPoint(x: center.x + cos(angle) * r, y: center.y + sin(angle) * r)
-        if i == 0 { path.move(to: point) } else { path.line(to: point) }
+    if a.y == b.y {
+        path.move(to: CGPoint(x: a.x + gap, y: a.y))
+        path.line(to: CGPoint(x: a.x + gap + t / 2, y: a.y + t / 2))
+        path.line(to: CGPoint(x: b.x - gap - t / 2, y: a.y + t / 2))
+        path.line(to: CGPoint(x: b.x - gap, y: a.y))
+        path.line(to: CGPoint(x: b.x - gap - t / 2, y: a.y - t / 2))
+        path.line(to: CGPoint(x: a.x + gap + t / 2, y: a.y - t / 2))
+    } else {
+        path.move(to: CGPoint(x: a.x, y: a.y + gap))
+        path.line(to: CGPoint(x: a.x + t / 2, y: a.y + gap + t / 2))
+        path.line(to: CGPoint(x: a.x + t / 2, y: b.y - gap - t / 2))
+        path.line(to: CGPoint(x: a.x, y: b.y - gap))
+        path.line(to: CGPoint(x: a.x - t / 2, y: b.y - gap - t / 2))
+        path.line(to: CGPoint(x: a.x - t / 2, y: a.y + gap + t / 2))
     }
     path.close()
-    path.lineJoinStyle = .round
     return path
 }
 
-/// `stripes`: the colours of the stripes from the top one down.
-func icon(top: NSColor, bottom: NSColor, star fill: NSColor, stripes: [NSColor]) -> Data {
+/// The seven bars of a digit whose lower left corner is at (x, y).
+func bars(x: CGFloat, y: CGFloat, width w: CGFloat, height h: CGFloat, thickness t: CGFloat) -> [NSBezierPath] {
+    let left = x + t / 2, right = x + w - t / 2
+    let bottom = y + t / 2, middle = y + h / 2, top = y + h - t / 2
+    return [
+        bar(CGPoint(x: left, y: top), CGPoint(x: right, y: top), thickness: t),
+        bar(CGPoint(x: right, y: middle), CGPoint(x: right, y: top), thickness: t),
+        bar(CGPoint(x: right, y: bottom), CGPoint(x: right, y: middle), thickness: t),
+        bar(CGPoint(x: left, y: bottom), CGPoint(x: right, y: bottom), thickness: t),
+        bar(CGPoint(x: left, y: bottom), CGPoint(x: left, y: middle), thickness: t),
+        bar(CGPoint(x: left, y: middle), CGPoint(x: left, y: top), thickness: t),
+        bar(CGPoint(x: left, y: middle), CGPoint(x: right, y: middle), thickness: t),
+    ]
+}
+
+/// `lamps`: the colours of the row of lamps under the clock.
+func icon(top: NSColor, bottom: NSColor, panel: NSColor, edge: NSColor, digits: NSColor, glow: NSColor, lamps: [NSColor]) -> Data {
     let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(side), pixelsHigh: Int(side), bitsPerSample: 8,
                                   samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
                                   bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     let graphics = NSGraphicsContext(bitmapImageRep: bitmap)!
     NSGraphicsContext.current = graphics
+    let context = graphics.cgContext
     let full = NSRect(x: 0, y: 0, width: side, height: side)
     NSGradient(starting: bottom, ending: top)!.draw(in: full, angle: 90)
 
-    // The stripes, turned 20 degrees about the middle of the icon, run off its lower right corner.
-    let context = graphics.cgContext
+    // The panel of the clock, which casts a shadow on what is behind.
+    let frame = NSRect(x: 92, y: 350, width: 840, height: 470)
     context.saveGState()
-    context.translateBy(x: side / 2, y: side / 2)
-    context.rotate(by: .pi / 9)
-    context.translateBy(x: -side / 2, y: -side / 2)
-    let height: CGFloat = 100
-    for (index, color) in stripes.enumerated() {
-        color.setFill()
-        NSRect(x: -400, y: 262 - CGFloat(index) * height, width: side + 800, height: height + 1).fill()
+    let shadow = NSShadow()
+    shadow.shadowColor = NSColor.black.withAlphaComponent(0.45)
+    shadow.shadowBlurRadius = 50
+    shadow.shadowOffset = NSSize(width: 0, height: -22)
+    shadow.set()
+    panel.setFill()
+    let board = NSBezierPath(roundedRect: frame, xRadius: 96, yRadius: 96)
+    board.fill()
+    context.restoreGState()
+    edge.setStroke()
+    let rim = NSBezierPath(roundedRect: frame.insetBy(dx: 5, dy: 5), xRadius: 91, yRadius: 91)
+    rim.lineWidth = 10
+    rim.stroke()
+
+    // "0:01", leaning to the right as a clock's digits do. Every bar shows faintly; the lit ones glow.
+    let width: CGFloat = 176, height: CGFloat = 310, thickness: CGFloat = 46
+    let places: [(Character, CGFloat)] = [("0", 152), (":", 368), ("0", 462), ("1", 690)]
+    let base: CGFloat = 430
+    context.saveGState()
+    context.translateBy(x: side / 2, y: base + height / 2)
+    context.concatenate(CGAffineTransform(a: 1, b: 0, c: 0.12, d: 1, tx: 0, ty: 0))
+    context.translateBy(x: -side / 2, y: -(base + height / 2))
+    var on: [NSBezierPath] = []
+    var off: [NSBezierPath] = []
+    for (character, x) in places {
+        if character == ":" {
+            for y in [base + height * 0.3, base + height * 0.7] {
+                on.append(NSBezierPath(ovalIn: NSRect(x: x, y: y - 26, width: 52, height: 52)))
+            }
+            continue
+        }
+        for (index, path) in bars(x: x, y: base, width: width, height: height, thickness: thickness).enumerated() {
+            if lit[character]?[index] == true { on.append(path) } else { off.append(path) }
+        }
     }
+    digits.withAlphaComponent(0.09).setFill()
+    off.forEach { $0.fill() }
+    let halo = NSShadow()
+    halo.shadowColor = glow
+    halo.shadowBlurRadius = 42
+    halo.shadowOffset = .zero
+    halo.set()
+    digits.setFill()
+    on.forEach { $0.fill() }
     context.restoreGState()
 
-    // The star, its points softened, casts a shadow on the stripes it stands over.
-    let shadow = NSShadow()
-    shadow.shadowColor = NSColor.black.withAlphaComponent(0.3)
-    shadow.shadowBlurRadius = 34
-    shadow.shadowOffset = NSSize(width: 0, height: -14)
-    shadow.set()
-    let shape = star(center: CGPoint(x: side / 2, y: 636), radius: 292)
-    let outline = NSImage(size: full.size, flipped: false) { _ in
-        fill.setFill()
-        fill.setStroke()
-        shape.lineWidth = 26
-        shape.fill()
-        shape.stroke()
-        return true
+    // The lamps under the clock, one colour a sport.
+    let radius: CGFloat = 40
+    let step: CGFloat = 150
+    let first = side / 2 - step * CGFloat(lamps.count - 1) / 2
+    for (index, color) in lamps.enumerated() {
+        context.saveGState()
+        let light = NSShadow()
+        light.shadowColor = color.withAlphaComponent(0.8)
+        light.shadowBlurRadius = 30
+        light.shadowOffset = .zero
+        light.set()
+        color.setFill()
+        NSBezierPath(ovalIn: NSRect(x: first + CGFloat(index) * step - radius, y: 190 - radius, width: 2 * radius, height: 2 * radius)).fill()
+        context.restoreGState()
     }
-    outline.draw(in: full)
     NSGraphicsContext.restoreGraphicsState()
     return bitmap.representation(using: .png, properties: [:])!
 }
 
-let red = rgb(0xe5323b)
+// Basketball's orange, football's blue, baseball's green, hockey's violet, the WNBA's gold.
+let colors = [rgb(0xff7a1a), rgb(0x3d8bff), rgb(0x35c46f), rgb(0x9a86ff), rgb(0xffcc40)]
+let greys = [rgb(0xf0f0f0), rgb(0xb4b4b4), rgb(0xdcdcdc), rgb(0xa0a0a0), rgb(0xc8c8c8)]
 let icons: [(String, Data)] = [
-    ("icon.png", icon(top: rgb(0x2450b8), bottom: rgb(0x0b1f5c), star: .white, stripes: [red, .white, red, .white])),
-    ("icon-dark.png", icon(top: rgb(0x16224a), bottom: rgb(0x05070f), star: rgb(0xf2f4fa),
-                           stripes: [rgb(0xc9272f), rgb(0xd9dce6), rgb(0xc9272f), rgb(0xd9dce6)])),
-    ("icon-tinted.png", icon(top: rgb(0x1c1c1e), bottom: .black, star: .white,
-                             stripes: [rgb(0x7a7a7a), rgb(0xc8c8c8), rgb(0x7a7a7a), rgb(0xc8c8c8)])),
+    ("icon.png", icon(top: rgb(0x5a3df0), bottom: rgb(0x23107a), panel: rgb(0x0d0b1a), edge: rgb(0xffffff, 0.14),
+                      digits: rgb(0xffb21f), glow: rgb(0xff8a00, 0.9), lamps: colors)),
+    ("icon-dark.png", icon(top: rgb(0x1b1530), bottom: rgb(0x05040a), panel: rgb(0x000000), edge: rgb(0xffffff, 0.16),
+                           digits: rgb(0xffb21f), glow: rgb(0xff8a00, 0.9), lamps: colors)),
+    ("icon-tinted.png", icon(top: rgb(0x1c1c1e), bottom: .black, panel: rgb(0x000000), edge: rgb(0xffffff, 0.3),
+                             digits: .white, glow: rgb(0xffffff, 0.6), lamps: greys)),
 ]
 for (name, data) in icons {
     try data.write(to: folder.appendingPathComponent(name))

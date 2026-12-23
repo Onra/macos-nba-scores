@@ -22,6 +22,9 @@ public struct League: Hashable, Sendable {
     public static let nfl = League(sport: "football", slug: "nfl", channel: "NFL")
     public static let mlb = League(sport: "baseball", slug: "mlb", channel: "MLB")
     public static let nhl = League(sport: "hockey", slug: "nhl", channel: "NHL")
+    public static let wnba = League(sport: "basketball", slug: "wnba", channel: "WNBA")
+    /// The Champions League, of European football: the only league here that is not American.
+    public static let championsLeague = League(sport: "soccer", slug: "uefa.champions", channel: "")
     public static let collegeFootball = League(sport: "football", slug: "college-football", channel: "", group: 80)
     public static let collegeBasketball = League(sport: "basketball", slug: "mens-college-basketball", channel: "", group: 50)
 

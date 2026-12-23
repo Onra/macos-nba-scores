@@ -26,6 +26,32 @@ public struct DiskCache: Sendable {
         return hit.value
     }
 
+    /// What each entry at the top of the directory takes on disk, in bytes: "players" is a folder,
+    /// "teams.json" a file.
+    public func sizes() -> [String: Int] {
+        let files = FileManager.default
+        var sizes: [String: Int] = [:]
+        for entry in (try? files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [] {
+            var bytes = DiskCache.size(entry)
+            for case let url as URL in files.enumerator(at: entry, includingPropertiesForKeys: [.totalFileAllocatedSizeKey]) ?? .init() {
+                bytes += DiskCache.size(url)
+            }
+            sizes[entry.lastPathComponent] = bytes
+        }
+        return sizes
+    }
+
+    private static func size(_ url: URL) -> Int {
+        (try? url.resourceValues(forKeys: [.totalFileAllocatedSizeKey]))?.totalFileAllocatedSize ?? 0
+    }
+
+    /// Removes entries at the top of the directory, named as `sizes` names them; all of them when none is named.
+    public func remove(_ entries: [String]? = nil) {
+        for entry in entries ?? Array(sizes().keys) {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(entry))
+        }
+    }
+
     public func save<T: Encodable>(_ value: T, _ key: String) {
         let url = file(key)
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

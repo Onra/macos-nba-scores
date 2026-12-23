@@ -2,11 +2,16 @@ import Foundation
 import LeagueKit
 import NBAKit
 
-/// Men's college basketball, Division I, from ESPN. Its games are the NBA's to read (the same answers,
-/// two halves in place of four quarters), so its scores and its box scores are NBAKit's; its teams,
-/// players, polls and conferences are asked as any league's (`shared`).
+/// Basketball outside the NBA, from ESPN: men's college basketball, Division I, and the WNBA. Their games
+/// are the NBA's to read (the same answers, two halves in place of four quarters for the colleges), so
+/// their scores and their box scores are NBAKit's; their teams, players, polls and conferences are asked
+/// as any league's (`shared`).
 public struct HoopsLibrary: Sendable {
     public static let league = League.collegeBasketball
+    /// The league asked: the colleges unless another is given.
+    public let league: League
+    /// The periods of a game before overtime: two halves at college, four quarters in the WNBA.
+    public var regulation: Int { league.college ? 2 : 4 }
     /// ESPN's number of the group of the teams of the NCAA tournament.
     static let tournamentGroup = 100
     /// The player columns of a box score: the NBA's, without the plus-minus the colleges do not count.
@@ -17,8 +22,9 @@ public struct HoopsLibrary: Sendable {
     public let shared: LeagueLibrary
     var web: Web { shared.web }
 
-    public init(web: Web = Web(), cache: DiskCache = DiskCache()) {
-        shared = LeagueLibrary(HoopsLibrary.league, web: web, cache: cache)
+    public init(league: League = HoopsLibrary.league, web: Web = Web(), cache: DiskCache = DiskCache()) {
+        self.league = league
+        shared = LeagueLibrary(league, web: web, cache: cache)
     }
 
     /// The games of a day for a group of teams; with no day, those of the day ESPN takes for today, with
@@ -27,20 +33,30 @@ public struct HoopsLibrary: Sendable {
         URL(string: "\(league.site)/scoreboard?" + (day.map { "dates=\($0)&" } ?? "") + "groups=\(group)&limit=400")!
     }
 
+    /// The same of a league that is asked whole.
+    public static func scoreboardURL(day: String? = nil, league: League) -> URL {
+        guard let group = league.group else { return URL(string: "\(league.site)/scoreboard" + (day.map { "?dates=\($0)" } ?? ""))! }
+        return URL(string: "\(league.site)/scoreboard?" + (day.map { "dates=\($0)&" } ?? "") + "groups=\(group)&limit=400")!
+    }
+
     public func scoreboard(day: String? = nil) async -> Scoreboard? {
-        guard let json = await web.optionalJSON(HoopsLibrary.scoreboardURL(day: day), timeout: 15) else { return nil }
+        guard let json = await web.optionalJSON(HoopsLibrary.scoreboardURL(day: day, league: league), timeout: 15) else { return nil }
         return Scoreboard(json)
     }
 
     /// A game in full: asked for each time, as it changes while the game is played.
     public func box(game: String) async -> BoxScore? {
-        guard let json = await web.optionalJSON(URL(string: "\(HoopsLibrary.league.site)/summary?event=\(game)")!, timeout: 10) else { return nil }
-        let box = BoxScore(json, regulation: 2)
+        guard let json = await web.optionalJSON(URL(string: "\(league.site)/summary?event=\(game)")!, timeout: 10) else { return nil }
+        let box = BoxScore(json, regulation: regulation)
         return box.id.isEmpty ? nil : box
     }
 
     /// The best players of the season on a figure. `teams`: ESPN's ids of the teams of Division I.
     public func leaders(_ stat: LeaderStat, teams: Set<String>) async -> [Leader]? {
+        // A league's table holds its own players only, those who played enough.
+        guard league.college else {
+            return await shared.leaders(stat.rawValue, url: Leaders.url(stat, league: league.slug), current: true) { Leaders.parse($0, stat: stat) }
+        }
         // A percentage has many more players at its top who played once.
         let asked = [.fieldGoalPct, .threePointPct, .freeThrowPct].contains(stat) ? 300 : 100
         return await shared.leaders(stat.rawValue, url: Leaders.url(stat, limit: asked, league: HoopsLibrary.league.slug), current: true) {

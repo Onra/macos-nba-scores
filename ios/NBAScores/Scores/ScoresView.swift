@@ -126,11 +126,14 @@ struct DayCell: View {
     let today: Bool
     /// A day with a game; the others are dimmed.
     let playing: Bool
+    /// The month stands above the day, in place of the day of the week: for days that do not follow
+    /// one another.
+    var month = false
 
     var body: some View {
         let parts = GameDay.parts(day)
         VStack(spacing: 5) {
-            Text(today ? "TODAY" : parts.weekday.uppercased())
+            Text(today ? "TODAY" : month ? GameDay.month(day).prefix(3).uppercased() : parts.weekday.uppercased())
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(today ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
             Text("\(parts.day)")

@@ -3,7 +3,9 @@ import SwiftUI
 /// A league the app follows. Each one is an app of its own inside this one: its scores, its standings,
 /// its search, and the pages they lead to.
 enum Sport: String, CaseIterable, Identifiable, Codable {
-    case nba, nfl, mlb, nhl
+    case nba, nfl, mlb, nhl, wnba
+    /// The Champions League, of European football.
+    case ucl
     /// College football (the FBS) and men's college basketball (Division I).
     case cfb, cbb
 
@@ -14,6 +16,7 @@ enum Sport: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .cfb: "College Football"
         case .cbb: "College Basketball"
+        case .ucl: "Champions League"
         default: rawValue.uppercased()
         }
     }
@@ -26,9 +29,11 @@ enum Sport: String, CaseIterable, Identifiable, Codable {
     var game: String {
         switch self {
         case .nba: "Basketball"
+        case .wnba: "Women's basketball"
         case .nfl: "Football"
         case .nhl: "Hockey"
         case .mlb: "Baseball"
+        case .ucl: "Football · UEFA"
         case .cfb: "NCAA · FBS"
         case .cbb: "NCAA · Men's Division I"
         }
@@ -38,9 +43,12 @@ enum Sport: String, CaseIterable, Identifiable, Codable {
     var symbol: String {
         switch self {
         case .nba: "basketball.fill"
+        // The NBA has the ball: the WNBA has the player.
+        case .wnba: "figure.basketball"
         case .nfl: "american.football.fill"
         case .nhl: "hockey.puck.fill"
         case .mlb: "baseball.fill"
+        case .ucl: "soccerball"
         // The colleges have the ball of their sport in outline, the leagues have it filled.
         case .cfb: "american.football"
         case .cbb: "basketball"
@@ -60,6 +68,10 @@ enum Sport: String, CaseIterable, Identifiable, Codable {
         case .nhl: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.66, green: 0.58, blue: 1, alpha: 1) : UIColor(red: 0.38, green: 0.30, blue: 0.84, alpha: 1) })
         // The green of the grass: baseball's red and navy are the NFL's blue and the red of what is live.
         case .mlb: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.30, green: 0.78, blue: 0.48, alpha: 1) : UIColor(red: 0.10, green: 0.50, blue: 0.28, alpha: 1) })
+        // An amber, lighter and yellower than the NBA's orange.
+        case .wnba: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1.0, green: 0.80, blue: 0.25, alpha: 1) : UIColor(red: 0.72, green: 0.52, blue: 0.0, alpha: 1) })
+        // A steel blue, greyer than the NFL's: the night sky of the competition and the silver of its cup.
+        case .ucl: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.62, green: 0.76, blue: 0.92, alpha: 1) : UIColor(red: 0.20, green: 0.33, blue: 0.50, alpha: 1) })
         // A teal and a pink for the colleges, apart from the four leagues and from the red of what is live.
         case .cfb: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.22, green: 0.76, blue: 0.78, alpha: 1) : UIColor(red: 0.0, green: 0.48, blue: 0.53, alpha: 1) })
         case .cbb: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.98, green: 0.48, blue: 0.72, alpha: 1) : UIColor(red: 0.78, green: 0.16, blue: 0.48, alpha: 1) })

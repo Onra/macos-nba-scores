@@ -11,6 +11,7 @@ import XCTest
 ///   swipeUp, swipeDown, swipeLeft, swipeRight   on the middle of the screen
 ///   drag:x1,y1,x2,y2     a slow drag between two points, in fractions of the screen
 ///   press:x,y            a tap at a point, in fractions of the screen
+///   double:x,y           two taps at a point
 ///   dump:name            what is on screen, as the accessibility tree, saved as name.txt
 ///   back                 the back button
 ///   wait:seconds
@@ -62,6 +63,11 @@ final class Walkthrough: XCTestCase {
                 let n = argument.split(separator: ",").compactMap { Double($0) }
                 guard n.count == 2 else { continue }
                 point(n[0], n[1]).tap()
+                sleep(2)
+            case "double":
+                let n = argument.split(separator: ",").compactMap { Double($0) }
+                guard n.count == 2 else { continue }
+                point(n[0], n[1]).doubleTap()
                 sleep(2)
             case "back":
                 app.navigationBars.buttons.firstMatch.tap()

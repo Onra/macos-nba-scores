@@ -120,6 +120,8 @@ struct Matchup {
         case .nfl: .nfl(.team(id))
         case .cfb: .cfb(.team(id))
         case .cbb: .cbb(.team(id))
+        case .wnba: .wnba(.team(id))
+        case .ucl: .ucl(.team(id))
         case .mlb: .mlb(.team(id))
         case .nhl: .nhl(.team(id))
         default: .team(id, 0)

@@ -21,6 +21,9 @@ class DailyStore: LeagueStore {
 
     var viewingCurrent: Bool { viewDay == currentDay }
 
+    /// The days listed are those with a game only, weeks apart: each says its month.
+    var sparse: Bool { false }
+
     /// Today by the East Coast's clock, as ESPN names its days.
     static var today: String { GameDay.eastern(Date()) }
 

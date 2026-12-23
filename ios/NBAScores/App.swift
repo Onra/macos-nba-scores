@@ -12,7 +12,7 @@ struct NBAScoresApp: App {
     var body: some Scene {
         WindowGroup {
             RootView().environment(model).environment(model.nfl).environment(model.mlb).environment(model.nhl)
-                .environment(model.cbb)
+                .environment(model.cbb).environment(model.wnba).environment(model.ucl)
                 .environment(frenchTV)
         }
     }
@@ -57,6 +57,8 @@ struct RootView: View {
         if model.sport == .nfl { return nfl.suggestion(tab, favorites: model.favorites) }
         if model.sport == .cfb { return model.cfb.suggestion(tab, favorites: model.favorites) }
         if model.sport == .cbb { return model.cbb.suggestion(tab, favorites: model.favorites) }
+        if model.sport == .wnba { return model.wnba.suggestion(tab, favorites: model.favorites) }
+        if model.sport == .ucl { return model.ucl.suggestion(tab, favorites: model.favorites) }
         if model.sport == .mlb { return mlb.suggestion(tab, favorites: model.favorites) }
         if model.sport == .nhl { return nhl.suggestion(tab, favorites: model.favorites) }
         return switch tab {
@@ -96,7 +98,7 @@ struct RootView: View {
             }
         }
         .tint(model.sport.tint)
-        .sheet(isPresented: $model.pickingSports) { SportsPicker().tint(model.sport.tint) }
+        .sheet(isPresented: $model.showingSettings) { SettingsView().tint(model.sport.tint) }
         .sheet(item: $model.web) { page in
             SafariView(url: page.url).ignoresSafeArea()
         }
@@ -114,7 +116,9 @@ struct RootView: View {
                     case .nfl: NFLScoresView()
                     // College football has the NFL's scores, on its own model.
                     case .cfb: NFLScoresView().environment(model.cfb as NFLModel)
-                    case .cbb: CollegeHoopsScoresView()
+                    case .cbb: HoopsScoresView().environment(model.cbb as HoopsModel)
+                    case .wnba: HoopsScoresView().environment(model.wnba as HoopsModel)
+                    case .ucl: SoccerScoresView()
                     case .mlb: MLBScoresView()
                     case .nhl: NHLScoresView()
                     default: ScoresView()
@@ -129,6 +133,8 @@ struct RootView: View {
                     case .nfl: NFLStandingsView()
                     case .cfb: CollegeFootballStandingsView().environment(model.cfb as NFLModel)
                     case .cbb: CollegeHoopsStandingsView()
+                    case .wnba: WNBAStandingsView()
+                    case .ucl: SoccerStandingsView()
                     case .mlb: MLBStandingsView()
                     case .nhl: NHLStandingsView()
                     default: StandingsView()
@@ -193,6 +199,16 @@ struct RootView: View {
                     await model.cbb.refresh()
                     try? await Task.sleep(for: .seconds(model.cbb.liveCount > 0 ? 60 : 300))
                 }
+            case .wnba:
+                while !Task.isCancelled {
+                    await model.wnba.refresh()
+                    try? await Task.sleep(for: .seconds(model.wnba.liveCount > 0 ? 30 : 300))
+                }
+            case .ucl:
+                while !Task.isCancelled {
+                    await model.ucl.refresh()
+                    try? await Task.sleep(for: .seconds(model.ucl.liveCount > 0 ? 30 : 300))
+                }
             case .mlb:
                 while !Task.isCancelled {
                     await mlb.refresh()
@@ -225,9 +241,11 @@ extension RootView {
     /// For screenshots from the command line: `-day 20261213`, `-open game:401810234` (or `player:…`,
     /// `team:…`, `coach:…`, `college:id:name`, `playoffs:2025`, `cup:2026`, `award:mvp:2025`,
     /// `article:50685952`),
-    /// `-tab standings` (or `search`), `-query jok`.
+    /// `-tab standings` (or `search`), `-query jok`, `-settings menu` (or `sports`, `cache`; with
+    /// `-clearCache YES` the cache's page clears it first).
     func launchArguments() async {
         let defaults = UserDefaults.standard
+        if defaults.string(forKey: "settings") != nil { model.showingSettings = true }
         if let name = defaults.string(forKey: "tab") {
             model.tab = name == "standings" ? .standings : name == "search" ? .search : .scores
         }
@@ -273,6 +291,52 @@ extension RootView {
                 case "game": model.stacks[.scores] = [.cbb(.game(parts[1]))]
                 case "team": model.stacks[.scores] = [.cbb(.team(parts[1]))]
                 case "player": model.stacks[.scores] = [.cbb(.player(parts[1]))]
+                default: break
+                }
+            }
+            return
+        }
+        // The Champions League: `-day 20261209`, `-open match:…` (or `team:…`, `player:…`),
+        // `-table knockout` (or `scorers`), `-season 2025`.
+        if model.sport == .ucl {
+            let ucl = model.ucl
+            if let name = defaults.string(forKey: "table") {
+                ucl.table = SoccerTable.allCases.first { $0.rawValue.lowercased().hasPrefix(name) } ?? .league
+            }
+            if defaults.integer(forKey: "season") > 0 { ucl.tableSeason = defaults.integer(forKey: "season") }
+            if let day = defaults.string(forKey: "day") {
+                while ucl.days.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                ucl.go(to: day)
+            }
+            if let target = defaults.string(forKey: "open") {
+                let parts = target.split(separator: ":").map(String.init)
+                guard parts.count >= 2 else { return }
+                switch parts[0] {
+                case "match", "game": model.stacks[.scores] = [.ucl(.match(parts[1]))]
+                case "team": model.stacks[.scores] = [.ucl(.team(parts[1]))]
+                case "player": model.stacks[.scores] = [.ucl(.player(parts[1]))]
+                default: break
+                }
+            }
+            return
+        }
+        // The WNBA: `-day 20261017`, `-open game:…` (or `team:…`, `player:…`), `-table playoffs`.
+        if model.sport == .wnba {
+            let wnba = model.wnba
+            if let name = defaults.string(forKey: "table") {
+                wnba.table = WNBATable.allCases.first { $0.rawValue.lowercased() == name } ?? .league
+            }
+            if let day = defaults.string(forKey: "day") {
+                while wnba.days.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                wnba.go(to: day)
+            }
+            if let target = defaults.string(forKey: "open") {
+                let parts = target.split(separator: ":").map(String.init)
+                guard parts.count >= 2 else { return }
+                switch parts[0] {
+                case "game": model.stacks[.scores] = [.wnba(.game(parts[1]))]
+                case "team": model.stacks[.scores] = [.wnba(.team(parts[1]))]
+                case "player": model.stacks[.scores] = [.wnba(.player(parts[1]))]
                 default: break
                 }
             }
@@ -399,7 +463,9 @@ struct RouteView: View {
         case .college(let key): CollegeView(key: key)
         case .nfl(let route): NFLRouteView(route: route)
         case .cfb(let route): NFLRouteView(route: route).environment(model.cfb as NFLModel)
-        case .cbb(let route): CollegeHoopsRouteView(route: route)
+        case .cbb(let route): HoopsRouteView(route: route).environment(model.cbb as HoopsModel)
+        case .wnba(let route): HoopsRouteView(route: route).environment(model.wnba as HoopsModel)
+        case .ucl(let route): SoccerRouteView(route: route)
         case .mlb(let route): MLBRouteView(route: route)
         case .nhl(let route): NHLRouteView(route: route)
         }

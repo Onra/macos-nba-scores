@@ -1,4 +1,4 @@
-import CollegeKit
+import HoopsKit
 import LeagueKit
 import NBAKit
 import SwiftUI
@@ -27,7 +27,7 @@ struct CollegeHoopsStandingsView: View {
                     case .rankings: PollsView(board: board, store: cbb).padding(.horizontal, Theme.margin)
                     case .conference: ConferenceStandingsView(board: board, store: cbb, points: false).padding(.horizontal, Theme.margin)
                     case .bracket: CollegeHoopsBracketView()
-                    case .players: CollegeHoopsLeadersView()
+                    case .players: HoopsLeadersView().environment(cbb as HoopsModel)
                     }
                 }
             }
@@ -127,51 +127,4 @@ extension PlayoffRules {
         "Four regions of 16, seeded 1 to 16: the 1 plays the 16, the 2 the 15, and so on. One game a round, the loser is out.",
         "The four regions' champions meet in the Final Four.",
     ])
-}
-
-/// The players of Division I ranked on a figure: the figures side by side on top, the best 25 under them.
-struct CollegeHoopsLeadersView: View {
-    @Environment(CollegeHoopsModel.self) private var cbb
-
-    var body: some View {
-        let stat = cbb.leaderStat
-        VStack(spacing: 14) {
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
-                        ForEach(HoopsLibrary.leaderStats, id: \.self) { option in
-                            Button {
-                                withAnimation(.snappy) { cbb.leaderStat = option }
-                            } label: {
-                                Text(option.title)
-                                    .font(.footnote.weight(option == stat ? .semibold : .regular))
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 7)
-                                    .background(option == stat ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(Theme.card), in: .capsule)
-                                    .foregroundStyle(option == stat ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                            }
-                            .buttonStyle(.plain)
-                            .id(option)
-                        }
-                    }
-                    .padding(.horizontal, Theme.margin)
-                }
-                .scrollIndicators(.hidden)
-                .onAppear { proxy.scrollTo(stat, anchor: .center) }
-            }
-            Group {
-                if let leaders = cbb.leaders[stat] {
-                    Rows(leaders) { leader in
-                        LeaderRow(leader: leader, unit: stat.unit, route: .cbb(.player(leader.athlete)))
-                    }
-                    .modifier(InsetCard())
-                } else {
-                    LoadingView(failed: cbb.failedLeaders.contains(stat)) { await cbb.fetchLeaders(stat, force: true) }
-                }
-            }
-            .padding(.horizontal, Theme.margin)
-        }
-        .sensoryFeedback(.selection, trigger: stat)
-        .task(id: stat) { await cbb.fetchLeaders(stat) }
-    }
 }
