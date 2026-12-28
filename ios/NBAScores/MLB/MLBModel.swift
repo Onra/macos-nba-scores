@@ -3,7 +3,11 @@ import MLBKit
 import NBAKit
 import Observation
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// The tables of an MLB season.
 enum MLBTable: String, CaseIterable, Hashable {

@@ -3,7 +3,11 @@ import LeagueKit
 import NBAKit
 import Observation
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// The tables of a college basketball season.
 enum CollegeHoopsTable: String, CaseIterable, Hashable {

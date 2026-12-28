@@ -1,3 +1,4 @@
+#if os(iOS)
 import SafariServices
 import SwiftUI
 
@@ -11,3 +12,4 @@ struct SafariView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
+#endif

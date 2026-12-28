@@ -78,6 +78,7 @@ struct MLBGameView: View {
                             ForEach(Part.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
                         .pickerStyle(.segmented)
+                .labelsHidden()
                         switch part {
                         case .recap: recap(box)
                         case .box: players(box)
@@ -217,6 +218,7 @@ struct MLBGameView: View {
                 Text(box.home.team.nick.isEmpty ? box.home.team.abbr : box.home.team.nick).tag(1)
             }
             .pickerStyle(.segmented)
+                .labelsHidden()
             let team = box.teams[shown]
             BoxTableCard(title: "Batting", table: team.batting, inset: true) { .mlb(.player($0)) }
             if !team.notes.isEmpty {

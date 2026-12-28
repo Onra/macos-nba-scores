@@ -81,6 +81,7 @@ struct NHLGameView: View {
                             ForEach(Part.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
                         .pickerStyle(.segmented)
+                .labelsHidden()
                         switch part {
                         case .recap: recap(box)
                         case .box: players(box)
@@ -226,6 +227,7 @@ struct NHLGameView: View {
                 Text(box.home.team.nick.isEmpty ? box.home.team.abbr : box.home.team.nick).tag(1)
             }
             .pickerStyle(.segmented)
+                .labelsHidden()
             let team = box.teams[shown]
             BoxTableCard(title: "Forwards", table: team.forwards) { .nhl(.player($0)) }
             BoxTableCard(title: "Defense", table: team.defense) { .nhl(.player($0)) }

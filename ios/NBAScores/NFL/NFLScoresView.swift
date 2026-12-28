@@ -225,6 +225,7 @@ private struct WeekPicker: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .sheetRoom()
     }
 
     private func pick(_ week: String) {

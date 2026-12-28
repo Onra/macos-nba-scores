@@ -1,8 +1,13 @@
 import NBAKit
 import NFLKit
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
+#if os(iOS)
 @main
 struct NBAScoresApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
@@ -31,6 +36,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         return min(size.width, size.height) >= RootView.openWidth ? .all : .portrait
     }
 }
+#endif
 
 enum AppTab: Hashable {
     case scores, standings, search
@@ -98,10 +104,19 @@ struct RootView: View {
             }
         }
         .tint(model.sport.tint)
-        .sheet(isPresented: $model.showingSettings) { SettingsView().tint(model.sport.tint) }
+        .sheet(isPresented: $model.showingSettings) { SettingsView().tint(model.sport.tint).sheetRoom() }
+        #if os(iOS)
         .sheet(item: $model.web) { page in
             SafariView(url: page.url).ignoresSafeArea()
         }
+        #else
+        // On a Mac a web page opens in the browser.
+        .onChange(of: model.web?.url) { _, url in
+            guard let url else { return }
+            NSWorkspace.shared.open(url)
+            model.web = nil
+        }
+        #endif
     }
 
     /// The three tabs, which are the sport's on screen: its scores, its standings, its search.
@@ -150,7 +165,9 @@ struct RootView: View {
                 .id(sport)
             }
         }
+        #if os(iOS)
         .tabBarMinimizeBehavior(.onScrollDown)
+        #endif
         .onGeometryChange(for: [CGFloat].self) { proxy in
             // The room for the pages, and the whole window with what stands at its sides.
             [proxy.size.width, proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing]

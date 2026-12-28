@@ -97,6 +97,7 @@ struct NFLGameView: View {
                             ForEach(Part.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
                         .pickerStyle(.segmented)
+                .labelsHidden()
                         switch part {
                         case .recap: recap(box)
                         case .stats: stats(box)
@@ -164,6 +165,7 @@ struct NFLGameView: View {
                 Text(box.home.team.nick.isEmpty ? box.home.team.abbr : box.home.team.nick).tag(1)
             }
             .pickerStyle(.segmented)
+                .labelsHidden()
             .padding(.top, 6)
             ForEach(box.players[shown]) { PlayerGroupCard(group: $0) }
         } else {

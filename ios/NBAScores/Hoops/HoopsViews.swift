@@ -204,6 +204,7 @@ struct HoopsGameView: View {
                                 ForEach(0..<2, id: \.self) { Text(box.teams[$0].side.team.name).tag($0) }
                             }
                             .pickerStyle(.segmented)
+                .labelsHidden()
                             TeamBoxCard(team: box.teams[shown], live: box.state == .live, columns: hoops.boxColumns) { hoops.route(.player($0)) }
                         } else if box.preview == nil || box.state != .pre {
                             Text(box.state == .pre ? "The box score starts at tip-off" : "No box score yet")

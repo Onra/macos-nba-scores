@@ -21,6 +21,7 @@ struct CollegeFootballStandingsView: View {
                     ForEach(CollegeFootballTable.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .padding(.horizontal, Theme.margin)
                 if nfl.season == 0 {
                     LoadingView(failed: !nfl.failedWeeks.isEmpty) { await nfl.fetchCurrent() }

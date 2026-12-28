@@ -5,18 +5,20 @@ import Carbon.HIToolbox
 @MainActor
 enum Hotkey {
     private static var ref: EventHotKeyRef?
+    private static var action: () -> Void = {}
 
-    static func register() {
+    static func register(_ action: @escaping () -> Void) {
         guard ref == nil else { return }
+        Hotkey.action = action
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { StatusItem.togglePanel() }
+                MainActor.assumeIsolated { Hotkey.action() }
             }
             return noErr
         }, 1, &spec, nil, nil)
-        // "NBAS"
-        let id = EventHotKeyID(signature: 0x4E42_4153, id: 1)
+        // "MNYT"
+        let id = EventHotKeyID(signature: 0x4D4E_5954, id: 1)
         RegisterEventHotKey(UInt32(kVK_ANSI_B), UInt32(cmdKey | optionKey), id, GetApplicationEventTarget(), 0, &ref)
     }
 }

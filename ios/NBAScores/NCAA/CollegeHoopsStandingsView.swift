@@ -21,6 +21,7 @@ struct CollegeHoopsStandingsView: View {
                     ForEach(CollegeHoopsTable.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .padding(.horizontal, Theme.margin)
                 if let board = cbb.college {
                     switch table {

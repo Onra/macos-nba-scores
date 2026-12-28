@@ -1,6 +1,10 @@
 #if DEBUG
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Says what the app is given to draw in, for a device that is not yet known: launched with `-probe YES`,
 /// it writes the window, the safe area, the size classes and the hinge each time one of them changes, in
@@ -12,12 +16,14 @@ struct Probe: ViewModifier {
     func body(content: Content) -> some View {
         if UserDefaults.standard.bool(forKey: "probe") {
             content
+                #if os(iOS)
                 .background { HingeProbe().allowsHitTesting(false) }
+                #endif
                 .onGeometryChange(for: String.self) { proxy in
                     let insets = proxy.safeAreaInsets
                     return "size \(Int(proxy.size.width))x\(Int(proxy.size.height)) safe top \(Int(insets.top)) leading \(Int(insets.leading)) bottom \(Int(insets.bottom)) trailing \(Int(insets.trailing))"
                 } action: { line in
-                    Probe.write("\(line) classes h=\(String(describing: horizontal)) v=\(String(describing: vertical)) screen \(UIScreen.main.bounds.size) scale \(UIScreen.main.scale)")
+                    Probe.write("\(line) classes h=\(String(describing: horizontal)) v=\(String(describing: vertical))")
                 }
         } else {
             content
@@ -33,6 +39,7 @@ extension Probe {
     }
 }
 
+#if os(iOS)
 private struct HingeProbe: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
@@ -50,4 +57,5 @@ private struct HingeProbe: UIViewRepresentable {
 
     func updateUIView(_ view: UIView, context: Context) {}
 }
+#endif
 #endif

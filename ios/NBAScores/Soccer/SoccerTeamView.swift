@@ -27,6 +27,7 @@ struct SoccerTeamView: View {
                         ForEach(Part.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                .labelsHidden()
                     switch showing {
                     case .matches: matches
                     case .squad: players(squad)

@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// The choice of the sport, at the top of each tab: a round button with the symbol of the sport on
 /// screen. A tap opens the sports followed and the settings, and picking a sport turns the whole app to
@@ -7,6 +11,27 @@ import UIKit
 struct SportMenu: View {
     @Environment(AppModel.self) private var model
 
+    #if os(macOS)
+    /// On a Mac, a menu as any other: the sports followed, then the settings.
+    var body: some View {
+        Menu {
+            Picker("Sport", selection: Binding(get: { model.sport }, set: { model.show($0) })) {
+                ForEach(model.sports, id: \.self) { Label($0.name, systemImage: $0.symbol).tag($0) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            Divider()
+            Button("Settings…", systemImage: "gearshape") { model.showingSettings = true }
+        } label: {
+            Image(systemName: model.sport.symbol).foregroundStyle(.tint)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.borderless)
+        .fixedSize()
+        .help("Sport: \(model.sport.name)")
+        .accessibilityIdentifier("sport-menu")
+    }
+    #else
     var body: some View {
         // The button draws; the taps are read above it, where one can be told from two.
         Button {} label: {
@@ -23,8 +48,10 @@ struct SportMenu: View {
         }
         .sensoryFeedback(.selection, trigger: model.sport)
     }
+    #endif
 }
 
+#if os(iOS)
 /// What reads the taps on the sport's button. SwiftUI's menu opens as soon as it is touched, before a
 /// second tap can come: this one waits to know whether the tap is alone, then opens the system's menu itself.
 private struct SportTaps: UIViewRepresentable {
@@ -85,3 +112,4 @@ private struct SportTaps: UIViewRepresentable {
         @objc private func turn() { onward() }
     }
 }
+#endif

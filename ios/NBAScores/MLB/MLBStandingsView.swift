@@ -22,6 +22,7 @@ struct MLBStandingsView: View {
                     ForEach(MLBTable.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .padding(.horizontal, Theme.margin)
                 if mlb.statsSeason == 0 {
                     LoadingView(failed: !mlb.failedDays.isEmpty) { await mlb.fetchCurrent() }

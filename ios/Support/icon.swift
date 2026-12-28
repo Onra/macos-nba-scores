@@ -151,3 +151,36 @@ for (name, data) in icons {
     try data.write(to: folder.appendingPathComponent(name))
     print("Wrote \(name)")
 }
+
+// The Mac draws an icon as it is given: the rounded square, smaller than its canvas, with its shadow,
+// in every size it shows.
+func macIcon(_ picture: Data, pixels: Int) -> Data {
+    let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8,
+                                  samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                  bytesPerRow: 0, bitsPerPixel: 0)!
+    NSGraphicsContext.saveGraphicsState()
+    let graphics = NSGraphicsContext(bitmapImageRep: bitmap)!
+    NSGraphicsContext.current = graphics
+    graphics.imageInterpolation = .high
+    let unit = CGFloat(pixels) / 1024
+    let body = NSRect(x: 100 * unit, y: 100 * unit, width: 824 * unit, height: 824 * unit)
+    let shape = NSBezierPath(roundedRect: body, xRadius: 185 * unit, yRadius: 185 * unit)
+    graphics.cgContext.saveGState()
+    let shadow = NSShadow()
+    shadow.shadowColor = NSColor.black.withAlphaComponent(0.3)
+    shadow.shadowBlurRadius = 20 * unit
+    shadow.shadowOffset = NSSize(width: 0, height: -10 * unit)
+    shadow.set()
+    NSColor.black.setFill()
+    shape.fill()
+    graphics.cgContext.restoreGState()
+    shape.addClip()
+    NSImage(data: picture)!.draw(in: body)
+    NSGraphicsContext.restoreGraphicsState()
+    return bitmap.representation(using: .png, properties: [:])!
+}
+
+for pixels in [16, 32, 64, 128, 256, 512, 1024] {
+    try macIcon(icons[0].1, pixels: pixels).write(to: folder.appendingPathComponent("mac-\(pixels).png"))
+}
+print("Wrote the Mac's sizes")

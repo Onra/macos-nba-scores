@@ -32,6 +32,7 @@ struct TeamView: View {
                             ForEach(Section.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
                         .pickerStyle(.segmented)
+                .labelsHidden()
                     }
                     if page.current, !page.roster.isEmpty, showing == .roster {
                         roster(page)

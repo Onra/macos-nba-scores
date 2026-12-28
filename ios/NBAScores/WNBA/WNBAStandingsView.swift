@@ -20,6 +20,7 @@ struct WNBAStandingsView: View {
                     ForEach(WNBATable.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .padding(.horizontal, Theme.margin)
                 switch table {
                 case .players: HoopsLeadersView().environment(wnba as HoopsModel)

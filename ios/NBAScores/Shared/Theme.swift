@@ -71,8 +71,14 @@ struct TeamColors: Hashable {
 }
 
 enum Theme {
+    #if os(iOS)
     static let page = Color(.systemGroupedBackground)
     static let card = Color(.secondarySystemGroupedBackground)
+    #else
+    // The iPhone's grouped greys: a Mac's window and its controls are too close for a card to show.
+    static let page = Color(nsColor: NSColor { $0.userInterfaceStyle == .dark ? NSColor(white: 0.11, alpha: 1) : NSColor(red: 0.95, green: 0.95, blue: 0.97, alpha: 1) })
+    static let card = Color(nsColor: NSColor { $0.userInterfaceStyle == .dark ? NSColor(white: 0.17, alpha: 1) : .white })
+    #endif
     static let cardRadius: CGFloat = 20
     static let margin: CGFloat = 16
     static let live = Color.red
@@ -84,6 +90,17 @@ extension View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
+    }
+}
+
+extension View {
+    /// A sheet on a Mac is as small as what it holds: this gives it the room of a page.
+    func sheetRoom() -> some View {
+        #if os(macOS)
+        frame(minWidth: 400, minHeight: 480)
+        #else
+        self
+        #endif
     }
 }
 

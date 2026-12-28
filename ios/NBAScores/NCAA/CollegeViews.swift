@@ -55,6 +55,7 @@ struct PollsView: View {
                         ForEach(board.readable) { Text($0.title).tag($0.kind) }
                     }
                     .pickerStyle(.segmented)
+                .labelsHidden()
                 }
                 HStack {
                     Caption(poll.name)

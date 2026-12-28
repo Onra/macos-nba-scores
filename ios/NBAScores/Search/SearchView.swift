@@ -13,6 +13,22 @@ struct SearchView: View {
         let typed = model.query.trimmingCharacters(in: .whitespaces).count >= 2
         ScrollView {
             VStack(spacing: 20) {
+                #if os(macOS)
+                // A Mac's window has no drawer under its title: the field is the first thing of the page.
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField(model.sport == .nba ? "Players, teams and coaches" : "Players and teams", text: $model.query)
+                        .textFieldStyle(.plain)
+                        .focused($focused)
+                    if !model.query.isEmpty {
+                        Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(Theme.card, in: .capsule)
+                #endif
                 if typed { results } else { idle }
             }
             .padding(.horizontal, Theme.margin)
@@ -23,8 +39,10 @@ struct SearchView: View {
         .background(Theme.page)
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
+        #if os(iOS)
         .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: model.sport == .nba ? "Players, teams and coaches" : "Players and teams")
         .searchFocused($focused)
+        #endif
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { SportMenu() }
         }

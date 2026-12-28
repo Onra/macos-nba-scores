@@ -52,6 +52,43 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
+  # The same screens in the Mac's menu bar: see Mac/ and mac.sh.
+  MoneyTimeMac:
+    type: application
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources: [NBAScores, Mac]
+    dependencies:
+      - package: NBAKit
+        product: NBAKit
+      - package: NBAKit
+        product: LeagueKit
+      - package: NBAKit
+        product: NFLKit
+      - package: NBAKit
+        product: MLBKit
+      - package: NBAKit
+        product: NHLKit
+      - package: NBAKit
+        product: HoopsKit
+      - package: NBAKit
+        product: SoccerKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.onra.money-time
+        PRODUCT_NAME: Money Time
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Money Time
+        # No Dock icon: the menu bar only.
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.sports
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # Signed for this Mac alone: fine for a personal app.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: NO
   # Walks through the app and takes screenshots: see ui.sh.
   NBAScoresUITests:
     type: bundle.ui-testing

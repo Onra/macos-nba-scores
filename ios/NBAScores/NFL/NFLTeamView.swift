@@ -26,6 +26,7 @@ struct NFLTeamView: View {
                         ForEach(Part.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                .labelsHidden()
                     switch showing {
                     case .schedule: schedule(page)
                     case .roster: roster(page)

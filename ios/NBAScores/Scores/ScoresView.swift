@@ -173,6 +173,7 @@ struct DayPicker: View {
                 }
         }
         .presentationDetents([.medium, .large])
+        .sheetRoom()
         .onAppear { date = DayPicker.date(model.viewDay) ?? Date() }
         .onChange(of: date) { _, picked in
             let key = DayPicker.key(picked)

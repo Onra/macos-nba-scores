@@ -29,6 +29,7 @@ struct StandingsView: View {
                     ForEach(Table.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .padding(.horizontal, Theme.margin)
                 if model.latestSeason == 0 {
                     LoadingView(failed: !model.failedDays.isEmpty) { await model.fetchCurrent() }

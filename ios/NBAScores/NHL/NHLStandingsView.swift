@@ -22,6 +22,7 @@ struct NHLStandingsView: View {
                     ForEach(NHLTable.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .padding(.horizontal, Theme.margin)
                 if nhl.statsSeason == 0 {
                     LoadingView(failed: !nhl.failedDays.isEmpty) { await nhl.fetchCurrent() }

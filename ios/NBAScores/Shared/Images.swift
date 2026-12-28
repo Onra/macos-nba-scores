@@ -1,6 +1,10 @@
 import NBAKit
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Logos and headshots, kept in memory at the sizes they are drawn at. ESPN's files are 500 pixels wide:
 /// each is resampled once, properly, to the pixels it fills.

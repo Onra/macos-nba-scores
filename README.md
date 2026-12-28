@@ -1,115 +1,60 @@
-# NBA Scores for macOS
+# Money Time
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-NBA Scores is a menu bar app for macOS. A basketball sits in the menu bar, with the number of games that are live right now. A click opens a panel with the games of the day, and you can step through the whole season day by day. Every game opens its full box score, every player opens his card (bio, salary, titles, awards, career), every team opens its page (roster and season), and every finished game has a **Recap** button to its recap video on NBA.com. A search finds any player or team, retired players and old franchise names included. The panel also has the regular-season standings, the NBA Cup and the playoffs, each with its bracket, for this season and the ones before.
+Money Time is a scores app for the Mac's menu bar and for the iPhone. It follows the NBA, the NFL, MLB, the NHL, the WNBA, college football and basketball, and the Champions League: the scores of any day or week of a season, every game in full, the standings with the tree of the playoffs, the teams, the players and a search. You pick the sports you follow, and go from one to another from a menu.
 
-It is a native port of [omarchy-nba-scores](https://github.com/Onra/omarchy-nba-scores), the same widget for the Omarchy shell. The data comes from ESPN's public API, which does not need an API key.
+Both apps are the same screens, written once in SwiftUI (`ios/`), on data kits with no UI (`app/`). The data comes from ESPN's public API, which does not need an API key.
 
-| Scores of the day | Box score | Player card |
+| Scores | A game | A player |
 | :---: | :---: | :---: |
-| <img src="screenshots/scores.png" alt="The panel on the scores: nine finished games with their scores, records, NBA Cup group and a Recap button" width="250"> | <img src="screenshots/box.png" alt="A box score: the score by quarter, then the stat line of every player of both teams" width="270"> | <img src="screenshots/player.png" alt="A player card: photo, bio, this season against his career, salary by season, titles and awards, career by season" width="270"> |
+| <img src="screenshots/scores.png" alt="The panel on the NBA's scores of a day: the strip of days, then each game with its score and a Recap button" width="250"> | <img src="screenshots/game.png" alt="An NFL game: the score by quarter, the win probability through the game and the scoring plays" width="250"> | <img src="screenshots/player.png" alt="A player's page: photo, this season's averages against his career's, bio, and his contracts as a bar of what is earned and what is to come" width="250"> |
 
-| Playoffs | NBA Cup |
-| :---: | :---: |
-| <img src="screenshots/playoffs.png" alt="The playoffs of 2025-26: the bracket of series with the West on the left and the East on the right, the champion in the middle, and the play-in games below" width="420"> | <img src="screenshots/cup.png" alt="The 2025-26 NBA Cup: the knockout tree with the champion, then the six group tables" width="420"> |
+| Standings | A knockout tree | Two panes |
+| :---: | :---: | :---: |
+| <img src="screenshots/standings.png" alt="The NFL's standings by division" width="250"> | <img src="screenshots/bracket.png" alt="The Champions League's knockout rounds as a tree, from the round of 16" width="250"> | <img src="screenshots/two-panes.png" alt="The panel with two panes: the NHL's scores on the left, the game picked on the right" width="420"> |
 
-| Standings | Team page | Coach | Award voting |
-| :---: | :---: | :---: | :---: |
-| <img src="screenshots/standings.png" alt="The regular-season standings of both conferences side by side" width="260"> | <img src="screenshots/team.png" alt="A team page: record, coach, roster with injuries, and every game of the season" width="190"> | <img src="screenshots/coach.png" alt="A coach's page: photo, bio, record, titles and awards, and his career season by season" width="190"> | <img src="screenshots/award.png" alt="The voting of the 2024-25 MVP, with the winner's line marked" width="200"> |
+## On the Mac
 
-## Features
-
-**Scores**
-- The menu bar shows a basketball, plus `● 3` in the accent colour while three games are live
-- Every game of the day: tip-off time in your timezone, TV network, records, the score, and the betting line before tip-off
-- NBA Cup games are tagged with their group or round (`East A`, `QF`), playoff games with the state of their series
-- Step through every game day of the season. A day is a US Eastern date, as for the NBA: a game that tips off at 01:30 in Paris belongs to the day before
-- Live games refresh every 30 seconds, and everything else every 5 minutes
-
-**Box score and player card**
-- The score by quarter, then every player: minutes, points, rebounds, assists, steals, blocks, turnovers, shooting and plus-minus. Starters and bench apart, the top scorer in bold, the reason a player did not play
-- The win probability through the game as a chart, with the quarters marked, when ESPN has it. Hovering it shows the clock, the score and each team's chance at that moment (`Q3 3:11  NY 71–83 IND  IND 85%`)
-- A click on a player opens his card: photo, age, size (in feet and pounds, and in metres and kilos), birthplace, draft, college, injury, his averages this season, in the playoffs and over his career (a green or red arrow by each of this season's averages says whether it beats his career's), his titles (NBA championships and NBA Cups won with his team) and awards, his career season by season, and his salary season by season, including the seasons to come with player and team options
-- An injured player's card says when he is expected back, beside the injury (`Out · Hamstring (est. Sun 22 Nov)`), and so does his line on his team's roster (`Out · 22 Nov`). The date is ESPN's estimate
-- A retired player's card says **Retired**, and a free agent's says **Free agent**, in place of the team
-- A title on a card opens the bracket of that season: the playoffs for an NBA title (from 2007-08), the NBA Cup for a Cup. Back returns to the card
-- An award on a card opens its voting for that season: rank, team, first-place votes, points and share of the vote, with the player marked. For All-NBA, All-Defensive and All-Rookie, the players are listed by team (1st, 2nd, 3rd), then the other players who got votes. The chevrons step through the seasons, back to the first voting Basketball-Reference has (1955-56 for the MVP). Finals, All-Star and Cup MVPs have no voting, so they do not open
-
-**Search and team pages**
-- `/`, `⌘F` or the magnifying glass searches every NBA player and team, past and present: Bill Russell, Michael Jordan, the Lakers. The old names of today's franchises lead to the team they became: `Sonics` finds the Thunder, `Bobcats` the Hornets, `New Jersey Nets` the Nets
-- A team's page: its record (overall, home and away), its place in the standings, the coach, the roster with ages and injuries, and every game of the season (regular season, play-in and playoffs) with its result. NBA Cup games are marked with their round, and the Cup final is left out of the record, as in the standings
-- A team's coach, past seasons included, opens his page: photo, age, birthplace, college, his record in the regular season and the playoffs, his NBA titles and Coach of the Year awards (each opens its bracket or its voting), and his career season by season, assistant years included, each season opening that team's page for that season. A former player's playing record opens his card
-- The chevrons on a team page step through its seasons back to 1992-93, the first one ESPN has whole. Past seasons show the games only: ESPN has no past rosters
-- The college on a player card or a coach's page opens a map of the United States with the university on it (Alaska and Hawaii in their insets), and a few facts: the kind of university, when it was founded, its students and city, its men's team's conference, arena, coach, all-time record, Final Fours, NCAA titles and this season, its 10 NBA players with the most career points (Hall of Famers and active players marked, each opening his card), the opening of its Wikipedia article, and links to Wikipedia and Apple Maps
-- Team logos and names link to their page everywhere: in the scores, the box score, the standings, and on a player card, where each season of his career opens that team's page for that season
-
-**Recap**
-- A **Recap** button on each finished game, in the scores and in the box score (`y` too), opens the game's recap video on NBA.com in your browser
-
-**Standings, NBA Cup and playoffs**, for the current season and the ones before
-- The regular-season standings, West and East side by side, with the playoff and play-in lines (from 2002-03)
-- The NBA Cup: the group tables with the official tiebreakers, the wildcard race, and the knockout tree, projected from the groups until the quarterfinals are set (from the 2023-24 In-Season Tournament)
-- The playoffs: a bracket of series with the West on the left and the East on the right, the champion under the trophy, and the play-in. Before the playoffs the bracket is projected from the standings. A click on a series lists its games (from 2007-08)
-
-**And**
-- Keyboard control, and `⌥⌘B` to open the panel from anywhere
-- Light and dark mode, system colours and fonts
-- Starts at login; the right-click menu turns that off
-- No API key, and no account
-
-## Requirements
-
-macOS 26 and Xcode 26 or later (for the Swift toolchain).
-
-## Installation
-
-```sh
-git clone https://github.com/Onra/macos-nba-scores
-cd macos-nba-scores/app
-./build.sh install
-```
-
-This builds `NBA Scores.app`, copies it to `/Applications` and launches it. The app is signed ad hoc, for your own Mac. Run the same command again to update it.
-
-## Usage
-
-Click the basketball to open the panel, or press `⌥⌘B`. Right-click the basketball for Refresh, Launch at Login and Quit.
-
-| Key | Action |
-| --- | --- |
-| `←` `→` | Previous or next game day; in a box score, previous or next game; in the standings, on a team page and in a voting, previous or next season |
-| `↑` `↓` | Move through the games, or the search results |
-| `Enter` | Open the box score of the selected game, or the selected search result |
-| `Esc` | Back, or close the panel |
-| `/` or `⌘F` | Search teams and players |
-| `y` | Open the recap of the selected game or of the open box score |
-| `r` | Refresh |
-| `t` | Back to today |
-| `b` | Scores |
-| `s` | Standings |
-| `p` | Next table: regular season, NBA Cup, playoffs |
-| `c` | NBA Cup |
-| `o` | Playoffs |
-
-Opening the panel always returns to today's scores.
-
-## iOS app
-
-The same scores on an iPhone, and the NFL's beside them: `ios/` holds "US Scores", a native SwiftUI app for iOS 26, which shares its data code (`NBAKit`) with the Mac app. It has the scores of any day of the season, the box score with the win probability, player cards, team pages, the search, the standings, the NBA Cup and the playoffs with their brackets (one round a page, swiped through), coaches, colleges and award voting, with favourite teams and players. The app holds several sports: it first asks which are followed, and the NFL, MLB and the NHL stand beside the NBA: the NFL with its scores by week, game pages with drives and standings with the playoff picture, MLB with its games inning by inning, its box scores and the race for the wild cards, the NHL with its goals, its skaters and goalies and its standings in points, each with the tree of its playoffs, teams, players and rankings (their data code is `NFLKit`, `MLBKit` and `NHLKit`, on `LeagueKit`). A round button at the top of each tab goes from one sport to another. `ios/PLAN.md` says what is decided and what is next.
+The menu bar shows the symbol of the sport on screen, plus `● 3` in the accent colour while three of its games are live. A click, or `⌥⌘B` from anywhere, opens a panel under it; a click elsewhere or `Esc` closes it. `Esc` first goes back a page, `⌘R` asks again for the scores. Right-click the icon for Refresh, Two Panes (a list on the left, the page picked in it on the right), Launch at Login, Settings and Quit. Links to videos and articles open in the browser.
 
 ```sh
 brew install xcodegen
+git clone https://github.com/Onra/macos-nba-scores
+cd macos-nba-scores/ios
+./mac.sh install
+```
+
+This builds `Money Time.app`, copies it to `/Applications` and opens it. The app is signed ad hoc, for your own Mac. Run the same command again to update it. It needs macOS 26 and Xcode.
+
+Money Time replaces the two menu bar apps there were before it, NBA Scores (this repository's first app) and [NFL Scores](https://github.com/Onra/macos-nfl-scores): one app, every sport, and the features of the iPhone app.
+
+## On the iPhone
+
+```sh
 cd ios
 xcodegen                   # writes NBAScores.xcodeproj from project.yml
 open NBAScores.xcodeproj   # then run on a simulator or an iPhone
 ```
 
-`./run.sh shot.png` builds the app, runs it in the iOS Simulator and takes a screenshot. `./ui.sh folder "steps"` walks through the app (taps, swipes, typing) and takes a screenshot at each step asked for. `./deploy.sh` builds the app and puts it on the iPhone that is plugged in or on the same Wi-Fi. On the open iPhone Duo the app shows two panes, a list and the page picked in it; `DEVICE=<identifier> ./wide.sh 951x669 shot.png` runs it at that size in a simulator, and `./probe.sh` prints what a device gives the app to draw in.
+`./run.sh shot.png` builds the app, runs it in the iOS Simulator and takes a screenshot. `./ui.sh folder "steps"` walks through the app (taps, swipes, typing) and takes a screenshot at each step asked for. `./deploy.sh` builds the app and puts it on the iPhone that is plugged in or on the same Wi-Fi. On the open iPhone Duo the app shows two panes; `DEVICE=<identifier> ./wide.sh 951x669 shot.png` runs it at that size in a simulator, and `./probe.sh` prints what a device gives the app to draw in.
+
+## What it shows
+
+- **Scores**: every game of a day (of a week, for football), with the local start time, the TV network (and the French channel when beIN shows the game), records, the score, and a **Recap** button to the highlights once it is over. A strip of days or weeks goes through the season; a no-spoiler mode hides the results. Live games refresh every 30 seconds, the rest every 5 minutes.
+- **A game**: the score by period, the win probability as a chart, the box score, the scoring plays, and what each sport has of its own: drives in football, innings in baseball, goals in hockey, line-ups and a timeline in the Champions League. The articles about a game open in the app.
+- **Standings**: each league's tables, the race for the playoffs, the players ranked on a figure, and the playoffs as a tree, one round a page, for this season and the ones before. The NBA Cup, college polls and March Madness too.
+- **Teams and players**: a team's record, schedule and roster; a player's bio, figures, career, and for the NBA his salary (earned and to come), titles, awards with their voting, and where he stands for the awards that ask for 65 games.
+- **NBA extras**: coaches' pages, and colleges on a map of the United States with their NBA players.
+- **Search**, favourites, and a settings page with the sports followed and what the app keeps on disk, sport by sport.
+
+`ios/PLAN.md` records what is decided and why, sport by sport.
 
 ## How it works
 
-The app is pure Swift: SwiftUI for the panel (`app/Sources/NBAScores`), and a small library with no UI for the data (`app/Sources/NBAKit`).
+`app/` is a Swift package of data kits: `NBAKit` (ESPN's parsing, the fetches, the disk cache, and everything the NBA has), `LeagueKit` (what ESPN gives the same way for every league), then `NFLKit`, `MLBKit`, `NHLKit`, `HoopsKit` (college basketball and the WNBA) and `SoccerKit`. `ios/NBAScores` holds the screens, and `ios/Mac` the Mac's menu bar around them: the status item, the panel, and the UIKit names the screens use, given to AppKit.
+
+For the NBA:
 
 | What | Where from |
 | --- | --- |
@@ -131,26 +76,29 @@ The app is pure Swift: SwiftUI for the panel (`app/Sources/NBAScores`), and a sm
 
 What does not change is cached under `~/Library/Caches/nba-bar`: a finished day of the Cup or the playoffs is never fetched again, nor is a past season of a team. The first time you open a past season's Cup or playoffs, the app fetches every day of it, which takes a few seconds.
 
+
+The other leagues come from ESPN alone, but for the Champions League's portraits, which are FotMob's where ESPN has none, and the French TV channels, which are beIN's guide.
+
+What does not change is cached under `~/Library/Caches/nba-bar`, one folder a league: the settings show what each weighs and clear it.
+
 ## Development
 
 ```sh
-cd app
-swift test
-swift run NBAScores --snapshot /tmp/nba-scores-shots
+cd app && swift test
+cd ../ios && ./mac.sh shot /tmp/panel.png -sport nfl -tab standings
 ```
 
-The tests run the parsing, the Cup tiebreakers and the brackets against saved answers of ESPN and Basketball-Reference. The second command fetches live data and renders every screen to PNG files, in light and dark, without opening anything: the screenshots above come from it.
+The tests run the parsing, the tiebreakers and the brackets against saved answers of ESPN and Basketball-Reference. The second command draws the Mac's panel into a file without showing it, on live data, with the launch arguments the iPhone app takes (`ios/NBAScores/App.swift` lists them): the screenshots above come from it.
 
 ## Troubleshooting
 
-- **"Couldn't reach ESPN"**: check the connection, then press `r`. The app keeps showing what it had.
+- **"Couldn't reach ESPN"**: check the connection, then try again. The app keeps showing what it had.
 - **A card has no future salaries, or no titles**: Basketball-Reference did not answer, which happens when it is asked too often. The card is built again 6 hours later.
-- **NBA Cup groups without a letter**: NBA.com did not answer. The tables are still right; the letters come back when it does.
-- **Start over**: quit the app and delete `~/Library/Caches/nba-bar`.
+- **Start over**: clear the cache in the settings, or quit the app and delete `~/Library/Caches/nba-bar`.
 
 ## Disclaimer
 
-This project is not affiliated with the NBA, ESPN, Basketball-Reference or Apple. Team names and logos belong to their owners. The data comes from public pages and APIs that may change or stop without notice.
+This project is not affiliated with the NBA, the NFL, MLB, the NHL, the WNBA, the NCAA, UEFA, ESPN, Basketball-Reference, FotMob, beIN or Apple. Team names and logos belong to their owners. The data comes from public pages and APIs that may change or stop without notice.
 
 ## License
 

@@ -1,6 +1,6 @@
 // swift-tools-version: 6.0
-// Built into "NBA Scores.app" by build.sh. The iOS app (../ios) uses every kit: NBAKit, and those of
-// the other leagues and of the colleges, which the Mac app does not show.
+// The data of Money Time: one kit a league, or a family of leagues. The app is in ../ios, for the iPhone
+// and for the Mac's menu bar.
 import PackageDescription
 
 let package = Package(
@@ -30,7 +30,6 @@ let package = Package(
         .target(name: "HoopsKit", dependencies: ["NBAKit", "LeagueKit"]),
         // Football as the rest of the world plays it: the Champions League.
         .target(name: "SoccerKit", dependencies: ["NBAKit", "LeagueKit"]),
-        .executableTarget(name: "NBAScores", dependencies: ["NBAKit"]),
         .testTarget(name: "NBAScoresTests", dependencies: ["NBAKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "NFLKitTests", dependencies: ["NFLKit", "LeagueKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "MLBKitTests", dependencies: ["MLBKit", "LeagueKit"], resources: [.copy("Fixtures")]),

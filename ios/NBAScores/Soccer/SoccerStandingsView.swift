@@ -22,6 +22,7 @@ struct SoccerStandingsView: View {
                     ForEach(SoccerTable.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .padding(.horizontal, Theme.margin)
                 switch table {
                 case .league: league(season).padding(.horizontal, Theme.margin)

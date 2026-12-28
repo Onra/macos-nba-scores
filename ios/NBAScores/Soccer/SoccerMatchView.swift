@@ -55,6 +55,7 @@ struct SoccerMatchView: View {
                             ForEach(Part.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }
                         .pickerStyle(.segmented)
+                .labelsHidden()
                     }
                     switch detail.match.state == "pre" ? .summary : showing {
                     case .summary: summary(detail)
@@ -172,6 +173,7 @@ struct SoccerMatchView: View {
                 ForEach(0..<2, id: \.self) { Text(detail.lineups[$0].team.name).tag($0) }
             }
             .pickerStyle(.segmented)
+                .labelsHidden()
             let lineup = detail.lineups[shown]
             sheet(lineup.formation.isEmpty ? "Starting eleven" : "Starting eleven · \(lineup.formation)", lineup.starters)
             if !lineup.bench.isEmpty { sheet("Substitutes", lineup.bench) }

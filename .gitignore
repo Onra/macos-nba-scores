@@ -7,4 +7,5 @@ build/
 *.xcodeproj/
 xcuserdata/
 DerivedData/
+DerivedDataMac/
 Local.xcconfig

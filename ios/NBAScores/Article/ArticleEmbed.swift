@@ -54,38 +54,44 @@ struct ArticleEmbed: View {
     }
 }
 
-private struct EmbedWeb: UIViewRepresentable {
+private struct EmbedWeb {
     let page: String
     @Binding var height: CGFloat?
     let open: (URL) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    @MainActor func makeCoordinator() -> Coordinator { Coordinator(self) }
 
-    func makeUIView(context: Context) -> WKWebView {
+    @MainActor func make(_ coordinator: Coordinator) -> WKWebView {
         let configuration = WKWebViewConfiguration()
+        #if os(iOS)
         configuration.allowsInlineMediaPlayback = true
-        configuration.userContentController.add(context.coordinator, name: "height")
+        #endif
+        configuration.userContentController.add(coordinator, name: "height")
         let view = WKWebView(frame: .zero, configuration: configuration)
-        view.navigationDelegate = context.coordinator
-        view.uiDelegate = context.coordinator
+        view.navigationDelegate = coordinator
+        view.uiDelegate = coordinator
+        #if os(iOS)
         view.isOpaque = false
         view.backgroundColor = .clear
         view.scrollView.backgroundColor = .clear
         // The article scrolls, not the graphic; a wide table still slides sideways inside its own box.
         view.scrollView.isScrollEnabled = false
         view.scrollView.bounces = false
+        #else
+        view.setValue(false, forKey: "drawsBackground")
+        #endif
         return view
     }
 
-    func updateUIView(_ view: WKWebView, context: Context) {
-        context.coordinator.parent = self
-        guard context.coordinator.loaded != page else { return }
-        context.coordinator.loaded = page
+    @MainActor func update(_ view: WKWebView, _ coordinator: Coordinator) {
+        coordinator.parent = self
+        guard coordinator.loaded != page else { return }
+        coordinator.loaded = page
         // ESPN's graphics fetch their numbers from ESPN, which only answers its own pages.
         view.loadHTMLString(page, baseURL: URL(string: "https://www.espn.com/"))
     }
 
-    static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
+    @MainActor static func dismantle(_ view: WKWebView) {
         view.configuration.userContentController.removeScriptMessageHandler(forName: "height")
     }
 
@@ -115,6 +121,20 @@ private struct EmbedWeb: UIViewRepresentable {
         }
     }
 }
+
+#if os(iOS)
+extension EmbedWeb: UIViewRepresentable {
+    func makeUIView(context: Context) -> WKWebView { make(context.coordinator) }
+    func updateUIView(_ view: WKWebView, context: Context) { update(view, context.coordinator) }
+    static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) { dismantle(view) }
+}
+#else
+extension EmbedWeb: NSViewRepresentable {
+    func makeNSView(context: Context) -> WKWebView { make(context.coordinator) }
+    func updateNSView(_ view: WKWebView, context: Context) { update(view, context.coordinator) }
+    static func dismantleNSView(_ view: WKWebView, coordinator: Coordinator) { dismantle(view) }
+}
+#endif
 
 /// A video that plays elsewhere: its still under a play mark, and a touch away.
 struct ArticleVideo: View {

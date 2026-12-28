@@ -3,7 +3,11 @@ import NBAKit
 import Observation
 import SoccerKit
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// A page of the Champions League pushed on a tab's stack.
 enum SoccerRoute: Hashable {

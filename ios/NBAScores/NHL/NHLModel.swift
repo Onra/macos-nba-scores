@@ -3,7 +3,11 @@ import NBAKit
 import NHLKit
 import Observation
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// The tables of an NHL season.
 enum NHLTable: String, CaseIterable, Hashable {

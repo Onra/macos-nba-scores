@@ -146,6 +146,7 @@ private struct LeagueDayPicker: View {
                 }
         }
         .presentationDetents([.medium, .large])
+        .sheetRoom()
         .onAppear { date = DayPicker.date(store.viewDay) ?? Date() }
         .onChange(of: date) { _, picked in
             let key = DayPicker.key(picked)

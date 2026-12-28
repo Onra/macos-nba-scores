@@ -1,6 +1,6 @@
-# NBA Scores for iOS — plan
+# Money Time — plan
 
-A native iOS app with the features of the macOS menu bar app (`app/`), built for the iPhone: a clean, modern and fast UI, with search at the heart of how it is used.
+A native app for the iPhone, and since 2026-12-28 for the Mac's menu bar too: a clean, modern and fast UI, with search at the heart of how it is used. It started as the iPhone version of a Mac menu bar app, NBA Scores, which it has since replaced (see "The Mac's menu bar").
 
 This document records the decisions made before implementation. When a decision changes, update it here.
 
@@ -13,7 +13,7 @@ This document records the decisions made before implementation. When a decision 
 - **Monorepo**: the iOS app lives in `ios/` and shares `NBAKit` with the Mac app. One source for the data, and tests shared by both apps.
 - **Xcode project described by XcodeGen** (`ios/project.yml`) and regenerated as needed. The generated `.xcodeproj` is not committed. XcodeGen is not installed: `brew install xcodegen`.
 - **UI in English**, like the Mac app.
-- **Name**: "Money Time" since 2026-12-23, when the Champions League made "US Scores" wrong (that name dated from 2026-12-15, when the NFL joined the NBA; "NBA Scores" before). It is what French commentators call the last minutes of a close game. The icon is a scoreboard's clock with one second left, over a row of lamps in the colours of the sports (`Support/icon.swift`). **Bundle ID**: `com.onra.nba-scores.ios`, which stays: the iPhone would take another id for another app. The Mac app, which shows the NBA alone, keeps its name, and so do the repository, the Xcode project and the target.
+- **Name**: "Money Time" since 2026-12-23, when the Champions League made "US Scores" wrong (that name dated from 2026-12-15, when the NFL joined the NBA; "NBA Scores" before). It is what French commentators call the last minutes of a close game. The icon is a scoreboard's clock with one second left, over a row of lamps in the colours of the sports (`Support/icon.swift`). **Bundle ID**: `com.onra.nba-scores.ios`, which stays: the iPhone would take another id for another app. The repository, the Xcode project and the iPhone target keep their names. The Mac app is "Money Time" too, `com.onra.money-time`.
 - **Installation**: a free Apple ID to start with ("Personal Team" signing in Xcode, reinstall every 7 days), and the Apple Developer Program at $99/year later if needed.
 
 ### UX
@@ -150,6 +150,18 @@ Added on 2026-12-20: college football (the FBS) and men's college basketball (Di
 - **The players' rankings of basketball** are ESPN's table filtered here: it ranks everyone, down to who played one game for a school of another division, so only the players of Division I who played half as many games as the one who played most are kept.
 - **Recap**: the colleges have no channel of their own for their highlights, so the button opens YouTube's search for the game.
 - **Not done**: the day in brief for basketball; French television (the guide was not looked at for the colleges); past seasons in the standings; football's playoff before 2024, when four teams played it; the First Four as a part of the bracket (its games are read, and its winners stand in the first round); women's basketball and the FCS, left out by choice. **Not seen**: a game being played, in either sport; a regular week of football (the season was at its bowls); the open iPhone Duo's two panes with the colleges.
+
+### The Mac's menu bar
+
+Added on 2026-12-28. There were two Mac menu bar apps, NBA Scores (`app/Sources/NBAScores`, this repository's first app) and NFL Scores (another repository), each with its own screens and, for the NFL, its own copy of the data code. Both are replaced by one, which is this app's screens built for macOS: a second target of `project.yml`, `MoneyTimeMac`, with the same sources and `ios/Mac`.
+
+- **Why the iPhone's screens and not Mac screens**: eight sports written twice would never stay in step. The price is a panel that looks like a phone's app, and the loss of the old panel's density and of its one-letter shortcuts.
+- **`Mac/Shims.swift` gives AppKit the UIKit names the screens use** (`UIImage`, `UIColor` with its light and dark closure, `UIApplication.shared.open`, `.topBarTrailing`, `navigationBarTitleDisplayMode`), so that the screens rarely say which of the two they run on. Where they do (`#if os(macOS)`): the sport's menu is a plain menu (no double tap), a web page opens in the browser instead of a sheet, the search has its field at the top of its page, the cards' greys are set by hand (a Mac's window and control backgrounds are too close for a card to show), sheets are given a size.
+- **`Mac/MacApp.swift`** is the shell: a status item with the sport's symbol and its live count, a panel under it that goes away when another window is clicked, ⌥⌘B, a right-click menu. The panel is a titled window whose bar takes the pages' titles, back button and buttons (`sceneBridgingOptions`). With `.fullSizeContentView` every page under a bar came out empty: do not put it back.
+- **Two panes**, from the right-click menu, widens the panel so that the layout made for the open iPhone Duo shows.
+- **No scene says the app is on screen**, so the root is told it is active: the sport on screen is kept fresh as long as the app runs, which is what the live count in the menu bar needs. Only that sport is: the icon says nothing of the others.
+- **Checking a screen**: `./mac.sh shot out.png -sport nfl …` draws the panel into a file from a window kept off every screen. The bar's glass comes out as white shapes in dark mode there; sheets, which are other windows, are not drawn.
+- Not done: refreshing the page on screen (⌘R asks for the scores only), the keyboard through the lists, the live counts of the sports that are not on screen, notifications.
 
 ### WNBA
 
