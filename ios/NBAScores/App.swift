@@ -304,6 +304,12 @@ extension RootView {
         if let name = defaults.string(forKey: "tab") {
             model.tab = name == "standings" ? .standings : name == "search" ? .search : .scores
         }
+        // Two players of the sport on screen side by side: `-open compare:3112335:3032977`.
+        if let target = defaults.string(forKey: "open"), target.hasPrefix("compare:") {
+            let parts = target.split(separator: ":").map(String.init)
+            if parts.count == 3 { model.stacks[.scores] = [.compare(CompareKey(sport: model.sport, a: parts[1], b: parts[2]))] }
+            return
+        }
         // The NFL has its own: `-week 2026-2-14`, `-open game:401873109` (or `team:…`, `player:…`).
         // College football too, and `-table playoff` (or `rankings`, `conference`, `players`).
         if model.sport == .nfl || model.sport == .cfb {
@@ -516,6 +522,7 @@ struct RouteView: View {
         case .coach(let code): CoachView(code: code)
         case .teamCoach(let team): TeamCoachView(team: team)
         case .college(let key): CollegeView(key: key)
+        case .compare(let key): CompareView(key: key)
         case .nfl(let route): NFLRouteView(route: route)
         case .cfb(let route): NFLRouteView(route: route).environment(model.cfb as NFLModel)
         case .cbb(let route): HoopsRouteView(route: route).environment(model.cbb as HoopsModel)

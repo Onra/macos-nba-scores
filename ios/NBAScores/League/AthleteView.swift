@@ -32,6 +32,9 @@ struct AthleteView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                if let player { CompareButton(sport: store.sport, id: id, name: player.name) }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 if let player {
                     FavoriteButton(item: SearchResult(kind: .player, target: id, name: player.name, subtitle: player.team, image: player.headshot))
                 }

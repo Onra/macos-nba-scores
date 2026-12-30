@@ -47,6 +47,7 @@ open NBAScores.xcodeproj   # then run on a simulator or an iPhone
 - **A game**: the score by period, the win probability as a chart, the box score, the scoring plays, and what each sport has of its own: drives in football, innings in baseball, goals in hockey, line-ups and a timeline in the Champions League. The articles about a game open in the app.
 - **Standings**: each league's tables, the race for the playoffs, the players ranked on a figure, and the playoffs as a tree, one round a page, for this season and the ones before. The NBA Cup, college polls and March Madness too.
 - **Teams and players**: a team's record, schedule and roster; a player's bio, figures, career, and for the NBA his salary (earned and to come), titles, awards with their voting, and where he stands for the awards that ask for 65 games.
+- **Two players side by side**: from a player's page, pick another player of the same sport in a search; the app sets their profiles, seasons, careers, awards and contracts face to face, figure by figure, with who has the better of each. On an iPad the comparison stands in two columns.
 - **NBA extras**: coaches' pages, and colleges on a map of the United States with their NBA players.
 - **Search**, favourites, and a settings page with the sports followed and what the app keeps on disk, sport by sport.
 

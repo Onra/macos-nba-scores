@@ -72,6 +72,8 @@ enum Route: Hashable {
     /// Today's head coach of a team, by ESPN's id of the team: what the search knows of a coach.
     case teamCoach(String)
     case college(CollegeKey)
+    /// Two players of a sport side by side.
+    case compare(CompareKey)
     /// A page of the NFL.
     case nfl(NFLRoute)
     /// A page of Major League Baseball.
@@ -696,6 +698,27 @@ final class AppModel {
         guard playerIndex.isEmpty else { return }
         await fetchTeams()
         playerIndex = await library.playerIndex()
+    }
+
+    /// The players of a sport a word finds, for a comparison: the search of the sport, whichever sport is
+    /// on screen, without its teams and its coaches.
+    func findPlayers(_ text: String, sport: Sport) async -> [SearchResult] {
+        let text = text.trimmingCharacters(in: .whitespaces)
+        guard text.count >= 2 else { return [] }
+        if let store = store(for: sport) { return await store.search(text).filter { $0.kind == .player } }
+        if playerIndex.isEmpty {
+            await fetchTeams()
+            playerIndex = await library.playerIndex()
+        }
+        let local = Search.local(text, teams: [], players: playerIndex.filter { $0.kind == .player })
+        return Search.join(local: local, remote: await library.search(text).filter { $0.kind == .player })
+    }
+
+    /// The players of a sport that are kept, then those lately searched: what a comparison offers before
+    /// a word is typed.
+    func knownPlayers(_ sport: Sport) -> [SearchResult] {
+        var seen: Set<String> = []
+        return ((kept[sport] ?? []) + (searched[sport] ?? [])).filter { $0.kind == .player && seen.insert($0.target).inserted }
     }
 
     func route(_ result: SearchResult) -> Route {

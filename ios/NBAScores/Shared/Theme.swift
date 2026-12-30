@@ -61,12 +61,14 @@ struct TeamColors: Hashable {
     }
 
     /// A line or a bar on the app's background: a navy would vanish in dark mode, a yellow in light mode.
-    func accent(dark: Bool) -> Color {
+    func accent(dark: Bool) -> Color { accentRGB(dark: dark).color }
+
+    func accentRGB(dark: Bool) -> RGB {
         func readable(_ rgb: RGB) -> Bool { dark ? rgb.luminance > 0.09 : rgb.luminance < 0.6 }
-        if readable(primary) { return primary.color }
-        if let alternate, readable(alternate) { return alternate.color }
+        if readable(primary) { return primary }
+        if let alternate, readable(alternate) { return alternate }
         let toward = dark ? RGB(red: 1, green: 1, blue: 1) : RGB(red: 0, green: 0, blue: 0)
-        return primary.mixed(with: toward, 0.45).color
+        return primary.mixed(with: toward, 0.45)
     }
 }
 
