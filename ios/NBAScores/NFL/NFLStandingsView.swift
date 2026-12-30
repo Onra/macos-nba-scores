@@ -32,12 +32,12 @@ struct NFLStandingsView: View {
                 } else {
                     switch table {
                     case .division, .conference:
-                        Group {
+                        Columns(minWidth: table == .division ? 600 : 480) {
                             if let standings = nfl.standings[season] {
                                 if table == .division { divisions(standings) } else { conferences(standings) }
-                                legend(standings)
+                                legend(standings).fullRow()
                             } else {
-                                LoadingView(failed: nfl.failedStandings.contains(season)) { await nfl.fetchStandings(season, force: true) }
+                                LoadingView(failed: nfl.failedStandings.contains(season)) { await nfl.fetchStandings(season, force: true) }.fullRow()
                             }
                         }
                         .padding(.horizontal, Theme.margin)

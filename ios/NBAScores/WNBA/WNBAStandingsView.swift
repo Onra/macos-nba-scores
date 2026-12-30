@@ -26,12 +26,12 @@ struct WNBAStandingsView: View {
                 case .players: HoopsLeadersView().environment(wnba as HoopsModel)
                 case .playoffs: playoffs
                 default:
-                    Group {
+                    Columns(minWidth: 600) {
                         if let standings = wnba.standings {
                             if table == .league { league(standings) } else { conferences(standings) }
-                            legend(standings)
+                            legend(standings).fullRow()
                         } else {
-                            LoadingView(failed: wnba.failedStandings) { await wnba.fetchStandings(force: true) }
+                            LoadingView(failed: wnba.failedStandings) { await wnba.fetchStandings(force: true) }.fullRow()
                         }
                     }
                     .padding(.horizontal, Theme.margin)

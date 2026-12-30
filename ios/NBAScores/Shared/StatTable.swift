@@ -47,19 +47,33 @@ struct StatTable<Item, Lead: View>: View {
     @ViewBuilder let lead: (Item) -> Lead
 
     private let headerHeight: CGFloat = 30
+    /// The room the table is given.
+    @State private var available: CGFloat = 0
+
+    /// Where there is more room than the table needs (an iPad), what each column and the names on the
+    /// left gain: the figures spread instead of leaving the right of the card empty.
+    private var gain: (lead: CGFloat, column: CGFloat) {
+        let natural = leadWidth + widths.reduce(0, +) + 14
+        let extra = available - natural
+        guard extra > 1, !columns.isEmpty else { return (0, 0) }
+        // A quarter for the names, up to a point; the rest shared by the columns.
+        let lead = min(extra * 0.25, 200)
+        return (lead, (extra - lead) / CGFloat(columns.count))
+    }
 
     var body: some View {
+        let gain = gain
         HStack(alignment: .top, spacing: 0) {
             VStack(spacing: 0) {
                 ForEach(rows) { row in
                     link(row) { leading(row) }
                 }
             }
-            .frame(width: leadWidth)
+            .frame(width: leadWidth + gain.lead)
             ScrollView(.horizontal) {
                 VStack(spacing: 0) {
                     ForEach(rows) { row in
-                        link(row) { figures(row) }
+                        link(row) { figures(row, gain: gain.column) }
                     }
                 }
                 .padding(.trailing, 14)
@@ -67,6 +81,8 @@ struct StatTable<Item, Lead: View>: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
     }
 
     @ViewBuilder private func link(_ row: StatRow<Item>, @ViewBuilder content: () -> some View) -> some View {
@@ -92,7 +108,7 @@ struct StatTable<Item, Lead: View>: View {
         .modifier(RowFrame(row: row, height: row.header == nil ? rowHeight : headerHeight))
     }
 
-    private func figures(_ row: StatRow<Item>) -> some View {
+    private func figures(_ row: StatRow<Item>, gain: CGFloat) -> some View {
         HStack(spacing: 0) {
             ForEach(columns.indices, id: \.self) { i in
                 Group {
@@ -102,7 +118,7 @@ struct StatTable<Item, Lead: View>: View {
                         figure(row.cells[i], total: row.total)
                     }
                 }
-                .frame(width: widths[i], alignment: .trailing)
+                .frame(width: widths[i] + gain, alignment: .trailing)
             }
         }
         .modifier(RowFrame(row: row, height: row.header == nil ? rowHeight : headerHeight))

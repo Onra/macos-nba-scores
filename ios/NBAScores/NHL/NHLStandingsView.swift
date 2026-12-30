@@ -31,12 +31,12 @@ struct NHLStandingsView: View {
                 } else if table == .playoffs {
                     playoffs(season)
                 } else {
-                    Group {
+                    Columns(minWidth: 600) {
                         if let standings = nhl.standings[season] {
                             if table == .division { divisions(standings) } else { wildCards(standings) }
-                            legend(standings)
+                            legend(standings).fullRow()
                         } else {
-                            LoadingView(failed: nhl.failedStandings.contains(season)) { await nhl.fetchStandings(season, force: true) }
+                            LoadingView(failed: nhl.failedStandings.contains(season)) { await nhl.fetchStandings(season, force: true) }.fullRow()
                         }
                     }
                     .padding(.horizontal, Theme.margin)

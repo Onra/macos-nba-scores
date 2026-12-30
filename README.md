@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Money Time is a scores app for the Mac's menu bar and for the iPhone. It follows the NBA, the NFL, MLB, the NHL, the WNBA, college football and basketball, and the Champions League: the scores of any day or week of a season, every game in full, the standings with the tree of the playoffs, the teams, the players and a search. You pick the sports you follow, and go from one to another from a menu.
+Money Time is a scores app for the Mac's menu bar, the iPhone and the iPad. It follows the NBA, the NFL, MLB, the NHL, the WNBA, college football and basketball, and the Champions League: the scores of any day or week of a season, every game in full, the standings with the tree of the playoffs, the teams, the players and a search. You pick the sports you follow, and go from one to another from a menu.
 
 Both apps are the same screens, written once in SwiftUI (`ios/`), on data kits with no UI (`app/`). The data comes from ESPN's public API, which does not need an API key.
 
@@ -29,7 +29,9 @@ This builds `Money Time.app`, copies it to `/Applications` and opens it. The app
 
 Money Time replaces the two menu bar apps there were before it, NBA Scores (this repository's first app) and [NFL Scores](https://github.com/Onra/macos-nfl-scores): one app, every sport, and the features of the iPhone app.
 
-## On the iPhone
+## On the iPhone and the iPad
+
+On an iPad the app is laid out for the width: the sports down a rail at the side, the scores beside the game picked in them, and the standings over the whole screen, two tables side by side.
 
 ```sh
 cd ios

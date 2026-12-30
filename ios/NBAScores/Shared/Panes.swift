@@ -35,6 +35,8 @@ struct PaneLink<Label: View>: View {
 struct TabPanes<Root: View>: View {
     @Binding var stack: [Route]
     let twoPanes: Bool
+    /// How wide the first pane is; nil for half of the screen, where the iPhone Duo folds.
+    var listWidth: CGFloat? = nil
     /// The page the second pane shows until one is picked.
     var suggestion: Route?
     /// What the second pane says when it has nothing to show.
@@ -55,12 +57,12 @@ struct TabPanes<Root: View>: View {
                             // The rail is at the far side of the other pane: this one is whole.
                             .ignoresSafeArea(.container, edges: .trailing)
                     }
-                    .frame(width: max(fold, 320))
+                    .frame(width: listWidth ?? max(fold, 320))
                     Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea()
                     NavigationStack(path: detail(shown)) {
                         Group {
                             if let shown {
-                                RouteView(route: shown).id(shown)
+                                RouteView(route: shown).id(shown).modifier(PageWidth())
                             } else {
                                 ContentUnavailableView(prompt.0, systemImage: prompt.1)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -88,6 +90,27 @@ struct TabPanes<Root: View>: View {
             #endif
             guard let first = stack.first ?? shown else { return }
             stack = [first] + pushed
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether the sports stand in a rail at the side of the window, as on an iPad: the pages then
+    /// need no button of their own to go from one sport to another.
+    @Entry var sportRail = false
+}
+
+/// On an iPad a page is not stretched over the whole width of a large window: past what its tables
+/// need, it stays in the middle.
+struct PageWidth: ViewModifier {
+    @Environment(\.sportRail) private var rail
+    static let most: CGFloat = 920
+
+    func body(content: Content) -> some View {
+        if rail {
+            content.frame(maxWidth: PageWidth.most).frame(maxWidth: .infinity).background(Theme.page)
+        } else {
+            content
         }
     }
 }

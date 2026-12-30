@@ -31,12 +31,12 @@ struct MLBStandingsView: View {
                 } else if table == .playoffs {
                     playoffs(season)
                 } else {
-                    Group {
+                    Columns(minWidth: 600) {
                         if let standings = mlb.standings[season] {
                             if table == .division { divisions(standings) } else { wildCards(standings) }
-                            legend(standings)
+                            legend(standings).fullRow()
                         } else {
-                            LoadingView(failed: mlb.failedStandings.contains(season)) { await mlb.fetchStandings(season, force: true) }
+                            LoadingView(failed: mlb.failedStandings.contains(season)) { await mlb.fetchStandings(season, force: true) }.fullRow()
                         }
                     }
                     .padding(.horizontal, Theme.margin)

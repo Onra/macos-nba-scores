@@ -51,6 +51,35 @@ struct RootView: View {
 
     /// Wide enough for two panes as wide as a phone each: the open iPhone Duo held as a book.
     private var twoPanes: Bool { (model.pageWidth >= RootView.twoPaneWidth || RootView.forcedPanes) && !narrowed }
+
+    /// An iPad, whose window is laid out for its width: a rail of the sports at the side, a list as
+    /// wide as a phone's, and the rest for the page picked in it.
+    static let pad: Bool = {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad
+        #else
+        false
+        #endif
+    }()
+    /// The whole window, rail included.
+    @State private var windowWidth: CGFloat = 0
+    /// The rail needs a window wider than a phone's: an iPad's window can be made as narrow as one.
+    private var rail: Bool { RootView.pad && windowWidth >= 700 }
+    /// What a page needs beside a list to be worth a pane of its own.
+    static let pageRoom: CGFloat = 340
+
+    /// How wide the list of a tab is beside its page, on an iPad: a phone's width. Nil where the panes
+    /// meet in the middle (the open iPhone Duo).
+    private func listWidth(_ tab: AppTab) -> CGFloat? {
+        rail ? 400 : nil
+    }
+
+    /// Whether a tab has two panes. On an iPad the standings have one: their tables take the whole
+    /// width, two side by side where they fit, and a team is a page pushed on them.
+    private func panes(_ tab: AppTab) -> Bool {
+        guard let list = listWidth(tab) else { return twoPanes }
+        return tab != .standings && model.pageWidth >= list + RootView.pageRoom
+    }
     static let twoPaneWidth: CGFloat = 800
     /// Wider than any phone: the open iPhone Duo, whichever way it is held.
     static let openWidth: CGFloat = 600
@@ -100,9 +129,17 @@ struct RootView: View {
             if model.sports.isEmpty {
                 SportsPicker(first: true)
             } else {
-                tabs
+                HStack(spacing: 0) {
+                    if rail {
+                        SportRail()
+                        Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea()
+                    }
+                    tabs
+                }
+                .environment(\.sportRail, rail)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
         .tint(model.sport.tint)
         .sheet(isPresented: $model.showingSettings) { SettingsView().tint(model.sport.tint).sheetRoom() }
         #if os(iOS)
@@ -125,7 +162,7 @@ struct RootView: View {
         let sport = model.sport
         return TabView(selection: $model.tab) {
             Tab("Scores", systemImage: sport.symbol, value: AppTab.scores) {
-                TabPanes(stack: stack(.scores), twoPanes: twoPanes, suggestion: suggestion(.scores),
+                TabPanes(stack: stack(.scores), twoPanes: panes(.scores), listWidth: listWidth(.scores), suggestion: suggestion(.scores),
                          prompt: ("Pick a game", sport.symbol)) {
                     switch sport {
                     case .nfl: NFLScoresView()
@@ -142,7 +179,7 @@ struct RootView: View {
                 .id(sport)
             }
             Tab("Standings", systemImage: "list.number", value: AppTab.standings) {
-                TabPanes(stack: stack(.standings), twoPanes: twoPanes, suggestion: suggestion(.standings),
+                TabPanes(stack: stack(.standings), twoPanes: panes(.standings), listWidth: listWidth(.standings), suggestion: suggestion(.standings),
                          prompt: ("Pick a team", "list.number")) {
                     switch sport {
                     case .nfl: NFLStandingsView()
@@ -158,7 +195,7 @@ struct RootView: View {
                 .id(sport)
             }
             Tab(value: AppTab.search, role: .search) {
-                TabPanes(stack: stack(.search), twoPanes: twoPanes, suggestion: suggestion(.search),
+                TabPanes(stack: stack(.search), twoPanes: panes(.search), listWidth: listWidth(.search), suggestion: suggestion(.search),
                          prompt: (sport == .nba ? "Search a player, a team or a coach" : "Search a player or a team", "magnifyingglass")) {
                     SearchView()
                 }
@@ -173,7 +210,8 @@ struct RootView: View {
             [proxy.size.width, proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing]
         } action: { new in
             // From two panes to one in a window still as wide as the open device: it was turned, not folded.
-            if model.pageWidth >= RootView.twoPaneWidth, new[0] < RootView.twoPaneWidth, new[1] >= RootView.openWidth {
+            // (An iPad's tabs keep their own stacks when it is turned: nothing was only a suggestion to keep.)
+            if !RootView.pad, model.pageWidth >= RootView.twoPaneWidth, new[0] < RootView.twoPaneWidth, new[1] >= RootView.openWidth {
                 keepSecondPane()
             }
             model.pageWidth = new[0]
@@ -455,7 +493,7 @@ extension RootView {
 extension View {
     /// The pages a tab can push.
     func routes() -> some View {
-        navigationDestination(for: Route.self) { RouteView(route: $0) }
+        navigationDestination(for: Route.self) { RouteView(route: $0).modifier(PageWidth()) }
     }
 }
 

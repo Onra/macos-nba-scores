@@ -9,7 +9,7 @@ This document records the decisions made before implementation. When a decision 
 ### Technical foundation
 
 - **Native SwiftUI**, iOS 26 minimum (Liquid Glass, `Tab(role: .search)`). A PWA was considered and rejected: `NBAKit` would have had to be rewritten, a proxy would have been needed for Basketball-Reference (no CORS) and NBA.com (403), and the native feel would have been lost.
-- **iPhone only**, upright on every iPhone but the open iPhone Duo (see below).
+- **iPhone and, since 2026-12-28, iPad** (see "iPad"). A phone stays upright, but the open iPhone Duo (see below); an iPad turns every way.
 - **Monorepo**: the iOS app lives in `ios/` and shares `NBAKit` with the Mac app. One source for the data, and tests shared by both apps.
 - **Xcode project described by XcodeGen** (`ios/project.yml`) and regenerated as needed. The generated `.xcodeproj` is not committed. XcodeGen is not installed: `brew install xcodegen`.
 - **UI in English**, like the Mac app.
@@ -151,6 +151,17 @@ Added on 2026-12-20: college football (the FBS) and men's college basketball (Di
 - **Recap**: the colleges have no channel of their own for their highlights, so the button opens YouTube's search for the game.
 - **Not done**: the day in brief for basketball; French television (the guide was not looked at for the colleges); past seasons in the standings; football's playoff before 2024, when four teams played it; the First Four as a part of the bracket (its games are read, and its winners stand in the first round); women's basketball and the FCS, left out by choice. **Not seen**: a game being played, in either sport; a regular week of football (the season was at its bowls); the open iPhone Duo's two panes with the colleges.
 
+### iPad
+
+Added on 2026-12-28. The same target runs on an iPad (`TARGETED_DEVICE_FAMILY: "1,2"`), with the same features, laid out for the width (`RootView.pad`):
+
+- **A rail of the sports** down the left side (`Sport/SportRail.swift`): one tap goes from a sport to another, ⌘1 to ⌘9 with a keyboard, the settings at its foot, and a red count on a sport whose games are live, as far as its scores were asked for. With the rail, the round sport button of the pages is not drawn (`\.sportRail`).
+- **Scores and search: a list as wide as a phone's (400 points) and the page picked in it**, which takes the rest. This is the two panes of the open iPhone Duo with other widths (`TabPanes.listWidth`), not half and half: an iPad has no fold. A page is not stretched past 920 points (`PageWidth`).
+- **Standings: one pane over the whole width**, a team being a page pushed on it. The tables stand two side by side where two fit (`Shared/Columns.swift`: the first half down the left, the second down the right, so East faces West and the AFC the NFC), and a table with room to spare spreads its columns instead of leaving the right of its card empty (`StatTable.gain`, which every table of the app has, box scores included).
+- **A narrow window** (iPadOS lets a window be as narrow as a phone): under 700 points the rail goes and the app is the phone's.
+- Checked in the simulators of the 13-inch and 11-inch iPad Pro, upright and on the side (`ui.sh` has `turn:landscape` and `screen:name` for that). Not checked: a real iPad, a narrow or split window, a keyboard and a pointer, the iPad mini.
+- Not done: the scores as a grid of cards, keyboard shortcuts beyond the sports, drag and drop, several windows.
+
 ### The Mac's menu bar
 
 Added on 2026-12-28. There were two Mac menu bar apps, NBA Scores (`app/Sources/NBAScores`, this repository's first app) and NFL Scores (another repository), each with its own screens and, for the NFL, its own copy of the data code. Both are replaced by one, which is this app's screens built for macOS: a second target of `project.yml`, `MoneyTimeMac`, with the same sources and `ios/Mac`.
@@ -207,7 +218,8 @@ Under the tree of every league's playoffs, in small, a few lines say how a team 
 | **Sports** | Several sports in one app: the choice of the sports, the menu that goes from one to another, and the NFL (scores by week, games, standings, playoff picture, teams, players, rankings, search). MLB the same way (scores by day, games inning by inning, standings with the wild card race, teams, players, rankings, the day in brief) and the NHL (goals, skaters and goalies, standings in points with the wild cards). |
 | **Colleges** | College football (FBS) and men's college basketball (Division I): scores limited to the Top 25, a conference or everyone, with the favourites always; polls, conference standings, football's twelve-team playoff and basketball's bracket; game pages, teams, players, rankings, search. |
 | **v2** | Home Screen or Lock Screen widget, Live Activity / Dynamic Island to follow a game (probably needs the paid account) |
-| **Not planned** | Push notifications (they would need a server), iPad, landscape |
+| **iPad** | The same app laid out for a wide window: a rail of the sports, a list and its page side by side, the standings over the whole width. |
+| **Not planned** | Push notifications (they would need a server), landscape on a phone |
 
 ## Architecture
 

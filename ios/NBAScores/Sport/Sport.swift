@@ -21,6 +21,16 @@ enum Sport: String, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// "NBA", where there is room for a word: under the sport's symbol in an iPad's rail.
+    var short: String {
+        switch self {
+        case .cfb: "NCAAF"
+        case .cbb: "NCAAB"
+        case .ucl: "UCL"
+        default: rawValue.uppercased()
+        }
+    }
+
     /// A college league: too many teams to list, so its scores are those of the ranked teams, of a
     /// conference or of the favourites, and its standings start with the polls.
     var college: Bool { self == .cfb || self == .cbb }

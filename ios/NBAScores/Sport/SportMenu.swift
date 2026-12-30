@@ -10,6 +10,7 @@ import AppKit
 /// it, on the tab it is on. Two taps go straight to the next sport followed.
 struct SportMenu: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.sportRail) private var rail
 
     #if os(macOS)
     /// On a Mac, a menu as any other: the sports followed, then the settings.
@@ -32,7 +33,12 @@ struct SportMenu: View {
         .accessibilityIdentifier("sport-menu")
     }
     #else
-    var body: some View {
+    @ViewBuilder var body: some View {
+        // Beside a rail of the sports, the button has nothing left to say.
+        if !rail { button }
+    }
+
+    private var button: some View {
         // The button draws; the taps are read above it, where one can be told from two.
         Button {} label: {
             Image(systemName: model.sport.symbol)

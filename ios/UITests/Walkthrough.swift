@@ -5,6 +5,7 @@ import XCTest
 ///
 /// Steps, separated by ";":
 ///   shot:name            a screenshot, saved as name.png
+///   screen:name          a screenshot of the whole screen, the way the device is held
 ///   tap:label            a tap on the button, the tab or the text of that label
 ///   search               a tap on the search field
 ///   type:text            typed in the field that has the focus
@@ -13,6 +14,7 @@ import XCTest
 ///   press:x,y            a tap at a point, in fractions of the screen
 ///   double:x,y           two taps at a point
 ///   dump:name            what is on screen, as the accessibility tree, saved as name.txt
+///   turn:landscape       the device on its side (or portrait): an iPad's other layout
 ///   back                 the back button
 ///   wait:seconds
 final class Walkthrough: XCTestCase {
@@ -35,6 +37,8 @@ final class Walkthrough: XCTestCase {
             case "shot":
                 // The app's own picture: on the open iPhone Duo the main screen is the cover's, which is dark.
                 try app.screenshot().pngRepresentation.write(to: out.appendingPathComponent("\(argument).png"))
+            case "screen":
+                try XCUIScreen.main.screenshot().pngRepresentation.write(to: out.appendingPathComponent("\(argument).png"))
             case "tap":
                 let found = [app.buttons[argument], app.links[argument], app.staticTexts[argument], app.searchFields[argument],
                              app.textFields[argument], app.otherElements[argument]]
@@ -69,6 +73,9 @@ final class Walkthrough: XCTestCase {
                 guard n.count == 2 else { continue }
                 point(n[0], n[1]).doubleTap()
                 sleep(2)
+            case "turn":
+                XCUIDevice.shared.orientation = argument == "portrait" ? .portrait : .landscapeLeft
+                sleep(3)
             case "back":
                 app.navigationBars.buttons.firstMatch.tap()
                 sleep(1)

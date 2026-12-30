@@ -34,15 +34,15 @@ struct StandingsView: View {
                 if model.latestSeason == 0 {
                     LoadingView(failed: !model.failedDays.isEmpty) { await model.fetchCurrent() }
                 } else if table == .season {
-                    Group {
+                    Columns(minWidth: 520) {
                         if let standings = model.standings[season] {
                             // East first, then West.
                             ForEach(standings.conferences.sorted { $0.name < $1.name }) { conference in
                                 self.conference(conference, standings: standings, season: season)
                             }
-                            if standings.played { legend(season) }
+                            if standings.played { legend(season).fullRow() }
                         } else {
-                            LoadingView(failed: model.failedTables.contains(key)) { await model.fetch(key, force: true) }
+                            LoadingView(failed: model.failedTables.contains(key)) { await model.fetch(key, force: true) }.fullRow()
                         }
                     }
                     .padding(.horizontal, Theme.margin)
