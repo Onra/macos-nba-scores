@@ -53,7 +53,9 @@ struct TeamView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { seasonMenu(page) }
+            #if !os(tvOS)
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            #endif
             ToolbarItem(placement: .topBarTrailing) {
                 FavoriteButton(item: SearchResult(kind: .team, target: id, name: page?.name ?? model.teams[id]?.name ?? "",
                                                   image: page?.logo ?? model.teams[id]?.logo))
@@ -110,7 +112,7 @@ struct TeamView: View {
                         .padding(.vertical, 5)
                         .background(.white.opacity(0.18), in: .capsule)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                 }
             }
             .padding(.top, 3)
@@ -160,7 +162,7 @@ struct TeamView: View {
                 .padding(.vertical, 7)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.flat)
         }
         .modifier(InsetCard())
     }
@@ -246,7 +248,7 @@ struct TeamGameRow: View {
             .padding(.vertical, 9)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
     }
 
     @ViewBuilder private var result: some View {

@@ -177,7 +177,7 @@ struct NHLGameView: View {
                     .padding(.vertical, 9)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.flat)
                 if label != rows.last?.0 { Divider() }
             }
         }

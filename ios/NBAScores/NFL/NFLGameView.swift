@@ -394,7 +394,7 @@ private struct DrivesList: View {
                 .padding(.vertical, 9)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.flat)
             if shown {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(drive.plays) { play in

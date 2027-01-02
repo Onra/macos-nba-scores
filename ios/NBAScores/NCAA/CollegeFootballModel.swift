@@ -82,7 +82,7 @@ final class CollegeFootballModel: NFLModel {
         let box = boxes[id], listed = game(id)
         guard let away = listed?.game.away.team ?? box?.away.team, let home = listed?.game.home.team ?? box?.home.team else { return }
         let year = listed?.season ?? box?.season ?? season
-        if let url = YouTube.search("\(away.fullName) vs \(home.fullName) highlights \(year)") { await UIApplication.shared.open(url) }
+        if let url = YouTube.search("\(away.fullName) vs \(home.fullName) highlights \(year)") { await Links.open(url) }
     }
 
     override func suggestion(_ tab: AppTab, favorites: [SearchResult]) -> Route? {

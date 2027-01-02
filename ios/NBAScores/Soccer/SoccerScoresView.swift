@@ -111,7 +111,7 @@ struct SoccerMatchCard: View {
             .padding(.horizontal, 14)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
         .overlay {
             if pane?.selected == .ucl(.match(match.id)) {

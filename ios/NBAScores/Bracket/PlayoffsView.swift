@@ -112,7 +112,7 @@ struct BracketGameRow: View {
         .padding(.vertical, 9)
         .contentShape(.rect)
         if let game, !game.id.isEmpty {
-            PaneLink(value: Route.game(game.id)) { row }.buttonStyle(.plain)
+            PaneLink(value: Route.game(game.id)) { row }.buttonStyle(.flat)
         } else {
             row
         }
@@ -186,7 +186,7 @@ struct SeriesView: View {
             .frame(maxWidth: .infinity)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .disabled(side.id.isEmpty)
     }
 }

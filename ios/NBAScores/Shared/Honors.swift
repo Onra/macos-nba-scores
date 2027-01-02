@@ -19,7 +19,7 @@ struct LinkRow: View {
             .padding(.vertical, 9)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
     }
 }
 
@@ -49,7 +49,7 @@ struct HonorRow: View {
                                     .background(.tint.opacity(0.14), in: .capsule)
                                     .foregroundStyle(.tint)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.flat)
                         } else {
                             Text(season).padding(.vertical, 4).foregroundStyle(.secondary)
                         }

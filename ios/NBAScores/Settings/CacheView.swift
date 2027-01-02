@@ -34,12 +34,23 @@ struct CacheView: View {
                             Spacer(minLength: 8)
                             Text(CacheUsage.text(share.bytes)).foregroundStyle(.secondary).monospacedDigit()
                         }
+                        #if os(tvOS)
+                        .focusable()
+                        .contextMenu {
+                            Button("Clear", role: .destructive) { clear(share) }
+                        }
+                        #else
                         .swipeActions {
                             Button("Clear", role: .destructive) { clear(share) }
                         }
+                        #endif
                     }
                 } footer: {
+                    #if os(tvOS)
+                    Text("Hold the remote's centre on a line to clear only that part.")
+                    #else
                     Text("Swipe a line to clear only that part.")
+                    #endif
                 }
                 Section {
                     Button("Clear the cache", systemImage: "trash", role: .destructive) { confirming = true }

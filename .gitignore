@@ -8,4 +8,5 @@ build/
 xcuserdata/
 DerivedData/
 DerivedDataMac/
+DerivedDataTV/
 Local.xcconfig

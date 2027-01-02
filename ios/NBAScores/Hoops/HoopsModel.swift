@@ -126,7 +126,7 @@ class HoopsModel: DailyStore {
         let sides = boxes[id]?.teams.map(\.side.team) ?? game(id).map { [$0.away.team, $0.home.team] } ?? []
         guard sides.count == 2, let date = boxes[id]?.date ?? game(id)?.date else { return }
         let when = date.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "en_US")))
-        if let url = YouTube.search("\(sides[0].fullName) vs \(sides[1].fullName) highlights \(when)") { await UIApplication.shared.open(url) }
+        if let url = YouTube.search("\(sides[0].fullName) vs \(sides[1].fullName) highlights \(when)") { await Links.open(url) }
     }
 
     // MARK: Rankings

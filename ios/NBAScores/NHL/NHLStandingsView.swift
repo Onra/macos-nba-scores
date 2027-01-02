@@ -48,7 +48,9 @@ struct NHLStandingsView: View {
         .navigationTitle("Standings")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { seasonMenu }
+            #if !os(tvOS)
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            #endif
             ToolbarItem(placement: .topBarTrailing) { SportMenu() }
         }
         .refreshable { await load(table, season, force: true) }
@@ -208,7 +210,7 @@ struct NHLLeadersView: View {
                                     .background(option == stat ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(Theme.card), in: .capsule)
                                     .foregroundStyle(option == stat ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.flat)
                             .id(option)
                         }
                     }

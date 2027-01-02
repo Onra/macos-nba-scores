@@ -198,7 +198,7 @@ struct PlayerLookupView: View {
                         Text("ESPN has no card for him.")
                     } actions: {
                         if let elsewhere {
-                            Button("See him on Basketball-Reference") { model.web = WebPage(url: elsewhere) }.buttonStyle(.glass)
+                            Button("See him on Basketball-Reference") { model.web = WebPage(url: elsewhere) }.buttonStyle(.pill)
                         }
                     }
                     .padding(.top, 40)

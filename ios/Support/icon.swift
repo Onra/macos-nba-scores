@@ -1,7 +1,8 @@
 // Draws the app icon into the asset catalog: `swift Support/icon.swift` from the ios folder.
 // A scoreboard's clock with one second left, "0:01", in amber lamps on a dark panel: the money time,
 // whatever the sport. Under it a row of lamps in the colours of the sports. iOS wants three versions:
-// the usual one, one for the dark Home Screen, and a grey one that it tints itself.
+// the usual one, one for the dark Home Screen, and a grey one that it tints itself. The Mac's sizes and the
+// Apple TV's layers and top shelf are drawn from the same clock, at the end.
 import AppKit
 
 let side: CGFloat = 1024
@@ -56,17 +57,30 @@ func bars(x: CGFloat, y: CGFloat, width w: CGFloat, height h: CGFloat, thickness
     ]
 }
 
-/// `lamps`: the colours of the row of lamps under the clock.
-func icon(top: NSColor, bottom: NSColor, panel: NSColor, edge: NSColor, digits: NSColor, glow: NSColor, lamps: [NSColor]) -> Data {
-    let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(side), pixelsHigh: Int(side), bitsPerSample: 8,
+/// `lamps`: the colours of the row of lamps under the clock. `canvas`: the picture's size when it is not
+/// the square icon: the clock is then as tall as the picture allows, in its middle. An Apple TV's icon
+/// is two such pictures one over the other, the `background` and the `foreground`, which it moves apart.
+func icon(top: NSColor, bottom: NSColor, panel: NSColor, edge: NSColor, digits: NSColor, glow: NSColor, lamps: [NSColor],
+          canvas: NSSize = NSSize(width: side, height: side), background: Bool = true, foreground: Bool = true) -> Data {
+    let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(canvas.width), pixelsHigh: Int(canvas.height), bitsPerSample: 8,
                                   samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
                                   bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
+    defer { NSGraphicsContext.restoreGraphicsState() }
     let graphics = NSGraphicsContext(bitmapImageRep: bitmap)!
     NSGraphicsContext.current = graphics
     let context = graphics.cgContext
-    let full = NSRect(x: 0, y: 0, width: side, height: side)
-    NSGradient(starting: bottom, ending: top)!.draw(in: full, angle: 90)
+    if background {
+        NSGradient(starting: bottom, ending: top)!.draw(in: NSRect(origin: .zero, size: canvas), angle: 90)
+    }
+    guard foreground else { return bitmap.representation(using: .png, properties: [:])! }
+    if canvas.width != canvas.height {
+        // The clock and its lamps stand between 130 and 840 of the square's 1024, around 485.
+        let scale = canvas.height / 800
+        context.translateBy(x: canvas.width / 2, y: canvas.height / 2)
+        context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: -side / 2, y: -485)
+    }
 
     // The panel of the clock, which casts a shadow on what is behind.
     let frame = NSRect(x: 92, y: 350, width: 840, height: 470)
@@ -132,7 +146,6 @@ func icon(top: NSColor, bottom: NSColor, panel: NSColor, edge: NSColor, digits: 
         NSBezierPath(ovalIn: NSRect(x: first + CGFloat(index) * step - radius, y: 190 - radius, width: 2 * radius, height: 2 * radius)).fill()
         context.restoreGState()
     }
-    NSGraphicsContext.restoreGraphicsState()
     return bitmap.representation(using: .png, properties: [:])!
 }
 
@@ -184,3 +197,69 @@ for pixels in [16, 32, 64, 128, 256, 512, 1024] {
     try macIcon(icons[0].1, pixels: pixels).write(to: folder.appendingPathComponent("mac-\(pixels).png"))
 }
 print("Wrote the Mac's sizes")
+
+// An Apple TV's icon is wider than tall and in two layers, which slide over one another when the remote
+// is on it: the violet behind, the clock in front. With it go the pictures of the top shelf, which the
+// Home Screen shows over its width while the app is in its first row.
+func tv(_ size: NSSize, background: Bool = true, foreground: Bool = true) -> Data {
+    icon(top: rgb(0x5a3df0), bottom: rgb(0x23107a), panel: rgb(0x0d0b1a), edge: rgb(0xffffff, 0.14),
+         digits: rgb(0xffb21f), glow: rgb(0xff8a00, 0.9), lamps: colors, canvas: size, background: background, foreground: foreground)
+}
+
+let brand = URL(fileURLWithPath: "TV/Assets.xcassets/App Icon & Top Shelf Image.brandassets")
+let info = "\"info\" : { \"author\" : \"xcode\", \"version\" : 1 }"
+
+func put(_ text: String, _ path: String) throws {
+    let url = brand.appendingPathComponent(path)
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try text.write(to: url, atomically: true, encoding: .utf8)
+}
+
+func put(_ data: Data, _ path: String) throws {
+    let url = brand.appendingPathComponent(path)
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try data.write(to: url)
+}
+
+/// A stack of two layers, each in the scales given.
+func stack(_ name: String, width: CGFloat, height: CGFloat, scales: [Int]) throws {
+    try put("{ \"layers\" : [ { \"filename\" : \"Front.imagestacklayer\" }, { \"filename\" : \"Back.imagestacklayer\" } ], \(info) }", "\(name).imagestack/Contents.json")
+    for (layer, front) in [("Front", true), ("Back", false)] {
+        try put("{ \(info) }", "\(name).imagestack/\(layer).imagestacklayer/Contents.json")
+        var images: [String] = []
+        for scale in scales {
+            let file = scales.count == 1 ? "\(layer.lowercased()).png" : "\(layer.lowercased())@\(scale)x.png"
+            try put(tv(NSSize(width: width * CGFloat(scale), height: height * CGFloat(scale)), background: !front, foreground: front),
+                    "\(name).imagestack/\(layer).imagestacklayer/Content.imageset/\(file)")
+            images.append("{ \"filename\" : \"\(file)\", \"idiom\" : \"tv\"\(scales.count == 1 ? "" : ", \"scale\" : \"\(scale)x\"") }")
+        }
+        try put("{ \"images\" : [ \(images.joined(separator: ", ")) ], \(info) }", "\(name).imagestack/\(layer).imagestacklayer/Content.imageset/Contents.json")
+    }
+}
+
+func shelf(_ name: String, width: CGFloat) throws {
+    var images: [String] = []
+    for scale in [1, 2] {
+        try put(tv(NSSize(width: width * CGFloat(scale), height: 720 * CGFloat(scale))), "\(name).imageset/shelf@\(scale)x.png")
+        images.append("{ \"filename\" : \"shelf@\(scale)x.png\", \"idiom\" : \"tv\", \"scale\" : \"\(scale)x\" }")
+    }
+    try put("{ \"images\" : [ \(images.joined(separator: ", ")) ], \(info) }", "\(name).imageset/Contents.json")
+}
+
+try put("{ \(info) }", "../Contents.json")
+try put("""
+{
+  "assets" : [
+    { "filename" : "App Icon.imagestack", "idiom" : "tv", "role" : "primary-app-icon", "size" : "400x240" },
+    { "filename" : "App Icon - App Store.imagestack", "idiom" : "tv", "role" : "primary-app-icon", "size" : "1280x768" },
+    { "filename" : "Top Shelf Image.imageset", "idiom" : "tv", "role" : "top-shelf-image", "size" : "1920x720" },
+    { "filename" : "Top Shelf Image Wide.imageset", "idiom" : "tv", "role" : "top-shelf-image-wide", "size" : "2320x720" }
+  ],
+  \(info)
+}
+""", "Contents.json")
+try stack("App Icon", width: 400, height: 240, scales: [1, 2])
+try stack("App Icon - App Store", width: 1280, height: 768, scales: [1])
+try shelf("Top Shelf Image", width: 1920)
+try shelf("Top Shelf Image Wide", width: 2320)
+print("Wrote the Apple TV's icon and top shelf")

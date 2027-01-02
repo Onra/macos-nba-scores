@@ -29,7 +29,7 @@ struct ArticleView: View {
                         ContentUnavailableView {
                             Label("Couldn't load the article", systemImage: "wifi.slash")
                         } actions: {
-                            Button("Try again") { Task { await load() } }.buttonStyle(.glass)
+                            Button("Try again") { Task { await load() } }.buttonStyle(.pill)
                             if let link = article.link {
                                 Button("Read it on \(article.source)") { model.web = WebPage(url: link) }
                             }
@@ -43,9 +43,10 @@ struct ArticleView: View {
                 .padding(.bottom, 40)
             }
         }
-        .background(Color(.systemBackground))
+        .background(Theme.paper)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        #if !os(tvOS)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { settingStyle = true } label: { Image(systemName: "textformat.size") }
@@ -66,6 +67,7 @@ struct ArticleView: View {
                 }
             }
         }
+        #endif
         .environment(\.openURL, OpenURLAction { url in
             open(url)
             return .handled
@@ -204,7 +206,9 @@ struct ArticleView: View {
         }
         .font(style.body)
         .tint(.accentColor)
+        #if !os(tvOS)
         .textSelection(.enabled)
+        #endif
         .animation(.snappy, value: size)
     }
 
@@ -216,7 +220,7 @@ struct ArticleView: View {
                 Button { model.web = WebPage(url: link) } label: {
                     Label("Read it on \(article.source)", systemImage: "safari").font(.subheadline.weight(.semibold))
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.pill)
             }
             .padding(.top, 10)
         }

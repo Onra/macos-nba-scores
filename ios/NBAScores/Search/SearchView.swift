@@ -22,7 +22,7 @@ struct SearchView: View {
                         .focused($focused)
                     if !model.query.isEmpty {
                         Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.flat)
                     }
                 }
                 .padding(.horizontal, 12)
@@ -82,7 +82,7 @@ struct SearchView: View {
                                     .frame(width: 84, height: 88)
                                     .background(Theme.card, in: .rect(cornerRadius: 18))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.flat)
                             }
                         }
                     }
@@ -171,7 +171,7 @@ struct SearchView: View {
                 // In the first of two panes, the result the second one shows is marked.
                 .listRowMark(pane?.selected == model.route(item))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.flat)
             // A result that is opened goes to the top of the recent ones.
             .simultaneousGesture(TapGesture().onEnded { if remember { model.remember(item) } })
         }

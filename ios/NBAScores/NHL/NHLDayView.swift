@@ -41,7 +41,7 @@ struct NHLDayLink: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .task(id: day) { await nhl.load(day) }
     }
 }
@@ -156,7 +156,7 @@ struct NHLFeatRow: View {
             .padding(.vertical, 7)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .disabled(feat.athlete.isEmpty)
     }
 }

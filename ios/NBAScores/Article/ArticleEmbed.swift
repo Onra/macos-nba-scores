@@ -1,5 +1,7 @@
 import SwiftUI
+#if !os(tvOS)
 import WebKit
+#endif
 
 /// A graphic of the web's own set in an article, a chart or a table: shown as a browser would, as tall as
 /// it turns out to be, and without a scroll of its own up and down.
@@ -13,9 +15,17 @@ struct ArticleEmbed: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        #if os(tvOS)
+        // An Apple TV draws no web page: the graphic is left out, and said to be.
+        Label("A graphic of the web, not shown on Apple TV", systemImage: "chart.bar.doc.horizontal")
+            .font(.footnote).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Self.bleed)
+        #else
         EmbedWeb(page: Self.page(html, dark: scheme == .dark), height: $height, open: open)
             .frame(height: height ?? (declared > 0 ? min(CGFloat(declared), 420) : 120))
             .clipShape(.rect(cornerRadius: 12))
+        #endif
     }
 
     /// How far a graphic goes into the margins of the text: it is drawn for a page's width. A table of
@@ -54,6 +64,7 @@ struct ArticleEmbed: View {
     }
 }
 
+#if !os(tvOS)
 private struct EmbedWeb {
     let page: String
     @Binding var height: CGFloat?
@@ -135,6 +146,7 @@ extension EmbedWeb: NSViewRepresentable {
     static func dismantleNSView(_ view: WKWebView, coordinator: Coordinator) { dismantle(view) }
 }
 #endif
+#endif
 
 /// A video that plays elsewhere: its still under a play mark, and a touch away.
 struct ArticleVideo: View {
@@ -142,7 +154,7 @@ struct ArticleVideo: View {
     let link: URL
 
     var body: some View {
-        Button { UIApplication.shared.open(link) } label: {
+        Button { Task { await Links.open(link) } } label: {
             Color.primary.opacity(0.06)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay {
@@ -159,7 +171,7 @@ struct ArticleVideo: View {
                 }
                 .clipShape(.rect(cornerRadius: 12))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .accessibilityLabel("Play the video")
     }
 }

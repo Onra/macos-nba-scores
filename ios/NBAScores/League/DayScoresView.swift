@@ -24,7 +24,7 @@ struct DayScoresView<Page: View>: View {
         }
         .background(Theme.page)
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $pickingDay) { LeagueDayPicker(store: store).tint(model.sport.tint) }
+        .panel(isPresented: $pickingDay) { LeagueDayPicker(store: store).tint(model.sport.tint) }
     }
 
     /// "September", with its year when it is not this one's.
@@ -49,16 +49,16 @@ struct DayScoresView<Page: View>: View {
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.flat)
             .disabled(store.days.isEmpty)
             Spacer()
             if !store.currentDay.isEmpty, !store.viewingCurrent {
                 // Between two seasons the scores open on the last day that had games, which is not today.
                 Button(store.currentDay == DailyStore.today ? "Today" : "Latest") { withAnimation { store.go(to: store.currentDay) } }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.pill)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
-            SportMenu().buttonStyle(.glass).buttonBorderShape(.circle)
+            SportMenu().buttonStyle(.pill).buttonBorderShape(.circle)
             SpoilerToggle()
         }
         .animation(.snappy, value: store.viewingCurrent)
@@ -76,7 +76,7 @@ struct DayScoresView<Page: View>: View {
                             DayCell(day: day, selected: day == store.viewDay, today: day == DailyStore.today,
                                     playing: store.gameDays.contains(day), month: store.sparse)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.flat)
                         .id(day)
                     }
                 }
@@ -130,6 +130,10 @@ private struct LeagueDayPicker: View {
     @State private var date = Date()
 
     var body: some View {
+        #if os(tvOS)
+        TVDayPicker(days: store.days, selected: store.viewDay, current: store.currentDay,
+                    latest: store.currentDay == DailyStore.today ? "Today" : "Latest") { store.go(to: $0) }
+        #else
         NavigationStack {
             DatePicker("Day", selection: $date, in: range, displayedComponents: .date)
                 .datePickerStyle(.graphical)
@@ -153,6 +157,7 @@ private struct LeagueDayPicker: View {
             // Between two seasons there is no day to go to.
             if key != store.viewDay, store.days.contains(key) { pick(key) }
         }
+        #endif
     }
 
     private func pick(_ day: String) {

@@ -92,7 +92,7 @@ struct PollsView: View {
                         .contentShape(.rect)
                         .listRowMark(pane?.selected == store.route(team: line.team.id))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                 }
                 .modifier(InsetCard())
                 if !poll.others.isEmpty {
@@ -157,7 +157,7 @@ struct ConferenceStandingsView: View {
                         }
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                     Spacer()
                 }
                 .padding(.horizontal, 4)

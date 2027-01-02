@@ -81,7 +81,7 @@ struct CompareView: View {
                     .accessibilityLabel("Compare with another player")
             }
         }
-        .sheet(isPresented: $picking) {
+        .panel(isPresented: $picking) {
             ComparePicker(sport: sport, me: left, name: a?.name ?? "") { result in
                 picking = false
                 right = result.target
@@ -237,7 +237,7 @@ private struct CompareHeader: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
     }
 
     private func words(_ player: Contender, alignment: HorizontalAlignment) -> some View {

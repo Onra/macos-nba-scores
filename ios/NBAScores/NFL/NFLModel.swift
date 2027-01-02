@@ -202,7 +202,7 @@ recapGames(week).map { WeekRecap(games: $0, boxes: boxes) }
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "probe") { Probe.write("recap of \(id): \(video?.absoluteString ?? "not found, search for \(query)")") }
         #endif
-        if let url = video ?? YouTube.search(query) { await UIApplication.shared.open(url) }
+        if let url = video ?? YouTube.search(query) { await Links.open(url) }
     }
 
     // MARK: Games

@@ -90,6 +90,57 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
         ENABLE_HARDENED_RUNTIME: NO
+  # The same screens on an Apple TV: see TV/ and tv.sh.
+  MoneyTimeTV:
+    type: application
+    platform: tvOS
+    deploymentTarget: "26.0"
+    sources: [NBAScores, TV]
+    dependencies:
+      - package: NBAKit
+        product: NBAKit
+      - package: NBAKit
+        product: LeagueKit
+      - package: NBAKit
+        product: NFLKit
+      - package: NBAKit
+        product: MLBKit
+      - package: NBAKit
+        product: NHLKit
+      - package: NBAKit
+        product: HoopsKit
+      - package: NBAKit
+        product: SoccerKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.onra.nba-scores.ios
+        PRODUCT_NAME: MoneyTimeTV
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Money Time
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.sports
+        # The icon in two layers and the top shelf's pictures: Support/icon.swift draws them.
+        ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # The Apple TV app is always dark, as the best ones are: the scores are read on a television in a living room.
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        TARGETED_DEVICE_FAMILY: "3"
+        CODE_SIGN_STYLE: Automatic
+    scheme:
+      testTargets: [MoneyTimeTVUITests]
+  # Presses the remote through the Apple TV app and takes screenshots: see tvui.sh.
+  MoneyTimeTVUITests:
+    type: bundle.ui-testing
+    platform: tvOS
+    deploymentTarget: "26.0"
+    sources: [TVUITests]
+    dependencies:
+      - target: MoneyTimeTV
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.onra.nba-scores.ios.tvuitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: MoneyTimeTV
   # Walks through the app and takes screenshots: see ui.sh.
   NBAScoresUITests:
     type: bundle.ui-testing

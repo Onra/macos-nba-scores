@@ -17,7 +17,7 @@ struct HeadlineStrip: View {
                 LazyHStack(spacing: 10) {
                     ForEach(articles) { article in
                         PaneLink(value: Route.article(article)) { HeadlineCard(article: article) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.flat)
                     }
                 }
                 .scrollTargetLayout()

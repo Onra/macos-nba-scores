@@ -1,5 +1,8 @@
 import NBAKit
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// A team colour, as ESPN writes it: "c8102e".
 struct RGB: Hashable {
@@ -76,10 +79,20 @@ enum Theme {
     #if os(iOS)
     static let page = Color(.systemGroupedBackground)
     static let card = Color(.secondarySystemGroupedBackground)
+    #elseif os(tvOS)
+    // An Apple TV has no grouped greys of its own: the iPhone's.
+    static let page = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.07, alpha: 1) : UIColor(red: 0.95, green: 0.95, blue: 0.97, alpha: 1) })
+    static let card = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.15, alpha: 1) : .white })
     #else
     // The iPhone's grouped greys: a Mac's window and its controls are too close for a card to show.
     static let page = Color(nsColor: NSColor { $0.userInterfaceStyle == .dark ? NSColor(white: 0.11, alpha: 1) : NSColor(red: 0.95, green: 0.95, blue: 0.97, alpha: 1) })
     static let card = Color(nsColor: NSColor { $0.userInterfaceStyle == .dark ? NSColor(white: 0.17, alpha: 1) : .white })
+    #endif
+    /// The white of a page that is read: an article.
+    #if os(tvOS)
+    static let paper = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .black : .white })
+    #else
+    static let paper = Color(.systemBackground)
     #endif
     static let cardRadius: CGFloat = 20
     static let margin: CGFloat = 16
@@ -145,7 +158,7 @@ struct LoadingView: View {
                 Text("Check your connection and try again.")
             } actions: {
                 if let retry {
-                    Button("Try again") { Task { await retry() } }.buttonStyle(.glass)
+                    Button("Try again") { Task { await retry() } }.buttonStyle(.pill)
                 }
             }
         } else {

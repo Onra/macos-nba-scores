@@ -26,7 +26,7 @@ struct SportRail: View {
                     .frame(width: 56, height: 44)
                     .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.flat)
             .accessibilityLabel("Settings")
             .padding(.bottom, 10)
         }
@@ -66,9 +66,11 @@ struct SportRail: View {
             .frame(width: SportRail.width - 8)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
+        #if !os(tvOS)
         // ⌘1 to ⌘9, with a keyboard.
         .keyboardShortcut(KeyEquivalent(Character("\(min(index + 1, 9))")), modifiers: .command)
+        #endif
         .accessibilityLabel(live > 0 ? "\(sport.name), \(live) live" : sport.name)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

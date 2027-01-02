@@ -36,7 +36,7 @@ struct NightLink: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
     }
 
     /// "Sun 13 Dec · 6 games": what the night is, never what happened in it.
@@ -205,7 +205,7 @@ struct PerformanceRow: View {
             .padding(.vertical, 7)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .disabled(performance.athlete.isEmpty)
     }
 }
@@ -238,7 +238,7 @@ struct ResultRow: View {
             .padding(.vertical, 9)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         // The night was asked for: its games are no longer hidden.
         .simultaneousGesture(TapGesture().onEnded { model.reveal(game.id) })
     }

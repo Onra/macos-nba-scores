@@ -150,7 +150,7 @@ struct BracketView: View {
                         .background(r == selected ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(Theme.card), in: .capsule)
                         .foregroundStyle(r == selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.flat)
             }
         }
         .padding(.horizontal, Theme.margin)
@@ -257,7 +257,7 @@ private struct BracketCard: View {
         }
         .contentShape(.rect)
         if let route = node.route {
-            PaneLink(value: route) { card }.buttonStyle(.plain)
+            PaneLink(value: route) { card }.buttonStyle(.flat)
         } else {
             card
         }

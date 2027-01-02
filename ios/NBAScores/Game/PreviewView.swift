@@ -137,7 +137,7 @@ struct PreviewView: View {
                     .padding(.vertical, 6)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.flat)
                 .disabled(player.athlete.isEmpty)
             }
         }
@@ -195,7 +195,7 @@ struct PreviewView: View {
                 .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.flat)
         } else {
             Color.clear.frame(maxWidth: .infinity)
         }
@@ -299,7 +299,7 @@ struct PreviewView: View {
                         .frame(maxWidth: .infinity)
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                 }
             }
         }
@@ -349,7 +349,7 @@ struct PreviewView: View {
                             .padding(.vertical, 9)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.flat)
                         // The game on screen opens nothing.
                         .disabled(meeting.id == id)
                     }

@@ -2,9 +2,9 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Money Time is a scores app for the Mac's menu bar, the iPhone and the iPad. It follows the NBA, the NFL, MLB, the NHL, the WNBA, college football and basketball, and the Champions League: the scores of any day or week of a season, every game in full, the standings with the tree of the playoffs, the teams, the players and a search. You pick the sports you follow, and go from one to another from a menu.
+Money Time is a scores app for the Mac's menu bar, the iPhone, the iPad and the Apple TV. It follows the NBA, the NFL, MLB, the NHL, the WNBA, college football and basketball, and the Champions League: the scores of any day or week of a season, every game in full, the standings with the tree of the playoffs, the teams, the players and a search. You pick the sports you follow, and go from one to another from a menu.
 
-Both apps are the same screens, written once in SwiftUI (`ios/`), on data kits with no UI (`app/`). The data comes from ESPN's public API, which does not need an API key.
+The Mac, the iPhone and the iPad show the same screens, written once in SwiftUI (`ios/`), on data kits with no UI (`app/`). The Apple TV has screens of its own, made for the remote, on the same data. The data comes from ESPN's public API, which does not need an API key.
 
 | Scores | A game | A player |
 | :---: | :---: | :---: |
@@ -41,6 +41,18 @@ open NBAScores.xcodeproj   # then run on a simulator or an iPhone
 
 `./run.sh shot.png` builds the app, runs it in the iOS Simulator and takes a screenshot. `./ui.sh folder "steps"` walks through the app (taps, swipes, typing) and takes a screenshot at each step asked for. `./deploy.sh` builds the app and puts it on the iPhone that is plugged in or on the same Wi-Fi. On the open iPhone Duo the app shows two panes; `DEVICE=<identifier> ./wide.sh 951x669 shot.png` runs it at that size in a simulator, and `./probe.sh` prints what a device gives the app to draw in.
 
+## On the Apple TV
+
+The same sports and the same pages, with the interface of a tvOS app: the side bar with a tab a sport, a home of shelves (the games of the day, the news, the favourites), full-screen pages for a game, a team or a player, tables whose every line takes the remote, and tvOS's own search. It is always dark.
+
+```sh
+cd ios
+./tv.sh shot.png -sport nba                       # builds it, runs it in the tvOS Simulator, takes a screenshot
+./tvui.sh shots "select;down:4;shot:box" -sport nhl   # presses the remote, and takes a screenshot where asked
+```
+
+It has only run in the simulator so far. An Apple TV has no browser: the highlights and the recaps open in YouTube's or the NBA's app when they take the link, which is not verified.
+
 ## What it shows
 
 - **Scores**: every game of a day (of a week, for football), with the local start time, the TV network (and the French channel when beIN shows the game), records, the score, and a **Recap** button to the highlights once it is over. A strip of days or weeks goes through the season; a no-spoiler mode hides the results. Live games refresh every 30 seconds, the rest every 5 minutes.
@@ -55,7 +67,7 @@ open NBAScores.xcodeproj   # then run on a simulator or an iPhone
 
 ## How it works
 
-`app/` is a Swift package of data kits: `NBAKit` (ESPN's parsing, the fetches, the disk cache, and everything the NBA has), `LeagueKit` (what ESPN gives the same way for every league), then `NFLKit`, `MLBKit`, `NHLKit`, `HoopsKit` (college basketball and the WNBA) and `SoccerKit`. `ios/NBAScores` holds the screens, and `ios/Mac` the Mac's menu bar around them: the status item, the panel, and the UIKit names the screens use, given to AppKit.
+`app/` is a Swift package of data kits: `NBAKit` (ESPN's parsing, the fetches, the disk cache, and everything the NBA has), `LeagueKit` (what ESPN gives the same way for every league), then `NFLKit`, `MLBKit`, `NHLKit`, `HoopsKit` (college basketball and the WNBA) and `SoccerKit`. `ios/NBAScores` holds the screens, and `ios/Mac` the Mac's menu bar around them: the status item, the panel, and the UIKit names the screens use, given to AppKit. `ios/TV` holds the Apple TV's screens, on the models of `ios/NBAScores`.
 
 For the NBA:
 

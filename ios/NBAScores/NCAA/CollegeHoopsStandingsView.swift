@@ -40,7 +40,9 @@ struct CollegeHoopsStandingsView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Text(cbb.season > 0 ? Season.label(cbb.season) : "").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
             }
+            #if !os(tvOS)
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            #endif
             ToolbarItem(placement: .topBarTrailing) { SportMenu() }
         }
         .refreshable { await load(table, force: true) }
@@ -99,7 +101,7 @@ struct CollegeHoopsBracketView: View {
                                         .background(name == part ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(Theme.card), in: .capsule)
                                         .foregroundStyle(name == part ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.flat)
                             }
                         }
                         .padding(.horizontal, Theme.margin)

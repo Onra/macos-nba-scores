@@ -41,7 +41,7 @@ struct MLBDayLink: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .task(id: day) { await mlb.load(day) }
     }
 }
@@ -169,7 +169,7 @@ struct MLBFeatRow: View {
             .padding(.vertical, 7)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .disabled(feat.athlete.isEmpty)
     }
 }

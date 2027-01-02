@@ -68,7 +68,7 @@ struct SoccerPlayerView: View {
                                 Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).opacity(0.7)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.flat)
                     }
                 }
                 Spacer(minLength: 0)

@@ -111,7 +111,7 @@ struct NFLTeamView: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .card()
     }
 
@@ -184,7 +184,7 @@ struct NFLTeamView: View {
                         .padding(.vertical, 7)
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                     if player.id != group.players.last?.id { Divider().padding(.leading, 48) }
                 }
             }
@@ -224,7 +224,7 @@ struct NFLTeamGameRow: View {
             .padding(.vertical, 9)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
     }
 
     @ViewBuilder private var result: some View {

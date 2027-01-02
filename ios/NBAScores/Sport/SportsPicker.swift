@@ -55,7 +55,7 @@ struct SportsPicker: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.pillProminent)
                 .disabled(picked.isEmpty)
                 .padding(.horizontal, 22)
                 .padding(.bottom, 12)
@@ -114,7 +114,7 @@ private struct SportCard: View {
             .opacity(sport.ready ? 1 : 0.6)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .disabled(!sport.ready)
         .accessibilityLabel("\(sport.name), \(sport.game)")
         .accessibilityAddTraits(on ? .isSelected : [])

@@ -20,7 +20,7 @@ struct ScoresView: View {
         }
         .background(Theme.page)
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $pickingDay) { DayPicker() }
+        .panel(isPresented: $pickingDay) { DayPicker() }
     }
 
     /// "December": the month of the day on screen, with its year when it is not this one's, as the
@@ -46,15 +46,15 @@ struct ScoresView: View {
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.flat)
             .disabled(model.days.isEmpty)
             Spacer()
             if !model.currentDay.isEmpty, !model.viewingCurrent {
                 Button("Today") { withAnimation { model.go(to: model.currentDay) } }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.pill)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
-            SportMenu().buttonStyle(.glass).buttonBorderShape(.circle)
+            SportMenu().buttonStyle(.pill).buttonBorderShape(.circle)
             SpoilerToggle()
         }
         .animation(.snappy, value: model.viewingCurrent)
@@ -103,7 +103,7 @@ struct DayStrip: View {
                             DayCell(day: day, selected: day == model.viewDay, today: day == model.currentDay,
                                     playing: model.gameDays.contains(day))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.flat)
                         .id(day)
                     }
                 }
@@ -157,6 +157,9 @@ struct DayPicker: View {
     @State private var date = Date()
 
     var body: some View {
+        #if os(tvOS)
+        TVDayPicker(days: model.days, selected: model.viewDay, current: model.currentDay) { model.go(to: $0) }
+        #else
         NavigationStack {
             DatePicker("Day", selection: $date, in: range, displayedComponents: .date)
                 .datePickerStyle(.graphical)
@@ -179,6 +182,7 @@ struct DayPicker: View {
             let key = DayPicker.key(picked)
             if key != model.viewDay { pick(key) }
         }
+        #endif
     }
 
     private func pick(_ day: String) {
@@ -271,7 +275,7 @@ struct SpoilerToggle: View {
                 .frame(width: 26, height: 26)
                 .contentTransition(.symbolEffect(.replace))
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.pill)
         .buttonBorderShape(.circle)
         .sensoryFeedback(.selection, trigger: model.noSpoilers)
         .accessibilityLabel(model.noSpoilers ? "Show the results" : "Hide the results")

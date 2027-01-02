@@ -28,7 +28,7 @@ struct CollegeView: View {
                 ContentUnavailableView {
                     Label("Couldn't find this college", systemImage: "building.columns")
                 } actions: {
-                    Button("Try again") { Task { await model.fetchCollege(key, force: true) } }.buttonStyle(.glass)
+                    Button("Try again") { Task { await model.fetchCollege(key, force: true) } }.buttonStyle(.pill)
                 }
                 .padding(.top, 40)
             } else {
@@ -135,7 +135,7 @@ struct CollegeView: View {
                 }
             }
             .font(.footnote.weight(.semibold))
-            .buttonStyle(.glass)
+            .buttonStyle(.pill)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 4)

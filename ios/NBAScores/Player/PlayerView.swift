@@ -86,7 +86,7 @@ struct PlayerView: View {
         .background(.white.opacity(0.18), in: .capsule)
         .padding(.top, 4)
         if active {
-            PaneLink(value: Route.team(card.teamID, 0)) { label }.buttonStyle(.plain)
+            PaneLink(value: Route.team(card.teamID, 0)) { label }.buttonStyle(.flat)
         } else if !card.teamText.isEmpty {
             label
         }

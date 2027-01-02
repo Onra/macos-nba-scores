@@ -188,7 +188,7 @@ final class SoccerModel: DailyStore {
         guard let match = details[id]?.match ?? match(id), let date = match.date else { return }
         let when = date.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "en_US")))
         if let url = YouTube.search("\(match.home.team.name) vs \(match.away.team.name) Champions League highlights \(when)") {
-            await UIApplication.shared.open(url)
+            await Links.open(url)
         }
     }
 

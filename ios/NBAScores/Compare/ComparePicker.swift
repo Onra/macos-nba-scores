@@ -13,7 +13,7 @@ struct CompareButton: View {
     var body: some View {
         Button { picking = true } label: { Image(systemName: "person.line.dotted.person.fill") }
             .accessibilityLabel("Compare")
-            .sheet(isPresented: $picking) {
+            .panel(isPresented: $picking) {
                 ComparePicker(sport: sport, me: id, name: name) { result in
                     picking = false
                     model.push(.compare(CompareKey(sport: sport, a: id, b: result.target)))
@@ -108,7 +108,7 @@ struct ComparePicker: View {
                 .submitLabel(.search)
             if !query.isEmpty {
                 Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                     .accessibilityLabel("Clear")
             }
         }
@@ -133,7 +133,7 @@ struct ComparePicker: View {
                 .padding(.vertical, 8)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.flat)
         }
         .modifier(InsetCard())
     }

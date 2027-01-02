@@ -54,7 +54,9 @@ struct NFLStandingsView: View {
         .navigationTitle("Standings")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { seasonMenu }
+            #if !os(tvOS)
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            #endif
             ToolbarItem(placement: .topBarTrailing) { SportMenu() }
         }
         .refreshable { await load(table, season, force: true) }
@@ -223,7 +225,7 @@ struct NFLPlayoffsView: View {
                             .padding(.vertical, 9)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.flat)
                         if line.id != chasing.last?.id { Divider() }
                     }
                 }
@@ -257,7 +259,7 @@ struct NFLLeadersView: View {
                                     .background(option == stat ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(Theme.card), in: .capsule)
                                     .foregroundStyle(option == stat ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.flat)
                             .id(option)
                         }
                     }

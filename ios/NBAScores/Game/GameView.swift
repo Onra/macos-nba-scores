@@ -252,7 +252,7 @@ struct MatchupHeader: View {
                             .opacity(busy ? 0 : 1)
                             .overlay { if busy { ProgressView().controlSize(.small) } }
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.pill)
                     .disabled(busy)
                     .accessibilityHint(NFLGameCard.recapHint)
                 }
@@ -269,7 +269,7 @@ struct MatchupHeader: View {
                         .opacity(busy ? 0 : 1)
                         .overlay { if busy { ProgressView().controlSize(.small) } }
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.pill)
                 .disabled(busy)
             }
         }
@@ -291,7 +291,7 @@ struct MatchupHeader: View {
             .frame(maxWidth: .infinity)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .disabled(side.team.id.isEmpty)
     }
 
@@ -411,7 +411,7 @@ struct TeamBoxCard: View {
                             .frame(height: 32)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.flat)
                         .disabled(player.athlete.isEmpty)
                     }
                 }
@@ -463,7 +463,7 @@ struct SpoilerCover: View {
             Button(action: reveal) {
                 Label(button, systemImage: "eye").font(.subheadline.weight(.semibold))
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.pillProminent)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 36)

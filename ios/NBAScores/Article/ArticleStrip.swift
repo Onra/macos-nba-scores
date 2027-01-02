@@ -14,7 +14,7 @@ struct ArticleStrip: View {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(articles) { article in
                         PaneLink(value: Route.article(article)) { ArticleCard(article: article, teams: teams) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.flat)
                     }
                 }
                 .scrollTargetLayout()

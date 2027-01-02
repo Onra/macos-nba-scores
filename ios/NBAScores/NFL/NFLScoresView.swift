@@ -24,7 +24,7 @@ struct NFLScoresView: View {
         }
         .background(Theme.page)
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $pickingWeek) { WeekPicker().tint(model.sport.tint) }
+        .panel(isPresented: $pickingWeek) { WeekPicker().tint(model.sport.tint) }
     }
 
     private var header: some View {
@@ -42,15 +42,15 @@ struct NFLScoresView: View {
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.flat)
             .disabled(nfl.weeks.isEmpty)
             Spacer()
             if !nfl.currentWeek.isEmpty, !nfl.viewingCurrent {
                 Button("This week") { withAnimation { nfl.go(to: nfl.currentWeek) } }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.pill)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
-            SportMenu().buttonStyle(.glass).buttonBorderShape(.circle)
+            SportMenu().buttonStyle(.pill).buttonBorderShape(.circle)
             SpoilerToggle()
         }
         .animation(.snappy, value: nfl.viewingCurrent)
@@ -103,7 +103,7 @@ private struct WeekStrip: View {
                         Button { withAnimation(.snappy) { nfl.go(to: week.id) } } label: {
                             WeekCell(week: week, selected: week.id == nfl.viewWeek, current: week.id == nfl.currentWeek)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.flat)
                         .id(week.id)
                     }
                 }
@@ -326,7 +326,7 @@ private struct ByeRow: View {
                         }
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                 }
             }
         }
@@ -370,7 +370,7 @@ struct NFLGameCard: View {
             .padding(.horizontal, 14)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
         .overlay {
             if pane?.selected == nfl.route(.game(game.id)) {

@@ -36,7 +36,9 @@ struct SoccerStandingsView: View {
         .navigationTitle("Standings")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { seasonMenu }
+            #if !os(tvOS)
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            #endif
             ToolbarItem(placement: .topBarTrailing) { SportMenu() }
         }
         .refreshable { await load(table, season, force: true) }
@@ -228,7 +230,7 @@ struct SoccerStandingsView: View {
                             .background(option == stat ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(Theme.card), in: .capsule)
                             .foregroundStyle(option == stat ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                 }
                 Spacer()
             }
@@ -279,7 +281,7 @@ private struct ScorerRow: View {
             .contentShape(.rect)
             .listRowMark(pane?.selected == route)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
     }
 }
 
@@ -310,7 +312,7 @@ private struct TieCard: View {
                         .background(.tint.opacity(0.12), in: .capsule)
                         .foregroundStyle(.tint)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                 }
                 Spacer(minLength: 0)
             }
@@ -355,6 +357,6 @@ private struct TieCard: View {
             .foregroundStyle(lost ? .secondary : .primary)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
     }
 }

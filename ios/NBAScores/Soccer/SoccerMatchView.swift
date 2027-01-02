@@ -217,7 +217,7 @@ struct SoccerMatchView: View {
                         .padding(.vertical, 9)
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                     .disabled(player.id.isEmpty)
                     if player.id != players.last?.id { Divider() }
                 }

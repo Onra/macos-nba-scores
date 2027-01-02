@@ -91,7 +91,7 @@ struct NHLTeamView: View {
             list(upcoming.isEmpty ? "\(Season.label(nhl.statsSeason)) season" : "Results", allResults ? played : Array(played.prefix(12)))
             if !allResults, played.count > 12 {
                 Button("All \(played.count) games") { withAnimation(.snappy) { allResults = true } }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.pill)
             }
         }
         if upcoming.isEmpty, played.isEmpty {
@@ -140,7 +140,7 @@ struct NHLTeamView: View {
                         .padding(.vertical, 7)
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                     if player.id != unit.players.last?.id { Divider().padding(.leading, 48) }
                 }
             }
@@ -172,7 +172,7 @@ struct NHLTeamGameRow: View {
             .padding(.vertical, 9)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
     }
 
     @ViewBuilder private var result: some View {

@@ -483,7 +483,7 @@ final class AppModel {
             openingRecap = id
             let page = await library.nbaGamePage(day: GameDay.eastern(date), away: away, home: home)
             openingRecap = nil
-            #if os(iOS)
+            #if !os(macOS)
             if let page {
                 if await UIApplication.shared.open(page, options: [.universalLinksOnly: true]) { return }
                 noNBAApp = true

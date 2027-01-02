@@ -32,6 +32,9 @@ struct SportMenu: View {
         .help("Sport: \(model.sport.name)")
         .accessibilityIdentifier("sport-menu")
     }
+    #elseif os(tvOS)
+    /// An Apple TV has its side bar for the sports, in screens of its own (TV/).
+    var body: some View { EmptyView() }
     #else
     @ViewBuilder var body: some View {
         // Beside a rail of the sports, the button has nothing left to say.

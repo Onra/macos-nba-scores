@@ -130,7 +130,7 @@ struct HoopsTeamView: View {
             .padding(.vertical, 9)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
     }
 
     @ViewBuilder private func result(_ game: ClubGame) -> some View {
@@ -187,7 +187,7 @@ struct HoopsTeamView: View {
                         .padding(.vertical, 7)
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.flat)
                     if player.id != players.last?.id { Divider().padding(.leading, 48) }
                 }
             }

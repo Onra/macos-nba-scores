@@ -31,7 +31,7 @@ struct GameCard: View {
             .padding(.horizontal, 14)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
         // In the first of two panes, the game the second one shows is marked.
         .overlay {
@@ -124,7 +124,7 @@ struct RecapButton: View {
                 .background(.tint.opacity(0.14), in: .capsule)
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .foregroundStyle(.tint)
         .disabled(busy)
         .accessibilityHint(hint)

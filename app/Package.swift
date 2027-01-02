@@ -5,7 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "NBAScores",
-    platforms: [.macOS("26.0"), .iOS("26.0")],
+    platforms: [.macOS("26.0"), .iOS("26.0"), .tvOS("26.0")],
     products: [
         .library(name: "NBAKit", targets: ["NBAKit"]),
         .library(name: "LeagueKit", targets: ["LeagueKit"]),

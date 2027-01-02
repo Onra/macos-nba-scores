@@ -41,7 +41,7 @@ struct NFLWeekLink: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .task(id: week) { await nfl.load(week) }
     }
 }
@@ -206,7 +206,7 @@ struct NFLFeatRow: View {
             .padding(.vertical, 7)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .disabled(feat.athlete.isEmpty)
     }
 }

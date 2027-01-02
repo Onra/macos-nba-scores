@@ -64,7 +64,7 @@ struct ReaderSettings: View {
                     .frame(height: 44)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.flat)
                 if option != ReaderFont.allCases.last { Divider().padding(.leading, 18) }
             }
         }
@@ -79,7 +79,7 @@ struct ReaderSettings: View {
         return Button { size = next } label: {
             Image(systemName: symbol).font(.title3).frame(maxWidth: .infinity, minHeight: 40).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .disabled(!ReaderStyle.sizes.contains(next))
         .accessibilityLabel(label)
     }

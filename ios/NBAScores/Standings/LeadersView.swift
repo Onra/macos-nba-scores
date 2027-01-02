@@ -25,7 +25,7 @@ struct LeadersView: View {
                                     .background(option == stat ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(Theme.card), in: .capsule)
                                     .foregroundStyle(option == stat ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.flat)
                             .id(option)
                         }
                     }
@@ -97,6 +97,6 @@ struct LeaderRow: View {
             // In the first of two panes, the player the second one shows is marked.
             .listRowMark(pane?.selected == route)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
     }
 }

@@ -141,11 +141,13 @@ struct RootView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
         .tint(model.sport.tint)
-        .sheet(isPresented: $model.showingSettings) { SettingsView().tint(model.sport.tint).sheetRoom() }
+        .panel(isPresented: $model.showingSettings) { SettingsView().tint(model.sport.tint).sheetRoom() }
         #if os(iOS)
         .sheet(item: $model.web) { page in
             SafariView(url: page.url).ignoresSafeArea()
         }
+        #elseif os(tvOS)
+        // The Apple TV app has its own screens (TV/): these are not shown there.
         #else
         // On a Mac a web page opens in the browser.
         .onChange(of: model.web?.url) { _, url in
@@ -160,51 +162,16 @@ struct RootView: View {
     private var tabs: some View {
         @Bindable var model = model
         let sport = model.sport
-        return TabView(selection: $model.tab) {
-            Tab("Scores", systemImage: sport.symbol, value: AppTab.scores) {
-                TabPanes(stack: stack(.scores), twoPanes: panes(.scores), listWidth: listWidth(.scores), suggestion: suggestion(.scores),
-                         prompt: ("Pick a game", sport.symbol)) {
-                    switch sport {
-                    case .nfl: NFLScoresView()
-                    // College football has the NFL's scores, on its own model.
-                    case .cfb: NFLScoresView().environment(model.cfb as NFLModel)
-                    case .cbb: HoopsScoresView().environment(model.cbb as HoopsModel)
-                    case .wnba: HoopsScoresView().environment(model.wnba as HoopsModel)
-                    case .ucl: SoccerScoresView()
-                    case .mlb: MLBScoresView()
-                    case .nhl: NHLScoresView()
-                    default: ScoresView()
-                    }
-                }
-                .id(sport)
+        return Group {
+            TabView(selection: $model.tab) {
+                Tab("Scores", systemImage: sport.symbol, value: AppTab.scores) { scoresTab(sport) }
+                Tab("Standings", systemImage: "list.number", value: AppTab.standings) { standingsTab(sport) }
+                Tab(value: AppTab.search, role: .search) { searchTab(sport) }
             }
-            Tab("Standings", systemImage: "list.number", value: AppTab.standings) {
-                TabPanes(stack: stack(.standings), twoPanes: panes(.standings), listWidth: listWidth(.standings), suggestion: suggestion(.standings),
-                         prompt: ("Pick a team", "list.number")) {
-                    switch sport {
-                    case .nfl: NFLStandingsView()
-                    case .cfb: CollegeFootballStandingsView().environment(model.cfb as NFLModel)
-                    case .cbb: CollegeHoopsStandingsView()
-                    case .wnba: WNBAStandingsView()
-                    case .ucl: SoccerStandingsView()
-                    case .mlb: MLBStandingsView()
-                    case .nhl: NHLStandingsView()
-                    default: StandingsView()
-                    }
-                }
-                .id(sport)
-            }
-            Tab(value: AppTab.search, role: .search) {
-                TabPanes(stack: stack(.search), twoPanes: panes(.search), listWidth: listWidth(.search), suggestion: suggestion(.search),
-                         prompt: (sport == .nba ? "Search a player, a team or a coach" : "Search a player or a team", "magnifyingglass")) {
-                    SearchView()
-                }
-                .id(sport)
-            }
+            #if os(iOS)
+            .tabBarMinimizeBehavior(.onScrollDown)
+            #endif
         }
-        #if os(iOS)
-        .tabBarMinimizeBehavior(.onScrollDown)
-        #endif
         .onGeometryChange(for: [CGFloat].self) { proxy in
             // The room for the pages, and the whole window with what stands at its sides.
             [proxy.size.width, proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing]
@@ -282,6 +249,49 @@ struct RootView: View {
                 }
             }
         }
+    }
+
+    private func scoresTab(_ sport: Sport) -> some View {
+        TabPanes(stack: stack(.scores), twoPanes: panes(.scores), listWidth: listWidth(.scores), suggestion: suggestion(.scores),
+                 prompt: ("Pick a game", sport.symbol)) {
+            switch sport {
+            case .nfl: NFLScoresView()
+            // College football has the NFL's scores, on its own model.
+            case .cfb: NFLScoresView().environment(model.cfb as NFLModel)
+            case .cbb: HoopsScoresView().environment(model.cbb as HoopsModel)
+            case .wnba: HoopsScoresView().environment(model.wnba as HoopsModel)
+            case .ucl: SoccerScoresView()
+            case .mlb: MLBScoresView()
+            case .nhl: NHLScoresView()
+            default: ScoresView()
+            }
+        }
+        .id(sport)
+    }
+
+    private func standingsTab(_ sport: Sport) -> some View {
+        TabPanes(stack: stack(.standings), twoPanes: panes(.standings), listWidth: listWidth(.standings), suggestion: suggestion(.standings),
+                 prompt: ("Pick a team", "list.number")) {
+            switch sport {
+            case .nfl: NFLStandingsView()
+            case .cfb: CollegeFootballStandingsView().environment(model.cfb as NFLModel)
+            case .cbb: CollegeHoopsStandingsView()
+            case .wnba: WNBAStandingsView()
+            case .ucl: SoccerStandingsView()
+            case .mlb: MLBStandingsView()
+            case .nhl: NHLStandingsView()
+            default: StandingsView()
+            }
+        }
+        .id(sport)
+    }
+
+    private func searchTab(_ sport: Sport) -> some View {
+        TabPanes(stack: stack(.search), twoPanes: panes(.search), listWidth: listWidth(.search), suggestion: suggestion(.search),
+                 prompt: (sport == .nba ? "Search a player, a team or a coach" : "Search a player or a team", "magnifyingglass")) {
+            SearchView()
+        }
+        .id(sport)
     }
 
     /// What the refreshing follows: the app on screen or not, and the sport.

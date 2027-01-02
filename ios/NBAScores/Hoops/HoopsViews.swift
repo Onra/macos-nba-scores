@@ -121,7 +121,7 @@ struct HoopsGameCard: View {
             .padding(.horizontal, 14)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.flat)
         .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
         .overlay {
             if pane?.selected == hoops.route(.game(game.id)) {
@@ -261,7 +261,7 @@ struct HoopsLeadersView: View {
                                     .background(option == stat ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(Theme.card), in: .capsule)
                                     .foregroundStyle(option == stat ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.flat)
                             .id(option)
                         }
                     }

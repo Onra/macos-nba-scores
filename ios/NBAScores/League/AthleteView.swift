@@ -64,7 +64,7 @@ struct AthleteView: View {
                             }
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.flat)
                     }
                 }
                 .padding(.leading, 18)

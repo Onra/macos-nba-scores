@@ -45,7 +45,9 @@ struct WNBAStandingsView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Text(wnba.statsSeason > 0 ? String(wnba.statsSeason) : "").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
             }
+            #if !os(tvOS)
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            #endif
             ToolbarItem(placement: .topBarTrailing) { SportMenu() }
         }
         .refreshable { await load(table, force: true) }

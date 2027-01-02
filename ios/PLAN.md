@@ -1,6 +1,6 @@
 # Money Time — plan
 
-A native app for the iPhone, and since 2026-12-28 for the Mac's menu bar too: a clean, modern and fast UI, with search at the heart of how it is used. It started as the iPhone version of a Mac menu bar app, NBA Scores, which it has since replaced (see "The Mac's menu bar").
+A native app for the iPhone, since 2026-12-28 for the Mac's menu bar too, and since 2026-12-31 for the Apple TV, with an interface of its own (see "Apple TV"): a clean, modern and fast UI, with search at the heart of how it is used. It started as the iPhone version of a Mac menu bar app, NBA Scores, which it has since replaced (see "The Mac's menu bar").
 
 This document records the decisions made before implementation. When a decision changes, update it here.
 
@@ -173,6 +173,25 @@ Added on 2026-12-28. There were two Mac menu bar apps, NBA Scores (`app/Sources/
 - **No scene says the app is on screen**, so the root is told it is active: the sport on screen is kept fresh as long as the app runs, which is what the live count in the menu bar needs. Only that sport is: the icon says nothing of the others.
 - **Checking a screen**: `./mac.sh shot out.png -sport nfl …` draws the panel into a file from a window kept off every screen. The bar's glass comes out as white shapes in dark mode there; sheets, which are other windows, are not drawn.
 - Not done: refreshing the page on screen (⌘R asks for the scores only), the keyboard through the lists, the live counts of the sports that are not on screen, notifications.
+
+### Apple TV
+
+Added on 2026-12-31, on the tvOS Simulator only: the Apple TV is not paired with Xcode yet. A third application target of `project.yml`, `MoneyTimeTV`, with the bundle id of the iPhone app.
+
+- **Not the iPhone's screens.** A first attempt drew them on a canvas enlarged 1.75 times, with stand-ins for what a finger does; it worked and was thrown away the same day: the owner wants the features of the iPhone app with the interface of a tvOS app, to the standard of the best ones. `ios/TV` is that interface, written for the remote. The target still compiles `ios/NBAScores`, for the models (`AppModel`, the stores of each league) and a few small views (`Logo`, `Headshot`, `EarningsCard`, `EligibilityCard`); none of its screens is shown.
+- **The shell is tvOS's own** (`TVApp.swift`): the side bar (`.tabViewStyle(.sidebarAdaptable)`) with the search, a tab a sport followed, and the settings. A sport's tab is a stack of full-screen pages on its home.
+- **A sport's home** (`TVHome.swift`) is shelves: the games of the day or of the week as cards, with buttons above for the day before, the next, a jump, the no-spoiler mode and, for the colleges, which games; then the news, the favourites, and the ways to the tables and the teams. The remote starts on the first game. `TVBoard.swift` reads every sport's scores into one shape for it.
+- **The pages are built from a small kit** (`TVKit.swift`): `TVPage`, `TVShelf`, `TVHero`, `TVTable` (a line a team or a player, white under the remote as a line of a tvOS list, opening its page), `TVBlock`, `TVFacts`, `TVFigures`; `TVMatchHero`, `TVBracket`, `TVAthletePage` and `TVCompare` are shared by the sports. A page scrolls only as the remote goes from one thing to the next, so everything on a page takes the remote, the lines that lead nowhere included (`TVStillRow`): nothing is left that can't be reached.
+- **Each sport's pages are in its folder** (`TV/NBA`, `NFL` with college football, `MLB`, `NHL`, `Hoops` for the WNBA and college basketball, `Soccer`): the game, the team, the tables with the bracket and the players ranked, the recap of a night or a week, and for the NBA the Cup, a series, the awards' voting, coaches, colleges and the articles. `TVRoutes.swift` sends a `Route`, the iPhone app's, to its page.
+- **Search** is tvOS's (`.searchable`): its keyboard, the sports as scopes under it, the results as a grid of cards. Comparing two players opens the same search over the page.
+- **Type and sizes are tvOS's.** The app is always dark.
+- **Links out of the app** (`Shared/Links.swift`, used by the iPhone too): an Apple TV has no browser, so a link opens in an app or not at all. A YouTube page is tried as it is, then as `youtube://…`; a game of the NBA as its universal link. Whether YouTube's and the NBA's tvOS apps take them is not known: neither documents it, and the simulator has neither. When nothing takes a link, the app says so.
+- **What an Apple TV has not**: no web view (an article's embedded graphics are left out, and said to be), no calendar (the jump is a menu of the days around), no pull to refresh (the pages keep themselves fresh, a game every 30 s while it is live), no map of the colleges.
+- **The icon** is the iPhone's clock in two layers, the violet behind and the clock in front, with the top shelf's pictures: `Support/icon.swift` draws them into `TV/Assets.xcassets`.
+- **Checking a screen**: `./tv.sh shot.png -sport nfl -place tables` (or `-open game:…`, `-tab search`) runs the app in the tvOS Simulator and takes a screenshot; `./tvui.sh folder "select;down:4;shot:box"` presses the remote (`TVUITests/Remote.swift`).
+- **Three of the iPhone app's names changed for it**: `.buttonStyle(.flat)`, `.pill` and `.panel(isPresented:)` (`Shared/Styles.swift`) are SwiftUI's `.plain`, `.glass` and `.sheet`. They date from the first attempt and were kept: they cost nothing.
+- Checked in the simulator, with the remote: the home of the eight sports, their tables, a game of the NBA, the NFL, the NHL, MLB and the Champions League, an NBA team, a player from top to bottom, the comparison, the night in brief, the playoffs and the Cup, the search and the settings. Not checked: a real Apple TV, the links to YouTube and to the NBA app, the team pages and the recaps of the other sports, college basketball's bracket, a live baseball or football game, VoiceOver.
+- Not done: a top shelf that shows tonight's games (it shows a picture), playing a video in the app, the same helper written once for the previews, the rules and the win-probability chart that each sport's folder has its own of.
 
 ### WNBA
 
